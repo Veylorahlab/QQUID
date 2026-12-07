@@ -72,6 +72,8 @@ static constexpr int64_t UNKNOWN_TIME = std::numeric_limits<int64_t>::max();
 
 //! Default for -keypool
 static const unsigned int DEFAULT_KEYPOOL_SIZE = 1000;
+//! QQuid: default lookahead for SLH-DSA descriptors (slow key generation).
+static const unsigned int SLHDSA_KEYPOOL_SIZE = 50;
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider);
 

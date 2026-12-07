@@ -987,7 +987,15 @@ bool DescriptorScriptPubKeyMan::TopUpWithDB(WalletBatch& batch, unsigned int siz
     LOCK(cs_desc_man);
     assert(batch.HasActiveTxn());
     if (!m_wallet_descriptor.HasValidRange() || !IsCacheUsable()) return false;
-    const int64_t target_size = expand_range ? (size > 0 ? size : m_keypool_size) : 0;
+    int64_t default_size{m_keypool_size};
+    // QQuid: SLH-DSA key generation takes ~100 ms per key, so a 1,000-key
+    // keypool would take minutes. Unless a size is requested explicitly, keep
+    // SLH-DSA descriptors topped up to a small lookahead instead.
+    if (const auto scheme{m_wallet_descriptor.descriptor->GetPQHDSchemePrefix()};
+        scheme && *scheme == static_cast<uint8_t>(pq::SchemeId::SLHDSA_128S)) {
+        default_size = std::min<int64_t>(default_size, SLHDSA_KEYPOOL_SIZE);
+    }
+    const int64_t target_size = expand_range ? (size > 0 ? size : default_size) : 0;
     if (target_size < 0 || target_size > std::numeric_limits<int32_t>::max()) return false;
     RegisterMutationRollback(batch);
     m_max_cached_index = std::max(m_max_cached_index, m_wallet_descriptor.range_start - 1);

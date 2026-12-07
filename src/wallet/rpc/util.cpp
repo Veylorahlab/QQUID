@@ -247,6 +247,8 @@ std::optional<uint8_t> ParsePQSchemePrefix(const UniValue& value)
             scheme = static_cast<uint64_t>(pq::SchemeId::MLDSA_65);
         } else if (normalized == "mldsa87") {
             scheme = static_cast<uint64_t>(pq::SchemeId::MLDSA_87);
+        } else if (normalized == "slhdsa128s" || normalized == "slhdsashake128s" || normalized == "slhdsa") {
+            scheme = static_cast<uint64_t>(pq::SchemeId::SLHDSA_128S);
         }
     } else {
         throw JSONRPCError(RPC_INVALID_PARAMETER, "Scheme id must be a string or number");

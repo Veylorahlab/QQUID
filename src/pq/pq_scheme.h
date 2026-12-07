@@ -13,6 +13,7 @@ extern "C" {
 #include <pq/ml-dsa-44/api.h>
 #include <pq/ml-dsa-65/api.h>
 #include <pq/ml-dsa-87/api.h>
+#include <pq/slhdsa128s.h>
 }
 
 namespace pq {
@@ -23,6 +24,8 @@ constexpr uint8_t kSchemePrefixFalcon1024 = 0x08;
 constexpr uint8_t kSchemePrefixMLDSA44 = 0x09;
 constexpr uint8_t kSchemePrefixMLDSA65 = 0x0A;
 constexpr uint8_t kSchemePrefixMLDSA87 = 0x0B;
+//! QQuid: SLH-DSA-SHAKE-128s (FIPS 205), hash-based backup signature family.
+constexpr uint8_t kSchemePrefixSLHDSA128S = 0x0C;
 
 
 //! QQuid: scheme used for new wallet keys. ML-DSA-87 is the strongest NIST
@@ -41,6 +44,7 @@ enum class SchemeId : uint8_t {
     MLDSA_44 = kSchemePrefixMLDSA44,
     MLDSA_65 = kSchemePrefixMLDSA65,
     MLDSA_87 = kSchemePrefixMLDSA87,
+    SLHDSA_128S = kSchemePrefixSLHDSA128S,
 };
 
 struct SchemeInfo {
@@ -103,12 +107,23 @@ inline constexpr SchemeInfo kMLDSA87Info{
     "ML-DSA-87",
 };
 
-inline constexpr std::array<const SchemeInfo*, 5> kKnownSchemes{
+inline constexpr SchemeInfo kSLHDSA128SInfo{
+    SchemeId::SLHDSA_128S,
+    kSchemePrefixSLHDSA128S,
+    QQUID_SLHDSA128S_PUBLICKEYBYTES,
+    QQUID_SLHDSA128S_SECRETKEYBYTES,
+    QQUID_SLHDSA128S_BYTES,
+    QQUID_SLHDSA128S_BYTES,
+    "SLH-DSA-SHAKE-128s",
+};
+
+inline constexpr std::array<const SchemeInfo*, 6> kKnownSchemes{
     &kFalcon512Info,
     &kFalcon1024Info,
     &kMLDSA44Info,
     &kMLDSA65Info,
     &kMLDSA87Info,
+    &kSLHDSA128SInfo,
 };
 
 constexpr size_t MaxKnownSigBytes(bool use_max_sig)
@@ -158,6 +173,8 @@ constexpr const SchemeInfo* SchemeFromPrefix(uint8_t prefix)
         return &kMLDSA65Info;
     case kSchemePrefixMLDSA87:
         return &kMLDSA87Info;
+    case kSchemePrefixSLHDSA128S:
+        return &kSLHDSA128SInfo;
     default:
         return nullptr;
     }

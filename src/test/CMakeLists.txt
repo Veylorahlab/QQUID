@@ -80,6 +80,7 @@ add_executable(test_tidecoin
   pqhd_kdf_tests.cpp
   pqhd_keygen_tests.cpp
   pq_random_key_tests.cpp
+  slhdsa_tests.cpp
   pq_pubkey_container_tests.cpp
   pq_multisig_tests.cpp
   pq_txsize_tests.cpp

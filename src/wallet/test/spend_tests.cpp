@@ -109,7 +109,7 @@ BOOST_FIXTURE_TEST_CASE(transaction_preview_and_exact_input_weights, TestChain10
     control.fOverrideFeeRate = true;
     control.destChange = WitnessV1ScriptHash512{};
     const std::vector<CRecipient> recipients{{WitnessV1ScriptHash512{}, COIN / 2, false}};
-    for (const auto scheme : {pq::SchemeId::FALCON_512, pq::SchemeId::FALCON_1024, pq::SchemeId::MLDSA_44, pq::SchemeId::MLDSA_65, pq::SchemeId::MLDSA_87}) {
+    for (const auto scheme : {pq::SchemeId::FALCON_512, pq::SchemeId::FALCON_1024, pq::SchemeId::MLDSA_44, pq::SchemeId::MLDSA_65, pq::SchemeId::MLDSA_87, pq::SchemeId::SLHDSA_128S}) {
         CKey key;
         key.MakeNewKey(scheme);
         const auto* info = pq::SchemeFromPrefix(static_cast<uint8_t>(scheme));
@@ -241,7 +241,7 @@ BOOST_FIXTURE_TEST_CASE(transaction_preview_script_shapes, TestChain100Setup)
     LOCK(wallet->cs_wallet);
     const auto block = WITH_LOCK(Assert(m_node.chainman)->GetMutex(), return m_node.chainman->ActiveChain().Tip()->GetBlockHash());
     unsigned int serial{0};
-    for (const auto scheme : {pq::SchemeId::FALCON_512, pq::SchemeId::FALCON_1024, pq::SchemeId::MLDSA_44, pq::SchemeId::MLDSA_65, pq::SchemeId::MLDSA_87}) {
+    for (const auto scheme : {pq::SchemeId::FALCON_512, pq::SchemeId::FALCON_1024, pq::SchemeId::MLDSA_44, pq::SchemeId::MLDSA_65, pq::SchemeId::MLDSA_87, pq::SchemeId::SLHDSA_128S}) {
         CKey key, second;
         key.MakeNewKey(scheme);
         second.MakeNewKey(scheme);

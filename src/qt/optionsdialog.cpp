@@ -49,6 +49,7 @@ std::vector<const pq::SchemeInfo*> GetPQSchemeInfos()
         &pq::kMLDSA44Info,
         &pq::kMLDSA65Info,
         &pq::kMLDSA87Info,
+        &pq::kSLHDSA128SInfo,
     };
 }
 

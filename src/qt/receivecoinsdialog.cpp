@@ -29,12 +29,13 @@
 
 namespace {
 
-constexpr std::array<const pq::SchemeInfo*, 5> kSchemeOptions{
+constexpr std::array<const pq::SchemeInfo*, 6> kSchemeOptions{
     &pq::kFalcon512Info,
     &pq::kFalcon1024Info,
     &pq::kMLDSA44Info,
     &pq::kMLDSA65Info,
     &pq::kMLDSA87Info,
+    &pq::kSLHDSA128SInfo,
 };
 
 QString WalletDefaultSchemeLabel(const pq::SchemeInfo* scheme)

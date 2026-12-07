@@ -27,7 +27,7 @@ BOOST_FIXTURE_TEST_SUITE(bip324_pq_tests, BIP324PQTest)
 
 BOOST_AUTO_TEST_CASE(kem_key_lifetime)
 {
-    pq::MLKEM512Keypair keys;
+    pq::MLKEMKeypair keys;
     BOOST_CHECK(!keys.IsInitialized());
     BOOST_REQUIRE(keys.Generate());
     const auto public_key = keys.PublicKey();
@@ -43,44 +43,44 @@ BOOST_AUTO_TEST_CASE(kem_key_lifetime)
     BOOST_REQUIRE(keys.Set(saved_pk, saved_sk));
     BOOST_CHECK(keys.IsInitialized());
 
-    std::array<uint8_t, pq::MLKEM512_CIPHERTEXT_BYTES> ct{};
-    std::array<uint8_t, pq::MLKEM512_SHARED_SECRET_BYTES> ss{}, recovered{}, coins{};
-    BOOST_REQUIRE(pq::MLKEM512Encaps(keys.PublicKey(), ct, ss));
-    BOOST_REQUIRE(pq::MLKEM512Decaps(ct, keys.SecretKey(), recovered));
+    std::array<uint8_t, pq::MLKEM_CIPHERTEXT_BYTES> ct{};
+    std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{}, recovered{}, coins{};
+    BOOST_REQUIRE(pq::MLKEMEncaps(keys.PublicKey(), ct, ss));
+    BOOST_REQUIRE(pq::MLKEMDecaps(ct, keys.SecretKey(), recovered));
     BOOST_CHECK(ss == recovered);
-    BOOST_REQUIRE(pq::MLKEM512EncapsDeterministic(keys.PublicKey(), coins, ct, ss));
-    BOOST_REQUIRE(pq::MLKEM512Decaps(ct, keys.SecretKey(), recovered));
+    BOOST_REQUIRE(pq::MLKEMEncapsDeterministic(keys.PublicKey(), coins, ct, ss));
+    BOOST_REQUIRE(pq::MLKEMDecaps(ct, keys.SecretKey(), recovered));
     BOOST_CHECK(ss == recovered);
     ct[0] ^= 1;
     // Ciphertext rejection remains implicit: success with a different shared secret.
-    BOOST_REQUIRE(pq::MLKEM512Decaps(ct, keys.SecretKey(), recovered));
+    BOOST_REQUIRE(pq::MLKEMDecaps(ct, keys.SecretKey(), recovered));
     BOOST_CHECK(ss != recovered);
 
     keys.Clear();
-    std::array<uint8_t, pq::MLKEM512_KEYPAIR_COINS_BYTES> seed{};
+    std::array<uint8_t, pq::MLKEM_KEYPAIR_COINS_BYTES> seed{};
     BOOST_REQUIRE(keys.GenerateDeterministic(seed));
     BOOST_CHECK(keys.IsInitialized());
-    BOOST_REQUIRE(pq::MLKEM512Encaps(keys.PublicKey(), ct, ss));
-    BOOST_REQUIRE(pq::MLKEM512Decaps(ct, keys.SecretKey(), recovered));
+    BOOST_REQUIRE(pq::MLKEMEncaps(keys.PublicKey(), ct, ss));
+    BOOST_REQUIRE(pq::MLKEMDecaps(ct, keys.SecretKey(), recovered));
     BOOST_CHECK(ss == recovered);
 }
 
 BOOST_AUTO_TEST_CASE(kem_encapsulation_key_validation)
 {
-    std::array<uint8_t, pq::MLKEM512_PUBLICKEY_BYTES> pk{};
-    std::array<uint8_t, pq::MLKEM512_SHARED_SECRET_BYTES> coins{}, ss{};
-    std::array<uint8_t, pq::MLKEM512_CIPHERTEXT_BYTES> ct{};
+    std::array<uint8_t, pq::MLKEM_PUBLICKEY_BYTES> pk{};
+    std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> coins{}, ss{};
+    std::array<uint8_t, pq::MLKEM_CIPHERTEXT_BYTES> ct{};
     const auto check = [&](std::span<const uint8_t> key, bool valid) {
         ct.fill(0xa5);
         ss.fill(0x5a);
         const auto previous_ct = ct;
         const auto previous_ss = ss;
-        BOOST_CHECK_EQUAL(pq::MLKEM512Encaps(key, ct, ss), valid);
+        BOOST_CHECK_EQUAL(pq::MLKEMEncaps(key, ct, ss), valid);
         if (!valid) {
             BOOST_CHECK(ct == previous_ct);
             BOOST_CHECK(ss == previous_ss);
         }
-        BOOST_CHECK_EQUAL(pq::MLKEM512EncapsDeterministic(key, coins, ct, ss), valid);
+        BOOST_CHECK_EQUAL(pq::MLKEMEncapsDeterministic(key, coins, ct, ss), valid);
         if (!valid) {
             BOOST_CHECK(ct == previous_ct);
             BOOST_CHECK(ss == previous_ss);

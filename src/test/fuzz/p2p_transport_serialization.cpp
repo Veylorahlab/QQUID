@@ -339,9 +339,9 @@ std::unique_ptr<Transport> MakeV1Transport(NodeId nodeid) noexcept
 template<RandomNumberGenerator RNG>
 std::unique_ptr<Transport> MakeV2Transport(NodeId nodeid, bool initiator, RNG& rng, FuzzedDataProvider& provider)
 {
-    pq::MLKEM512Keypair keypair;
-    auto coins = provider.ConsumeBytes<uint8_t>(pq::MLKEM512_KEYPAIR_COINS_BYTES);
-    if (coins.size() != pq::MLKEM512_KEYPAIR_COINS_BYTES) return {};
+    pq::MLKEMKeypair keypair;
+    auto coins = provider.ConsumeBytes<uint8_t>(pq::MLKEM_KEYPAIR_COINS_BYTES);
+    if (coins.size() != pq::MLKEM_KEYPAIR_COINS_BYTES) return {};
     if (!keypair.GenerateDeterministic(coins)) return {};
     // Construct garbage
     size_t garb_len = provider.ConsumeIntegralInRange<size_t>(0, V2Transport::MAX_GARBAGE_LEN);
