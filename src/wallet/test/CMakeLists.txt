@@ -18,6 +18,7 @@ target_sources(test_tidecoin
     psbt_wallet_tests.cpp
     scriptpubkeyman_tests.cpp
     spend_tests.cpp
+    stealth_tests.cpp
     wallet_crypto_tests.cpp
     wallet_persistence_tests.cpp
     wallet_rpc_tests.cpp
