@@ -52,15 +52,30 @@ add_library(tidecoin_quantum STATIC EXCLUDE_FROM_ALL
   ml-dsa-87/rounding.c
   ml-dsa-87/sign.c
   ml-dsa-87/symmetric-shake.c
-  ml-kem-512/cbd.c
-  ml-kem-512/indcpa.c
-  ml-kem-512/kem.c
-  ml-kem-512/ntt.c
-  ml-kem-512/poly.c
-  ml-kem-512/polyvec.c
-  ml-kem-512/reduce.c
-  ml-kem-512/symmetric-shake.c
-  ml-kem-512/verify.c
+  ml-kem-1024/cbd.c
+  ml-kem-1024/indcpa.c
+  ml-kem-1024/kem.c
+  ml-kem-1024/ntt.c
+  ml-kem-1024/poly.c
+  ml-kem-1024/polyvec.c
+  ml-kem-1024/reduce.c
+  ml-kem-1024/symmetric-shake.c
+  ml-kem-1024/verify.c
+  slhdsa128s.c
+  slh-dsa/slh_dsa.c
+  slh-dsa/slh_shake.c
+  slh-dsa/slh_sha2.c
+  slh-dsa/sha3_api.c
+  slh-dsa/sha3_f1600.c
+  slh-dsa/sha2_256.c
+  slh-dsa/sha2_512.c
+)
+# QQuid: prefix slhdsa-c's generic global symbol names (sha3, shake, sha2_*).
+set_source_files_properties(
+  slh-dsa/slh_dsa.c slh-dsa/slh_shake.c slh-dsa/slh_sha2.c slh-dsa/sha3_api.c
+  slh-dsa/sha3_f1600.c slh-dsa/sha2_256.c slh-dsa/sha2_512.c
+  PROPERTIES COMPILE_OPTIONS
+    "$<IF:$<C_COMPILER_ID:MSVC>,/FI${CMAKE_CURRENT_SOURCE_DIR}/slh-dsa/qquid_slh_rename.h,-include;${CMAKE_CURRENT_SOURCE_DIR}/slh-dsa/qquid_slh_rename.h>"
 )
 set_target_properties(tidecoin_quantum PROPERTIES
   C_STANDARD 11

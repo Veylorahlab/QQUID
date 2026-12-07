@@ -689,6 +689,7 @@ size_t MaxKnownPqSigLenInScript()
         &pq::kMLDSA44Info,
         &pq::kMLDSA65Info,
         &pq::kMLDSA87Info,
+        &pq::kSLHDSA128SInfo,
     };
     size_t max_len = 0;
     for (const auto* info : schemes) {

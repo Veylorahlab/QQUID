@@ -7,7 +7,7 @@
 #include <string.h>
 
 /*************************************************
-* Name:        PQCLEAN_MLKEM512_CLEAN_kyber_shake128_absorb
+* Name:        PQCLEAN_MLKEM1024_CLEAN_kyber_shake128_absorb
 *
 * Description: Absorb step of the SHAKE128 specialized for the Kyber context.
 *
@@ -16,7 +16,7 @@
 *              - uint8_t i: additional byte of input
 *              - uint8_t j: additional byte of input
 **************************************************/
-void PQCLEAN_MLKEM512_CLEAN_kyber_shake128_absorb(xof_state *state,
+void PQCLEAN_MLKEM1024_CLEAN_kyber_shake128_absorb(xof_state *state,
         const uint8_t seed[KYBER_SYMBYTES],
         uint8_t x,
         uint8_t y) {
@@ -30,7 +30,7 @@ void PQCLEAN_MLKEM512_CLEAN_kyber_shake128_absorb(xof_state *state,
 }
 
 /*************************************************
-* Name:        PQCLEAN_MLKEM512_CLEAN_kyber_shake256_prf
+* Name:        PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_prf
 *
 * Description: Usage of SHAKE256 as a PRF, concatenates secret and public input
 *              and then generates outlen bytes of SHAKE256 output
@@ -40,7 +40,7 @@ void PQCLEAN_MLKEM512_CLEAN_kyber_shake128_absorb(xof_state *state,
 *              - const uint8_t *key: pointer to the key (of length KYBER_SYMBYTES)
 *              - uint8_t nonce: single-byte nonce (public PRF input)
 **************************************************/
-void PQCLEAN_MLKEM512_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, const uint8_t key[KYBER_SYMBYTES], uint8_t nonce) {
+void PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, const uint8_t key[KYBER_SYMBYTES], uint8_t nonce) {
     uint8_t extkey[KYBER_SYMBYTES + 1];
 
     memcpy(extkey, key, KYBER_SYMBYTES);
@@ -51,7 +51,7 @@ void PQCLEAN_MLKEM512_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, cons
 }
 
 /*************************************************
-* Name:        PQCLEAN_MLKEM512_CLEAN_kyber_shake256_prf
+* Name:        PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_prf
 *
 * Description: Usage of SHAKE256 as a PRF, concatenates secret and public input
 *              and then generates outlen bytes of SHAKE256 output
@@ -61,7 +61,7 @@ void PQCLEAN_MLKEM512_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, cons
 *              - const uint8_t *key: pointer to the key (of length KYBER_SYMBYTES)
 *              - uint8_t nonce: single-byte nonce (public PRF input)
 **************************************************/
-void PQCLEAN_MLKEM512_CLEAN_kyber_shake256_rkprf(uint8_t out[KYBER_SSBYTES], const uint8_t key[KYBER_SYMBYTES], const uint8_t input[KYBER_CIPHERTEXTBYTES]) {
+void PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_rkprf(uint8_t out[KYBER_SSBYTES], const uint8_t key[KYBER_SYMBYTES], const uint8_t input[KYBER_CIPHERTEXTBYTES]) {
     shake256incctx s;
 
     shake256_inc_init(&s);

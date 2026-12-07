@@ -89,7 +89,7 @@ static int FallbackNestedP2WPKHInputSize(const CWallet& wallet, const CCoinContr
     }
 
     int max_vsize = 0;
-    for (const auto* info : {&pq::kFalcon512Info, &pq::kFalcon1024Info, &pq::kMLDSA44Info, &pq::kMLDSA65Info, &pq::kMLDSA87Info}) {
+    for (const auto* info : {&pq::kFalcon512Info, &pq::kFalcon1024Info, &pq::kMLDSA44Info, &pq::kMLDSA65Info, &pq::kMLDSA87Info, &pq::kSLHDSA128SInfo}) {
         if (!pq::IsSchemeAllowedAtHeight(info->id, params, target_height)) continue;
         max_vsize = std::max(max_vsize, vsize_for_scheme(*info));
     }

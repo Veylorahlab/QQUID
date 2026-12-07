@@ -1163,9 +1163,9 @@ bool V2Transport::ProcessReceivedKeyBytes() noexcept
         }
 
         std::array<uint8_t, KEM_CIPHERTEXT_LEN> ct{};
-        std::array<uint8_t, pq::MLKEM512_SHARED_SECRET_BYTES> ss{};
+        std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
         const ScopedMemoryCleanse cleanse_ss{ss.data(), ss.size()};
-        if (!pq::MLKEM512Encaps(m_recv_buffer, ct, ss)) {
+        if (!pq::MLKEMEncaps(m_recv_buffer, ct, ss)) {
             return false;
         }
 
@@ -1215,9 +1215,9 @@ bool V2Transport::ProcessReceivedCiphertextBytes() noexcept
             return false;
         }
 
-        std::array<uint8_t, pq::MLKEM512_SHARED_SECRET_BYTES> ss{};
+        std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
         const ScopedMemoryCleanse cleanse_ss{ss.data(), ss.size()};
-        const bool decapsulated = pq::MLKEM512Decaps(m_recv_buffer, m_kem_keypair.SecretKey(), ss);
+        const bool decapsulated = pq::MLKEMDecaps(m_recv_buffer, m_kem_keypair.SecretKey(), ss);
         // The public key is already in the send buffer; neither key is needed again.
         m_kem_keypair.Clear();
         if (!decapsulated) {

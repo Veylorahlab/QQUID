@@ -452,8 +452,8 @@ public:
 class V2Transport final : public Transport
 {
 private:
-    static constexpr size_t KEM_PUBLIC_KEY_LEN = pq::MLKEM512_PUBLICKEY_BYTES;
-    static constexpr size_t KEM_CIPHERTEXT_LEN = pq::MLKEM512_CIPHERTEXT_BYTES;
+    static constexpr size_t KEM_PUBLIC_KEY_LEN = pq::MLKEM_PUBLICKEY_BYTES;
+    static constexpr size_t KEM_CIPHERTEXT_LEN = pq::MLKEM_CIPHERTEXT_BYTES;
 
     /** Contents of the version packet to send. BIP324 stipulates that senders should leave this
      *  empty, and receivers should ignore it. Future extensions can change what is sent as long as
@@ -598,7 +598,7 @@ private:
     /** Encapsulate a V1Transport to fall back to. */
     V1Transport m_v1_fallback;
     /** ML-KEM keypair for initiator-side decapsulation. */
-    pq::MLKEM512Keypair m_kem_keypair;
+    pq::MLKEMKeypair m_kem_keypair;
 
     /** Lock for receiver-side fields. */
     mutable Mutex m_recv_mutex ACQUIRED_BEFORE(m_send_mutex);

@@ -4,7 +4,7 @@
 #include <pq/pq_scheme.h>
 #include <pq/pqhd_kdf.h>
 #include <pq/randombytes.h>
-#include <pq/ml-kem-512/api.h>
+#include <pq/ml-kem-1024/api.h>
 
 #include <support/allocators/secure.h>
 
@@ -101,21 +101,21 @@ inline bool ConsumeDeterministicKeyGenTestFail()
     return false;
 }
 
-constexpr size_t MLKEM512_PUBLICKEY_BYTES = PQCLEAN_MLKEM512_CLEAN_CRYPTO_PUBLICKEYBYTES;
-constexpr size_t MLKEM512_SECRETKEY_BYTES = PQCLEAN_MLKEM512_CLEAN_CRYPTO_SECRETKEYBYTES;
-constexpr size_t MLKEM512_CIPHERTEXT_BYTES = PQCLEAN_MLKEM512_CLEAN_CRYPTO_CIPHERTEXTBYTES;
-constexpr size_t MLKEM512_SHARED_SECRET_BYTES = PQCLEAN_MLKEM512_CLEAN_CRYPTO_BYTES;
-constexpr size_t MLKEM512_KEYPAIR_COINS_BYTES = 2 * MLKEM512_SHARED_SECRET_BYTES;
+constexpr size_t MLKEM_PUBLICKEY_BYTES = PQCLEAN_MLKEM1024_CLEAN_CRYPTO_PUBLICKEYBYTES;
+constexpr size_t MLKEM_SECRETKEY_BYTES = PQCLEAN_MLKEM1024_CLEAN_CRYPTO_SECRETKEYBYTES;
+constexpr size_t MLKEM_CIPHERTEXT_BYTES = PQCLEAN_MLKEM1024_CLEAN_CRYPTO_CIPHERTEXTBYTES;
+constexpr size_t MLKEM_SHARED_SECRET_BYTES = PQCLEAN_MLKEM1024_CLEAN_CRYPTO_BYTES;
+constexpr size_t MLKEM_KEYPAIR_COINS_BYTES = 2 * MLKEM_SHARED_SECRET_BYTES;
 
-class MLKEM512Keypair
+class MLKEMKeypair
 {
 public:
-    MLKEM512Keypair() = default;
-    ~MLKEM512Keypair();
-    MLKEM512Keypair(const MLKEM512Keypair&) = delete;
-    MLKEM512Keypair& operator=(const MLKEM512Keypair&) = delete;
-    MLKEM512Keypair(MLKEM512Keypair&&) = delete;
-    MLKEM512Keypair& operator=(MLKEM512Keypair&&) = delete;
+    MLKEMKeypair() = default;
+    ~MLKEMKeypair();
+    MLKEMKeypair(const MLKEMKeypair&) = delete;
+    MLKEMKeypair& operator=(const MLKEMKeypair&) = delete;
+    MLKEMKeypair(MLKEMKeypair&&) = delete;
+    MLKEMKeypair& operator=(MLKEMKeypair&&) = delete;
 
     bool Generate();
     bool GenerateDeterministic(std::span<const uint8_t> coins);
@@ -129,19 +129,19 @@ public:
     std::span<const uint8_t> SecretKey() const noexcept { return m_sk; }
 
 private:
-    std::array<uint8_t, MLKEM512_PUBLICKEY_BYTES> m_pk{};
-    std::array<uint8_t, MLKEM512_SECRETKEY_BYTES> m_sk{};
+    std::array<uint8_t, MLKEM_PUBLICKEY_BYTES> m_pk{};
+    std::array<uint8_t, MLKEM_SECRETKEY_BYTES> m_sk{};
     bool m_initialized{false};
 };
 
-bool MLKEM512Encaps(std::span<const uint8_t> pk,
+bool MLKEMEncaps(std::span<const uint8_t> pk,
                     std::span<uint8_t> ct,
                     std::span<uint8_t> ss);
-bool MLKEM512EncapsDeterministic(std::span<const uint8_t> pk,
+bool MLKEMEncapsDeterministic(std::span<const uint8_t> pk,
                                  std::span<const uint8_t> coins,
                                  std::span<uint8_t> ct,
                                  std::span<uint8_t> ss);
-bool MLKEM512Decaps(std::span<const uint8_t> ct,
+bool MLKEMDecaps(std::span<const uint8_t> ct,
                     std::span<const uint8_t> sk,
                     std::span<uint8_t> ss);
 
@@ -212,6 +212,9 @@ inline bool IsValidPubKey(std::span<const unsigned char> prefixed_pubkey)
         // A seed and packed 10-bit values: every correctly sized bit pattern
         // is an allowed public-key encoding.
         return true;
+    case SchemeId::SLHDSA_128S:
+        // PK.seed || PK.root: any 32 bytes is a valid encoding.
+        return true;
     }
     return false;
 }
@@ -244,6 +247,7 @@ inline bool IsSecretKeyEncodingValid(const SchemeInfo& info,
     case SchemeId::MLDSA_44:
     case SchemeId::MLDSA_65:
     case SchemeId::MLDSA_87:
+    case SchemeId::SLHDSA_128S:
         return true;
     default:
         return false;
@@ -266,6 +270,9 @@ inline const SchemeInfo* IdentifySecretKey(std::span<const unsigned char> sk)
     }
     if (IsSecretKeyEncodingValid(kMLDSA87Info, sk)) {
         return &kMLDSA87Info;
+    }
+    if (IsSecretKeyEncodingValid(kSLHDSA128SInfo, sk)) {
+        return &kSLHDSA128SInfo;
     }
     return nullptr;
 }
@@ -339,6 +346,8 @@ inline bool ComputePublicKeyFromSecret(const SchemeInfo& info,
         return ComputeMLDSA65PublicKey(sk, pk_out);
     case SchemeId::MLDSA_87:
         return ComputeMLDSA87PublicKey(sk, pk_out);
+    case SchemeId::SLHDSA_128S:
+        return qquid_slhdsa128s_pk_from_sk(pk_out.data(), sk.data()) == 0;
     default:
         break;
     }
@@ -378,6 +387,8 @@ inline bool GenerateKeyPair(const SchemeInfo& info,
         return PQCLEAN_MLDSA65_CLEAN_crypto_sign_keypair(pk.data(), sk.data()) == 0;
     case SchemeId::MLDSA_87:
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_keypair(pk.data(), sk.data()) == 0;
+    case SchemeId::SLHDSA_128S:
+        return qquid_slhdsa128s_keypair(pk.data(), sk.data()) == 0;
     default:
         return false;
     }
@@ -476,6 +487,16 @@ inline bool Sign(const SchemeInfo& info,
         sig_out.resize(sig_len);
         return true;
     }
+    case SchemeId::SLHDSA_128S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (qquid_slhdsa128s_sign(sig_out.data(), &sig_len, msg32.data(), msg32.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
     default:
         return false;
     }
@@ -527,6 +548,16 @@ inline bool Sign64(const SchemeInfo& info,
         sig_out.resize(sig_len);
         return true;
     }
+    case SchemeId::SLHDSA_128S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (qquid_slhdsa128s_sign(sig_out.data(), &sig_len, msg64.data(), msg64.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
     default:
         return false;
     }
@@ -560,6 +591,8 @@ inline bool Verify(const SchemeInfo& info,
     case SchemeId::MLDSA_87:
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_verify(
             sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_128S:
+        return qquid_slhdsa128s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
     default:
         return false;
     }
@@ -593,6 +626,8 @@ inline bool Verify64(const SchemeInfo& info,
     case SchemeId::MLDSA_87:
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_verify(
             sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_128S:
+        return qquid_slhdsa128s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
     default:
         return false;
     }

@@ -55,6 +55,9 @@ bool KeyGenFromSeed(uint32_t pqhd_version,
     case SchemeId::MLDSA_87:
         seed_len = 32;
         break;
+    case SchemeId::SLHDSA_128S:
+        seed_len = QQUID_SLHDSA128S_SEEDBYTES; // 48
+        break;
     default:
         memory_cleanse(sk_local.data(), sk_local.size());
         return false;
@@ -105,6 +108,10 @@ bool KeyGenFromSeed(uint32_t pqhd_version,
                 break;
             case SchemeId::MLDSA_87:
                 rc = PQCLEAN_MLDSA87_CLEAN_crypto_sign_keypair_deterministic(
+                    pk_local.data(), sk_local.data(), seed_ptr, seed_len);
+                break;
+            case SchemeId::SLHDSA_128S:
+                rc = qquid_slhdsa128s_keypair_from_seed(
                     pk_local.data(), sk_local.data(), seed_ptr, seed_len);
                 break;
             default:

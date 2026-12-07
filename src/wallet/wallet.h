@@ -144,7 +144,10 @@ constexpr CAmount HIGH_MAX_TX_FEE{100 * HIGH_TX_FEE_PER_KB};
 class CCoinControl;
 
 //! Default for -addresstype
-constexpr OutputType DEFAULT_ADDRESS_TYPE{OutputType::BECH32};
+// QQuid: default to witness v1 SHA-512 script-hash addresses (256-bit+
+// security against quantum preimage and collision search) instead of
+// 160-bit HASH160 P2WPKH.
+constexpr OutputType DEFAULT_ADDRESS_TYPE{OutputType::BECH32PQ};
 
 static constexpr uint64_t KNOWN_WALLET_FLAGS =
         WALLET_FLAG_AVOID_REUSE
