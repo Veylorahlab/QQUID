@@ -450,6 +450,12 @@ def write_config(config_path, *, n, chain, extra_config="", disable_autoconnect=
         f.write("discover=0\n")
         f.write("dnsseed=0\n")
         f.write("fixedseeds=0\n")
+        # QQuid defaults to 1 quidlet/vB relay fees and bech32pq addresses. The
+        # inherited tests were written for 0.1 quidlet/vB and bech32 defaults,
+        # so keep those here; tests that need QQuid defaults set them explicitly.
+        f.write("minrelaytxfee=0.000001\n")
+        f.write("incrementalrelayfee=0.000001\n")
+        f.write("addresstype=bech32\n")
         f.write("listenonion=0\n")
         # Increase peertimeout to avoid disconnects while using mocktime.
         # peertimeout is measured in mock time, so setting it large enough to

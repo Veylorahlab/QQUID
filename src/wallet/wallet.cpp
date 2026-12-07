@@ -2308,6 +2308,15 @@ PQHDResult<void> CWallet::RemovePQHDSeed(const uint256& seed_id)
     return {};
 }
 
+OutputType CWallet::DefaultAddressTypeForTarget() const
+{
+    if (m_default_address_type == OutputType::BECH32PQ &&
+        GetTargetHeightForOutputs() < Params().GetConsensus().nPQRulesStartHeight) {
+        return OutputType::BECH32;
+    }
+    return m_default_address_type;
+}
+
 int CWallet::GetTargetHeightForOutputs() const
 {
     return m_target_height_for_outputs.load(std::memory_order_relaxed);
@@ -2908,7 +2917,7 @@ OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& chang
         return OutputType::BECH32PQ;
     }
     // else use m_default_address_type for change
-    return m_default_address_type;
+    return DefaultAddressTypeForTarget();
 }
 
 void CWallet::CommitTransaction(CTransactionRef tx, mapValue_t mapValue, std::vector<std::pair<std::string, std::string>> orderForm)
