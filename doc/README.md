@@ -7,7 +7,6 @@ Post-Quantum First
 ------------------
 Start here for Tidecoin-specific behavior and architecture:
 
-- [Whitepaper](whitepaper.md)
 - [Post-Quantum RPC Commands](pq-rpc.md)
 - [Developer Notes](developer-notes.md)
 - [PQHD Design Notes](design/pqhd.md)

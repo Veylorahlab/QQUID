@@ -7,7 +7,7 @@
 AuxPoW helpers used by functional tests.
 
 This module intentionally avoids external dependencies (like ltc_scrypt) and
-uses hashlib.scrypt to compute the Litecoin-style scrypt_1024_1_1_256 hash:
+uses hashlib.scrypt to compute the scrypt_1024_1_1_256 hash:
   H = scrypt(password=header, salt=header, N=1024, r=1, p=1, dkLen=32)
 """
 
