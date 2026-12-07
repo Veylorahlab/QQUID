@@ -479,15 +479,12 @@ The two intentional differences (norm bound and max signature size) are the "leg
 - https://en.wikipedia.org/wiki/Solar_Designer
 - https://openwall.info/wiki/people/solar/bio
 - https://en.wikipedia.org/wiki/Scrypt
-- https://litecoin.info/docs/key-concepts/proof-of-work
 
 ### 11.14 Merged Mining Research
 
 - https://en.bitcoin.it/wiki/Merged_mining_specification
 - https://tlu.tarilabs.com/mining/MergedMiningIntroduction
 - https://www.binance.com/en/research/analysis/merged-mining
-- https://www.litecoinpool.org/news?id=59
-- https://litecoin.com/news/how-litecoin-and-dogecoin-created-one-of-the-most-robust-pow-networks
 - https://coincub.com/mining/merge-mining/
 - https://www.coinspect.com/blog/merged-mining-security/
 - https://earnednotgifted.medium.com/my-take-on-merged-mining-why-merged-mining-doesnt-increase-security-of-the-auxiliary-chain-ccd3bbc978b5
@@ -584,7 +581,6 @@ The two intentional differences (norm bound and max signature size) are the "leg
 
 - https://www.crypto51.app/
 - https://www.crypto51.app/coins/LTC.html
-- https://www.coindesk.com/tech/2023/08/02/why-you-should-care-about-litecoin-its-the-backbone-of-dogecoin
 
 ### 11.20 General PQC Industry and Educational Sources
 
