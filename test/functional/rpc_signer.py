@@ -112,10 +112,10 @@ class RPCSignerTest(BitcoinTestFramework):
             self.restart_node(1, extra_args=[f'-signer={command}'])
             assert_raises_rpc_error(-1, error, self.nodes[1].enumeratesigners)
 
-        # The same quoting works in tidecoin.conf; no outer shell quoting is needed.
+        # The same quoting works in qquid.conf; no outer shell quoting is needed.
         command = self.quote_command_arg(sys.executable) + ' -u ' + self.quote_command_arg(signer_path)
         self.stop_node(1)
-        with open(self.nodes[1].datadir_path / 'tidecoin.conf', 'a', encoding='utf8') as config:
+        with open(self.nodes[1].datadir_path / 'qquid.conf', 'a', encoding='utf8') as config:
             config.write(f'\nsigner={command}\n')
         self.start_node(1, extra_args=[])
         assert_equal(self.nodes[1].enumeratesigners()['signers'], expected)
