@@ -1028,7 +1028,8 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("sigoplimit", nSigOpLimit);
     result.pushKV("sizelimit", nSizeLimit);
     if (!fPreSegWit) {
-        result.pushKV("weightlimit", (int64_t)MAX_BLOCK_WEIGHT);
+        // QQuid: report the adaptive penalty-free weight; heavier blocks lose subsidy.
+        result.pushKV("weightlimit", (int64_t)GetPenaltyFreeBlockWeight(pindexPrev, consensusParams));
     }
     result.pushKV("curtime", block.GetBlockTime());
     result.pushKV("bits", strprintf("%08x", block.nBits));

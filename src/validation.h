@@ -99,6 +99,13 @@ extern const std::vector<std::string> CHECKLEVEL_DOC;
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
 
+/**
+ * QQuid: penalty-free block weight N for the block after pindex_prev. The block's
+ * hard weight limit is MaxBlockWeightFor(N). See consensus/blockweight.h.
+ * Requires nBlockWeight to be set on the ancestors (true for any connected chain).
+ */
+uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
+
 bool FatalError(kernel::Notifications& notifications, BlockValidationState& state, const bilingual_str& message);
 
 /** Prune block files up to a given height */

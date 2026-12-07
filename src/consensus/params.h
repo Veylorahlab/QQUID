@@ -113,6 +113,10 @@ struct Params {
      *  activation; QQuid separates the two so the new rules apply from genesis
      *  while AuxPoW (scrypt merged mining) stays permanently disabled. */
     int nPQRulesStartHeight{AUXPOW_DISABLED};
+    /** QQuid adaptive block weight: blocks per period (limit is fixed within a period). */
+    int nBlockWeightPeriod{1440};
+    /** QQuid adaptive block weight: number of blocks whose median sets the next period's limit. */
+    int nBlockWeightWindow{10080};
     /** Auxpow chain ID (encoded in nVersion bits 16..20 when auxpow is set). */
     int32_t nAuxpowChainId{0};
     /** Enforce strict auxpow chain ID checks. */
