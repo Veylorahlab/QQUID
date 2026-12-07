@@ -326,7 +326,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
             assert_equal(error.error['message'], f"Missing amount for input 0 ({outpoint['txid']}:{outpoint['vout']}), scriptPubKey={previous['scriptPubKey']}")
         else:
             raise AssertionError('Missing amount was accepted')
-        for amount in (-1, 21000001):
+        for amount in (-1, 41000001):
             assert_raises_rpc_error(-3, 'Amount out of range', offline.signrawtransactionwithkey, raw, [secret], [dict(previous, amount=amount)])
             refused = subprocess.run(self.get_binaries().tx_argv() + ['-regtest', rules, raw, 'set=prevtxs:' + json.dumps([dict(previous, amount=amount)]), 'set=privatekeys:' + json.dumps([secret]), 'sign=ALL'], capture_output=True, text=True, encoding="utf8")
             assert refused.returncode != 0 and not refused.stdout.strip()

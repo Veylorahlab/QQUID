@@ -116,7 +116,9 @@ class AuxpowAlternateProofTest(BitcoinTestFramework):
         assert_equal(len(heavy.serialize(with_witness=False)), 1_500_000)
         assert heavy.get_weight() > MAX_BLOCK_WEIGHT
         node.submitheader(CBlockHeader(first).serialize().hex())
-        assert_equal(node.submitblock(heavy.serialize().hex()), "bad-blk-weight")
+        # QQuid: the padded proof pushes the block over the penalty-free weight,
+        # so the full-subsidy coinbase is rejected (as a mutated block).
+        assert_equal(node.submitblock(heavy.serialize().hex()), "bad-cb-amount")
         assert_equal(node.submitblock(first.serialize().hex()), None)
         assert_equal(node.getbestblockhash(), first.hash_hex)
 
