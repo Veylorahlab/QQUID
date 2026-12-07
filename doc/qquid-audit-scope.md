@@ -15,7 +15,7 @@ post-quantum code.
 | SLH-DSA integration | `src/pq/slhdsa128s.{h,c}`, `src/pq/slh-dsa/` (vendored slhdsa-c), `src/pq/pq_api.h`, `src/pq/pqhd_keygen.cpp` | Correct FIPS 205 use (pure mode, empty context), hedged signing randomness, secret wiping, symbol renaming, PQHD seed use (48 of 64 bytes). |
 | ML-KEM-1024 transport | `src/pq/ml-kem-1024/`, `src/pq/kem.cpp`, `src/net.cpp`, `src/bip324_pq.cpp` | Port of Tidecoin's ML-KEM-512 patches is complete; encapsulation-key validation for k=4; handshake framing with larger messages. |
 | Stealth addresses | `src/wallet/stealth.{h,cpp}`, `src/wallet/rpc/stealth.cpp` | Key derivation and domain separation; unlinkability claims; implicit-reject handling; descriptor import; denial-of-service from many announcements. |
-| Size limits | `src/consensus/consensus.h`, `src/net.h`, `src/policy/policy.h` | 12M block weight, 16MB messages and 8,192-byte witness items: validation cost, memory and relay DoS. |
+| Size limits | `src/consensus/consensus.h`, `src/net.h`, `src/policy/policy.h` | 4M block weight (launch limit), 8MB messages and 8,192-byte witness items: validation cost, memory and relay DoS. |
 | Wallet defaults | `src/wallet/wallet.h`, `src/wallet/scriptpubkeyman.cpp` | `bech32pq` default and the 50-key SLH-DSA lookahead (rescan gap limit). |
 
 ## Priority 2: inherited post-quantum code (Tidecoin)
