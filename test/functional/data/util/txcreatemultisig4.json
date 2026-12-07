@@ -14,9 +14,9 @@
             "n": 0,
             "scriptPubKey": {
                 "asm": "OP_HASH160 5d2b07c668560315f17cebdc2913bb0a27e7b000 OP_EQUAL",
-                "desc": "addr(TJTqPhfE3wKPbaHwC9nJbtod2TUP9juyFT)#5rngpukc",
+                "desc": "addr(N54zbHnUpbHzxwUoshTAJGGPqu87sHTboV)#jutxpwtl",
                 "hex": "a9145d2b07c668560315f17cebdc2913bb0a27e7b00087",
-                "address": "TJTqPhfE3wKPbaHwC9nJbtod2TUP9juyFT",
+                "address": "N54zbHnUpbHzxwUoshTAJGGPqu87sHTboV",
                 "type": "scripthash"
             }
         }
