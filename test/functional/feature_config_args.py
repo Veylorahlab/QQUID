@@ -100,7 +100,7 @@ class ConfArgsTest(BitcoinTestFramework):
     def test_config_file_parser(self):
         self.log.info('Test config file parser')
 
-        # Check that startup fails if conf= is set in tidecoin.conf or in an included conf file
+        # Check that startup fails if conf= is set in qquid.conf or in an included conf file
         conf_name = self.nodes[0].tidecoinconf.name
         bad_conf_file_path = self.nodes[0].datadir_path / "bitcoin_bad.conf"
         util.write_config(bad_conf_file_path, n=0, chain='', extra_config='conf=some.conf\n')
