@@ -45,7 +45,7 @@ constexpr size_t ScriptPushLen(size_t payload_size)
 // Tidecoin scriptSig spend proxy for non-witness key spends.
 constexpr size_t NonWitnessPQScriptSigBytes()
 {
-    const size_t sig_len = pq::MaxKnownSigBytesInScript(/*use_max_sig=*/true);
+    const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
     const size_t pubkey_len = pq::MaxKnownPubKeyBytesInScript();
     return CompactSizeLen(sig_len) + sig_len +
         CompactSizeLen(pubkey_len) + pubkey_len;
@@ -54,7 +54,7 @@ constexpr size_t NonWitnessPQScriptSigBytes()
 // Tidecoin witness spend proxy for standard v0 keyhash outputs.
 constexpr size_t P2WPKHPQWitnessBytes()
 {
-    const size_t sig_len = pq::MaxKnownSigBytesInScript(/*use_max_sig=*/true);
+    const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
     const size_t pubkey_len = pq::MaxKnownPubKeyBytesInScript();
     return CompactSizeLen(/*stack items=*/2) +
         CompactSizeLen(sig_len) + sig_len +
@@ -64,7 +64,7 @@ constexpr size_t P2WPKHPQWitnessBytes()
 // Tidecoin witness spend proxy for standard script-hash outputs.
 constexpr size_t P2WSHPQWitnessBytes()
 {
-    const size_t sig_len = pq::MaxKnownSigBytesInScript(/*use_max_sig=*/true);
+    const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
     const size_t pubkey_len = pq::MaxKnownPubKeyBytesInScript();
     const size_t witness_script_len = ScriptPushLen(pubkey_len) + 1; // <pubkey> OP_CHECKSIG
     return CompactSizeLen(/*stack items=*/2) +
