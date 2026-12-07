@@ -2705,14 +2705,21 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     // QQuid adaptive block weight: hard limit 2N and a subsidy penalty above N.
     const uint64_t block_weight{static_cast<uint64_t>(GetBlockWeight(block))};
     const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindex->pprev, params.GetConsensus())};
+    // An AuxPoW proof is outside the block hash, so a relayed copy of a valid
+    // block could carry a padded proof. Weight-dependent failures of AuxPoW
+    // blocks are therefore BLOCK_MUTATED and do not mark the hash invalid
+    // (same rule as the fixed weight check in ContextualCheckBlock).
+    const auto weight_failure_result{block.IsAuxpow() ? BlockValidationResult::BLOCK_MUTATED
+                                                      : BlockValidationResult::BLOCK_CONSENSUS};
     if (block_weight > MaxBlockWeightFor(penalty_free_weight)) {
         LogDebug(BCLog::VALIDATION, "%s: block weight %u exceeds adaptive limit %u\n", __func__, block_weight, MaxBlockWeightFor(penalty_free_weight));
-        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-blk-weight-adaptive",
+        return state.Invalid(weight_failure_result, "bad-blk-weight-adaptive",
                              strprintf("block weight %u exceeds adaptive limit %u", block_weight, MaxBlockWeightFor(penalty_free_weight)));
     }
     CAmount blockReward = nFees + PenalizedSubsidy(GetBlockSubsidy(pindex->nHeight, params.GetConsensus()), block_weight, penalty_free_weight);
     if (block.vtx[0]->GetValueOut() > blockReward && state.IsValid()) {
-        state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount",
+        const bool penalty_applies{block_weight > penalty_free_weight};
+        state.Invalid(penalty_applies ? weight_failure_result : BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount",
                       strprintf("coinbase pays too much (actual=%d vs limit=%d)", block.vtx[0]->GetValueOut(), blockReward));
     }
     if (control) {
