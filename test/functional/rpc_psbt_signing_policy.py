@@ -308,7 +308,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
         outpoint, _ = self.fund(address)
         raw = offline.createrawtransaction([outpoint], {destination: Decimal('0.99')})
         previous = dict(outpoint, scriptPubKey=node.validateaddress(address)['scriptPubKey'])
-        for amount in (0, Decimal('0.00000001'), Decimal('20999999.99999999'), 21000000):
+        for amount in (0, Decimal('0.00000001'), Decimal('40999999.99999999'), 41000000):
             supplied = dict(previous, amount=amount)
             result = offline.signrawtransactionwithkey(raw, [secret], [supplied])
             assert result['complete']
@@ -378,7 +378,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
                 else:
                     previous['scriptPubKey'] = program.hex()
                     previous['witnessScript'] = script.hex()
-                for amount in (0, Decimal('0.00000001'), Decimal('20999999.99999999'), 21000000):
+                for amount in (0, Decimal('0.00000001'), Decimal('40999999.99999999'), 41000000):
                     metadata = 'set=prevtxs:' + json.dumps([dict(previous, amount=amount)], default=str)
                     for mode in ('ALL', 'NONE', 'SINGLE', 'ALL|ANYONECANPAY', 'NONE|ANYONECANPAY', 'SINGLE|ANYONECANPAY'):
                         signed = subprocess.run(utility + [raw, metadata, 'set=privatekeys:' + json.dumps([secret]), 'sign=' + mode], capture_output=True, text=True, encoding="utf8")

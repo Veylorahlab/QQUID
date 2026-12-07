@@ -241,7 +241,7 @@ class SendallTest(BitcoinTestFramework):
             -8,
             "Transaction total amount is too large",
             self.wallet.sendall,
-            [{self.recipient: 21000000}, {self.split_target: 21000000}, self.remainder_target],
+            [{self.recipient: 41000000}, {self.split_target: 41000000}, self.remainder_target],
         )
         assert_equal(1, self.wallet.getbalances()["mine"]["trusted"])
 
