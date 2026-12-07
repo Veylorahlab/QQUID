@@ -1,0 +1,93 @@
+// Copyright (c) 2009-2010 Satoshi Nakamoto
+// Copyright (c) 2009-2022 The Bitcoin Core developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
+#ifndef BITCOIN_TXDB_H
+#define BITCOIN_TXDB_H
+
+#include <coins.h>
+#include <dbwrapper.h>
+#include <kernel/cs_main.h>
+#include <sync.h>
+#include <util/fs.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <future>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <vector>
+
+class COutPoint;
+class uint256;
+
+//! -dbbatchsize default (bytes)
+static const int64_t nDefaultDbBatchSize = 16 << 20;
+
+//! User-controlled performance and debug options.
+struct CoinsViewOptions {
+    //! Maximum database write batch size in bytes.
+    size_t batch_write_bytes = nDefaultDbBatchSize;
+    //! If non-zero, randomly exit when the database is flushed with (1/ratio)
+    //! probability.
+    int simulate_crash_ratio = 0;
+    //! Deterministic regtest crash: before any batch (0), or after batch N.
+    std::optional<size_t> simulate_crash_after_batch;
+    //! Deterministic regtest crash immediately before the completion batch.
+    bool simulate_crash_before_final{false};
+};
+
+enum class CoinsDBFormatState {
+    OK,
+    NEEDS_UPGRADE,
+    LEGACY_SCRIPT_COMPRESSION,
+    UNSUPPORTED,
+};
+
+/** CCoinsView backed by the coin database (chainstate/) */
+class CCoinsViewDB final : public CCoinsView
+{
+protected:
+    DBParams m_db_params;
+    CoinsViewOptions m_options;
+    //! Prevents compaction from using m_db while ResizeCache() replaces it.
+    Mutex m_db_mutex;
+    //! Pins a database while an export copies its snapshot without cs_main.
+    mutable std::mutex m_cursor_mutex;
+    std::unique_ptr<CDBWrapper> m_db;
+    std::shared_future<void> m_compaction;
+public:
+    explicit CCoinsViewDB(DBParams db_params, CoinsViewOptions options);
+    ~CCoinsViewDB() override;
+
+    std::optional<Coin> GetCoin(const COutPoint& outpoint) const override;
+    bool HaveCoin(const COutPoint &outpoint) const override;
+    uint256 GetBestBlock() const override;
+    std::vector<uint256> GetHeadBlocks() const override;
+    bool BatchWrite(CoinsViewCacheCursor& cursor, const uint256 &hashBlock) override;
+    std::unique_ptr<CCoinsViewCursor> Cursor() const override;
+    /** Pin the DB against cache reopening. The caller must hold cs_main when
+     * creating the cursor, and destroy it before acquiring cs_main again. */
+    std::unique_ptr<CCoinsViewCursor> CursorWithCacheLock() const EXCLUSIVE_LOCKS_REQUIRED(cs_main);
+
+    //! Whether an unsupported database format is used.
+    bool NeedsUpgrade();
+    CoinsDBFormatState GetFormatState();
+    size_t EstimateSize() const override;
+
+    //! Dynamically alter the underlying leveldb cache size.
+    void ResizeCache(size_t new_cache_size) EXCLUSIVE_LOCKS_REQUIRED(cs_main, !m_db_mutex);
+
+    //! Compact on a one-shot background thread, reusing an unfinished job.
+    std::shared_future<void> CompactFullAsync() EXCLUSIVE_LOCKS_REQUIRED(cs_main, !m_db_mutex);
+    //! Return an underlying LevelDB property value, if available.
+    std::optional<std::string> GetDBProperty(const std::string& property) const;
+
+    //! @returns filesystem path to on-disk storage or std::nullopt if in memory.
+    std::optional<fs::path> StoragePath() { return m_db->StoragePath(); }
+};
+
+#endif // BITCOIN_TXDB_H
