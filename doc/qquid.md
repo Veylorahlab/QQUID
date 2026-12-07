@@ -2,7 +2,8 @@
 
 QQuid is a CPU-mined, post-quantum cryptocurrency forked from Tidecoin Core 1.0.0
 (MIT licence, upstream commit `7cd86e4`). This file lists every place QQuid
-deliberately differs from Tidecoin, and what is and is not quantum-safe.
+deliberately differs from Tidecoin, and how it is designed to resist known
+quantum attacks. No part of QQuid has had an independent audit yet.
 
 ## Launch rules
 
@@ -30,7 +31,7 @@ real total stays a little under the cap (40,99x,xxx QQD over the first 12 eras).
 "AuxPoW era" into two switches. The post-quantum script and signature rules
 (strict PQ verification, witness v1 512-bit, `OP_SHA512`, all signature schemes)
 apply from block 0. AuxPoW, which would switch proof of work to scrypt and let
-Litecoin ASICs mine QQuid, stays at `AUXPOW_DISABLED`. Regtest keeps both tied
+scrypt ASICs mine QQuid, stays at `AUXPOW_DISABLED`. Regtest keeps both tied
 to `-auxpowactivationheight` so the inherited test suite still covers both eras.
 
 ## Network identity
@@ -50,7 +51,7 @@ Data directory `~/.qquid`, config file `qquid.conf`. Binary names are still
 ## SLH-DSA (hash-based backup signatures)
 
 SLH-DSA-SHAKE-128s (NIST FIPS 205) is scheme prefix `0x0C`. Its security rests
-only on the SHAKE256 hash function, so it stays safe even if lattice problems
+only on the SHAKE256 hash function, so it is designed to hold up even if lattice problems
 (behind Falcon and ML-DSA) are weakened.
 
 - Implementation: `src/pq/slh-dsa/` is pq-code-package/slhdsa-c, copied
@@ -62,13 +63,24 @@ only on the SHAKE256 hash function, so it stays safe even if lattice problems
 - Key generation takes about 0.1 s, so SLH-DSA descriptors keep a 50-key
   lookahead instead of 1,000.
 - Use it: `setpqhdpolicy slh-dsa-128s slh-dsa-128s`, then `getnewaddress`.
+- Slow spends: a wallet spending 50 SLH-DSA coins needs close to a minute to
+  sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
+  `sendmany` with `verbose=true` return a `warnings` entry for these spends. Keep
+  SLH-DSA as a backup for savings, not for receiving many small payouts.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
 
 ## Stealth addresses
 
+**QQuid is not a privacy coin.** Amounts are public. Stealth payments are easy
+to spot on chain, because each one carries a 1,572-byte `QQS1` data output. Once
+a recipient spends their stealth outputs, those spent outputs can be linked to
+each other. Stealth addresses only hide which public address was paid. Always
+describe QQuid as a quantum-resistant coin, never as a private one.
+
 A stealth address is a reusable public address (for example, a donation
-address). Every payment to it lands in a fresh output that cannot be linked to
-the address or to other payments, and only the recipient can find it.
+address). Every payment to it lands in a fresh output that an outside observer
+cannot tie to the address, and only the recipient can find it. The payment
+itself is still visible as a stealth payment (see above).
 
 ```
 address  = bech32m(qqs, 0x01 || ML-KEM-1024 ek || SLH-DSA spend pubkey)    ~2,575 characters
@@ -89,21 +101,25 @@ payment. When the recipient spends, the SLH-DSA spend key is revealed, so that
 recipient's *spent* stealth outputs become linkable to each other (still not to
 the address). Use a new `index` to start a fresh, unrelated stealth address.
 
-## Quantum safety checklist
+## Quantum resistance checklist
+
+No row below means "safe" or "proven". Each row says what QQuid is designed to
+do against known quantum attacks. None of it has been independently audited yet
+(see `doc/qquid-audit-scope.md`).
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Spending signatures | Safe | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
-| Strongest default | Safe | New wallets use ML-DSA-87 (category 5). |
-| Backup if lattices fall | Safe | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
-| Falcon-512 legacy signing bug | Safe | Tidecoin's pre-2019 "legacy" Falcon-512 mode is never accepted on QQuid: strict verification applies from genesis. |
-| Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are still considered quantum-safe. Wallets never pick them by default. A soft fork could retire them later. |
-| Addresses (hashes) | Safe by default | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
-| Public-key exposure / address reuse | Safe | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
-| P2P encryption | Safe | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
-| Stealth addresses | Safe | ML-KEM-1024 key exchange (no ECDH) and SLH-DSA spend keys. |
-| Wallet encryption | Safe | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is still secure. |
-| Block and transaction hashes | Safe | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
+| Spending signatures | Designed to resist known quantum attacks; independent audit pending | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
+| Strongest default | Designed to resist known quantum attacks; independent audit pending | New wallets use ML-DSA-87 (category 5). |
+| Backup if lattices fall | Designed to resist known quantum attacks; independent audit pending | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
+| Falcon-512 legacy signing bug | Not accepted on QQuid; independent audit pending | Tidecoin's pre-2019 "legacy" Falcon-512 mode is never accepted on QQuid: strict verification applies from genesis. |
+| Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are designed to resist known quantum attacks at a lower security level. Wallets never pick them by default. A soft fork could retire them later. |
+| Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
+| Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
+| P2P encryption | Designed to resist known quantum attacks; independent audit pending | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
+| Stealth addresses | Designed to resist known quantum attacks; independent audit pending | ML-KEM-1024 key exchange (no ECDH) and SLH-DSA spend keys. |
+| Wallet encryption | Designed to resist known quantum attacks; independent audit pending | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
+| Block and transaction hashes | Designed to resist known quantum attacks; independent audit pending | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
 | Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |
 | Side channels | Audit item | Implementations are reference "clean" C code. They need an outside review for timing leaks before launch. |
 
@@ -122,7 +138,7 @@ new names. Internal variable names are unchanged.
 
 Why: post-quantum signatures make transactions large (a typical ML-DSA-87
 payment is about 2,000 vbytes, an SLH-DSA spend about 2,200). At 0.1/vB an
-attacker could fill 12 MB blocks very cheaply. At 1/vB a typical payment costs
+attacker could fill blocks very cheaply. At 1/vB a typical payment costs
 about 2,000 quidlets (0.00002 QQD). These are node policy defaults, not
 consensus: operators can change them with `-minrelaytxfee` and
 `-incrementalrelayfee`. Unit tests that hard-coded the old minimum were scaled
