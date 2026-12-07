@@ -1,11 +1,11 @@
 # Various test vectors
 
-## mainnet_tide_alt.json
+## mainnet_qquid_alt.json
 
-Tide-native vectors used by `test/functional/mining_mainnet.py`.
+QQuid vectors used by `test/functional/mining_mainnet.py`.
 
-The file stores full block hex for heights `1..7199` on an alternate Tide
-mainnet branch anchored to Tide genesis, plus the expected retarget bits for
+The file stores full block hex for heights `1..7199` on an alternate QQuid
+mainnet branch anchored to QQuid genesis, plus the expected retarget bits for
 height `7200`.
 
 - `retarget_interval` is 7200 (5 days / 60s).
@@ -17,12 +17,11 @@ height `7200`.
 Regenerate with:
 
 ```sh
-python3 contrib/devtools/gen_mining_mainnet_alt_tide.py
+python3 contrib/devtools/gen_mining_mainnet_alt.py --configfile=build/test/config.ini
 ```
 
 The functional test replays blocks `1..7199` and checks that
-`getmininginfo.next.bits` matches the historical mainnet retarget at height
-`7200`.
+`getmininginfo.next.bits` matches the expected retarget at height `7200`.
 
 ## mainnet_alt.json
 

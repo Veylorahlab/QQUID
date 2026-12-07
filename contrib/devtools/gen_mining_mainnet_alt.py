@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Tide mainnet vectors for test/functional/mining_mainnet.py.
+"""Generate QQuid mainnet vectors for test/functional/mining_mainnet.py.
 
 This script mines 7199 blocks on a clean main-chain datadir with deterministic
 mocktime spacing and stores full block hex + header fields. The functional test
@@ -21,10 +21,10 @@ from test_framework.test_framework import BitcoinTestFramework  # noqa: E402
 
 COINBASE_SCRIPT_PUBKEY = "76a914eadbac7f36c37e39361168b7aaee3cb24a25312d88ac"
 RETARGET_INTERVAL = 7200
-START_MOCKTIME = 1609074600
+START_MOCKTIME = 1796601620
 
 
-class GenerateMiningMainnetAltTide(BitcoinTestFramework):
+class GenerateMiningMainnetAlt(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
         self.setup_clean_chain = True
@@ -34,7 +34,7 @@ class GenerateMiningMainnetAltTide(BitcoinTestFramework):
     def add_options(self, parser):
         parser.add_argument(
             "--output",
-            default=str(pathlib.Path(__file__).resolve().parents[2] / "test" / "functional" / "data" / "mainnet_tide_alt.json"),
+            default=str(pathlib.Path(__file__).resolve().parents[2] / "test" / "functional" / "data" / "mainnet_qquid_alt.json"),
             help="Output JSON file path",
         )
 
@@ -60,7 +60,7 @@ class GenerateMiningMainnetAltTide(BitcoinTestFramework):
                 self.log.info(f"Generated {height}/{RETARGET_INTERVAL} blocks")
 
         vectors = {
-            "chain": "tidecoin-main",
+            "chain": "qquid-main",
             "genesis_hash": genesis_hash,
             "retarget_interval": RETARGET_INTERVAL,
             "initial_nbits": f"0x{blocks[0]['bits']}",
@@ -79,4 +79,4 @@ class GenerateMiningMainnetAltTide(BitcoinTestFramework):
 
 
 if __name__ == "__main__":
-    GenerateMiningMainnetAltTide(__file__).main()
+    GenerateMiningMainnetAlt(__file__).main()
