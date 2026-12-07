@@ -958,7 +958,8 @@ class SegWitTest(BitcoinTestFramework):
         # limit
         assert len(block.serialize()) > 2 * 1024 * 1024
 
-        test_witness_block(self.nodes[0], self.test_node, block, accepted=False, reason='bad-blk-weight')
+        # QQuid: above the penalty-free weight the full-subsidy coinbase is too high.
+        test_witness_block(self.nodes[0], self.test_node, block, accepted=False, reason='bad-cb-amount')
 
         # Now resize the second transaction to make the block fit.
         cur_length = len(block.vtx[-1].wit.vtxinwit[0].scriptWitness.stack[0])

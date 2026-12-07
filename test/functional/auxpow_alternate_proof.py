@@ -116,10 +116,10 @@ class AuxpowAlternateProofTest(BitcoinTestFramework):
         assert_equal(len(heavy.serialize(with_witness=False)), 1_500_000)
         assert heavy.get_weight() > MAX_BLOCK_WEIGHT
         node.submitheader(CBlockHeader(first).serialize().hex())
-        # QQuid: the padded proof pushes the block over the penalty-free weight,
-        # so the full-subsidy coinbase is rejected (as a mutated block).
-        assert_equal(node.submitblock(heavy.serialize().hex()), "bad-cb-amount")
-        assert_equal(node.submitblock(first.serialize().hex()), None)
+        # QQuid: AuxPoW proof bytes do not count toward the adaptive weight, and
+        # the 1.5 MB header limit keeps the total under the 16M ceiling, so a
+        # padded proof cannot make the block invalid.
+        assert_equal(node.submitblock(heavy.serialize().hex()), None)
         assert_equal(node.getbestblockhash(), first.hash_hex)
 
         self.log.info("Importing a bad parent proof and an oversized proof does not retire the headers")
