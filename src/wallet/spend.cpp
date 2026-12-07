@@ -333,7 +333,7 @@ bool IsWitnessV1Script(const CScript& script_pubkey, const SigningProvider* prov
 
 bool WitnessV1SpendsAllowed(const CWallet& wallet)
 {
-    return wallet.GetTargetHeightForOutputs() >= Params().GetConsensus().nAuxpowStartHeight;
+    return wallet.GetTargetHeightForOutputs() >= Params().GetConsensus().nPQRulesStartHeight;
 }
 
 /** Apply TRUC limits to the actual parents, including externally selected inputs.
@@ -407,7 +407,7 @@ util::Result<PreSelectedInputs> FetchSelectedInputs(const CWallet& wallet, const
             }
             if (!v1_spends_allowed) {
                 return util::Error{strprintf(_("Pre-selected input %s is a witness v1 output, which cannot be spent before auxpow activation (height %d)"),
-                                         outpoint.ToString(), Params().GetConsensus().nAuxpowStartHeight)};
+                                         outpoint.ToString(), Params().GetConsensus().nPQRulesStartHeight)};
             }
         }
 
@@ -1204,7 +1204,7 @@ static util::Result<CreatedTransactionResult> CreateTransactionInternal(
         const auto& params = Params().GetConsensus();
         if (!pq::IsSchemeAllowedAtHeight(scheme->id, params, target_height)) {
             return util::Error{strprintf(_("Scheme %s is not allowed before auxpow activation (height %d)."),
-                                         scheme->name, params.nAuxpowStartHeight)};
+                                         scheme->name, params.nPQRulesStartHeight)};
         }
     }
 
@@ -1216,7 +1216,7 @@ static util::Result<CreatedTransactionResult> CreateTransactionInternal(
             return IsWitnessV1Script(script, wallet.GetSolvingProvider(script).get()) ||
                    IsWitnessV1Script(script, &coin_control.m_external_provider);
         };
-        const int activation_height{Params().GetConsensus().nAuxpowStartHeight};
+        const int activation_height{Params().GetConsensus().nPQRulesStartHeight};
         for (const auto& recipient : vecSend) {
             if (is_v1_dest(recipient.dest)) {
                 if (std::holds_alternative<ScriptHash>(recipient.dest)) {

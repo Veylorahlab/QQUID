@@ -1559,7 +1559,7 @@ RPCHelpMan sendall()
             // AvailableCoins, which already excludes ineligible coins.
             {
                 const bool v1_allowed{WitnessV1SpendsAllowed(*pwallet)};
-                const int activation_height{Params().GetConsensus().nAuxpowStartHeight};
+                const int activation_height{Params().GetConsensus().nPQRulesStartHeight};
                 for (const CTxOut& out : rawTx.vout) {
                     if (IsWitnessV1Script(out.scriptPubKey, pwallet->GetSolvingProvider(out.scriptPubKey).get())) {
                         if (out.scriptPubKey.IsPayToScriptHash()) {

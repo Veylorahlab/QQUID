@@ -738,7 +738,7 @@ util::Result<CTxDestination> DescriptorScriptPubKeyMan::GetNewDestination(const 
 
         const int target_height = m_storage.GetTargetHeightForOutputs();
         // Include literal addr()/raw() descriptors as well as wsh512().
-        if (m_wallet_descriptor.descriptor->HasWitnessV1() && target_height < Params().GetConsensus().nAuxpowStartHeight) {
+        if (m_wallet_descriptor.descriptor->HasWitnessV1() && target_height < Params().GetConsensus().nPQRulesStartHeight) {
             return util::Error{strprintf(_("PQ v1 outputs not allowed at height %i"), target_height)};
         }
 

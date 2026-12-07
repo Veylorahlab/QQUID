@@ -78,20 +78,65 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 }
 
 /**
+ * QQuid genesis. The single output is an OP_RETURN, so the genesis block
+ * creates no spendable coins: QQuid has no premine. Every coin comes from
+ * public CPU mining after launch.
+ */
+// QQuid genesis parameters. Nonces were found by mining the genesis header
+// with QQuid's yespower (rebuild with -DQQUID_MINE_GENESIS to re-mine).
+static constexpr uint32_t QQUID_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
+static constexpr uint32_t QQUID_MAIN_GENESIS_NONCE{53};
+static constexpr uint32_t QQUID_TEST_GENESIS_NONCE{733};
+
+#ifdef QQUID_MINE_GENESIS
+#include <arith_uint256.h>
+#include <cstdio>
+static void QQuidMineGenesis(CBlock& genesis, const Consensus::Params&, const char* label)
+{
+    arith_uint256 target;
+    target.SetCompact(genesis.nBits);
+    while (UintToArith256(genesis.GetPoWHash()) > target) ++genesis.nNonce;
+    fprintf(stderr, "QQUID_GENESIS %s nonce=%u hash=%s merkle=%s\n", label, genesis.nNonce,
+            genesis.GetHash().ToString().c_str(), genesis.hashMerkleRoot.ToString().c_str());
+}
+#define QQUID_GENESIS_ASSERTS_MAIN QQuidMineGenesis(genesis, consensus, "main"); consensus.hashGenesisBlock = genesis.GetHash();
+#define QQUID_GENESIS_ASSERTS_TEST QQuidMineGenesis(genesis, consensus, "test"); consensus.hashGenesisBlock = genesis.GetHash();
+#else
+#define QQUID_GENESIS_ASSERTS_MAIN \
+    assert(consensus.hashGenesisBlock == uint256{"ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86"}); \
+    assert(genesis.hashMerkleRoot == uint256{"109fcd5b0ce9d8600ac44e0f3e1e1902264cfbd29c82980e1401d6642f50ba9e"});
+#define QQUID_GENESIS_ASSERTS_TEST \
+    assert(consensus.hashGenesisBlock == uint256{"0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22"}); \
+    assert(genesis.hashMerkleRoot == uint256{"109fcd5b0ce9d8600ac44e0f3e1e1902264cfbd29c82980e1401d6642f50ba9e"});
+#endif
+
+static CBlock CreateQQuidGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits)
+{
+    const char* pszTimestamp = "QQuid 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero";
+    const CScript genesisOutputScript = CScript() << OP_RETURN;
+    return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, /*nVersion=*/1, /*genesisReward=*/0);
+}
+
+/**
  * Main network on which people trade goods and services.
  */
 class CMainParams : public CChainParams {
 public:
     CMainParams() {
         m_chain_type = ChainType::MAIN;
-        consensus.nSubsidyHalvingInterval = 262800; // initial interval
+        // QQuid: 40 QQD per block, quartering on a doubling interval.
+        // Total issuance = 2 * 40 * 512500 = 41,000,000 QQD.
+        consensus.nSubsidyHalvingInterval = 512500; // initial interval
         consensus.BIP34Height = 1;
-        consensus.BIP34Hash = uint256{"fa09d204a83a768ed5a7c8d441fa62f2043abf420cff1226c7b4329aeb9d51cf"};
+        consensus.BIP34Hash = uint256{};
         consensus.BIP65Height = 1;
         consensus.BIP66Height = 1;
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 1;
+        // QQuid: CPU-only forever. AuxPoW (scrypt merged mining) is never
+        // activated on mainnet; the PQ rule era applies from genesis.
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+        consensus.nPQRulesStartHeight = 0;
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         // Suppress unknown versionbit warnings until auxpow activation height.
@@ -113,58 +158,54 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 6048; // 75% of 8064
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 8064;
 
-        consensus.nMinimumChainWork = uint256{"0000000000000000000000000000000000000000000000000007e9c0d0d38263"};
-        consensus.defaultAssumeValid = uint256{"1b4031baa9b71ea2d01b6676705fe25b07a72db1437d965a5be4e7ad3ccf6c9f"}; // 2463084
+        // New chain: no accumulated work or assumed-valid block yet.
+        consensus.nMinimumChainWork = uint256{};
+        consensus.defaultAssumeValid = uint256{};
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
          * The characters are rarely used upper ASCII, not valid as UTF-8, and produce
          * a large 32-bit integer with any alignment.
          */
-        pchMessageStart[0] = 0xec;
-        pchMessageStart[1] = 0xfa;
-        pchMessageStart[2] = 0xce;
-        pchMessageStart[3] = 0xa5;
-        nDefaultPort = 8755;
+        pchMessageStart[0] = 0xd1;
+        pchMessageStart[1] = 0x9a;
+        pchMessageStart[2] = 0x41;
+        pchMessageStart[3] = 0xc7;
+        nDefaultPort = 41410;
         nPruneAfterHeight = 100000;
-        m_assumed_blockchain_size = 22;
-        m_assumed_chain_state_size = 3;
+        m_assumed_blockchain_size = 1;
+        m_assumed_chain_state_size = 1;
 
-        genesis = CreateGenesisBlock(1609074580, 11033477, 0x2001ffff, 1, 50 * COIN);
+        genesis = CreateQQuidGenesisBlock(QQUID_GENESIS_TIME, QQUID_MAIN_GENESIS_NONCE, 0x2001ffff);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"480ecc7602d8989f32483377ed66381c391dda6215aeef9e80486a7fd3018075"});
-        assert(genesis.hashMerkleRoot == uint256{"50a03c5c0b982dccfd03bebc0f6142fa298354743dce82be936e69335d614ff8"});
+        QQUID_GENESIS_ASSERTS_MAIN
 
         // Note that of those which support the service bits prefix, most only support a subset of
         // possible options.
         // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
         // service bits we want, but we should get them updated to support all service bits wanted by any
         // release ASAP to avoid it where possible.
-        vSeeds.emplace_back("seed.tidecoin.co");
+        // QQuid has no public seed nodes yet; add DNS seeds before launch.
 
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,33);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,70);
-        base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,65);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,125);
+        // QQuid prefixes; chosen to not collide with testnet or regtest.
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,58);  // 'Q'
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,50);
+        base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,52);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,190);
 
-        bech32_hrp = "tbc";
-        bech32_pq_hrp = "q";
+        bech32_hrp = "qqd";
+        bech32_pq_hrp = "qq";
         m_pqhd_coin_type = pqhd::COIN_TYPE_MAIN;
 
-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
+        vFixedSeeds.clear(); // QQuid: no fixed seeds yet
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
 
         m_assumeutxo_data = {};
 
-        chainTxData = ChainTxData{
-            // Data from rpc: getchaintxstats 4096 2cdba8c47858d34cf0e02dfb8733263a3ed8705b1663ec7c158783d77b93e7ee
-            .nTime    = 1621410565,
-            .tx_count = 283072,
-            .dTxRate  = 0.02080753988235224,
-        };
+        chainTxData = ChainTxData{};
     }
 };
 
@@ -175,14 +216,16 @@ class CTestNetParams : public CChainParams {
 public:
     CTestNetParams() {
         m_chain_type = ChainType::TESTNET;
-        consensus.nSubsidyHalvingInterval = 262800;
+        consensus.nSubsidyHalvingInterval = 512500;
         consensus.BIP34Height = 1;
-        consensus.BIP34Hash = uint256{"fa09d204a83a768ed5a7c8d441fa62f2043abf420cff1226c7b4329aeb9d51cf"};
+        consensus.BIP34Hash = uint256{};
         consensus.BIP65Height = 1;
         consensus.BIP66Height = 1;
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 1;
-        consensus.nAuxpowStartHeight = 1000;
+        // QQuid: CPU-only forever, PQ rule era from genesis.
+        consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+        consensus.nPQRulesStartHeight = 0;
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1; // segwit activation height + miner confirmation window
@@ -206,35 +249,34 @@ public:
         consensus.nMinimumChainWork = uint256{};
         consensus.defaultAssumeValid = uint256{};
 
-        pchMessageStart[0] = 0xba;
-        pchMessageStart[1] = 0xce;
-        pchMessageStart[2] = 0x3f;
-        pchMessageStart[3] = 0xda;
-        nDefaultPort = 18755;
+        pchMessageStart[0] = 0xd1;
+        pchMessageStart[1] = 0x9a;
+        pchMessageStart[2] = 0x42;
+        pchMessageStart[3] = 0x7e;
+        nDefaultPort = 41420;
         nPruneAfterHeight = 1000;
         m_assumed_blockchain_size = 22;
         m_assumed_chain_state_size = 3;
 
-        genesis = CreateGenesisBlock(1609074580, 11033477, 0x2001ffff, 1, 50 * COIN);
+        genesis = CreateQQuidGenesisBlock(QQUID_GENESIS_TIME + 1, QQUID_TEST_GENESIS_NONCE, 0x2001ffff);
         consensus.hashGenesisBlock = genesis.GetHash();
-        assert(consensus.hashGenesisBlock == uint256{"480ecc7602d8989f32483377ed66381c391dda6215aeef9e80486a7fd3018075"});
-        assert(genesis.hashMerkleRoot == uint256{"50a03c5c0b982dccfd03bebc0f6142fa298354743dce82be936e69335d614ff8"});
+        QQUID_GENESIS_ASSERTS_TEST
 
         vFixedSeeds.clear();
         vSeeds.clear();
         // nodes with support for servicebits filtering should be at the top
         //vSeeds.emplace_back("tidetest.ddnsgeek.com");
 
-        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,92);
-        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,132);
-        base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,127);
-        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,180);
+        base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
+        base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
+        base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,198);
+        base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
 
-        bech32_hrp = "ttbc";
-        bech32_pq_hrp = "tq";
+        bech32_hrp = "tqqd";
+        bech32_pq_hrp = "tqq";
         m_pqhd_coin_type = pqhd::COIN_TYPE_TEST;
 
-        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_test), std::end(chainparams_seed_test));
+        vFixedSeeds.clear(); // QQuid: no fixed seeds yet
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -263,6 +305,9 @@ public:
         consensus.CSVHeight = 1;    // Always active unless overridden
         consensus.SegwitHeight = 0; // Always active unless overridden
         consensus.nAuxpowStartHeight = opts.auxpow_start_height;
+        // Regtest keeps the PQ rule era tied to the (configurable) AuxPoW
+        // height so the inherited test suite exercises both eras.
+        consensus.nPQRulesStartHeight = opts.auxpow_start_height;
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1;

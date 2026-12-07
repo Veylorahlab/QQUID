@@ -36,7 +36,7 @@
 #include <utility>
 #include <variant>
 
-const char * const TIDECOIN_CONF_FILENAME = "tidecoin.conf";
+const char * const TIDECOIN_CONF_FILENAME = "qquid.conf";
 const char * const TIDECOIN_SETTINGS_FILENAME = "settings.json";
 
 ArgsManager gArgs;
@@ -740,11 +740,11 @@ fs::path GetDefaultDataDir()
 #ifdef WIN32
     // Windows
     // Check for existence of datadir in old location and keep it there
-    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "Tidecoin";
+    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "QQuid";
     if (fs::exists(legacy_path)) return legacy_path;
 
     // Otherwise, fresh installs can start in the new, "proper" location
-    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Tidecoin";
+    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "QQuid";
 #else
     fs::path pathRet;
     char* pszHome = getenv("HOME");
@@ -754,10 +754,10 @@ fs::path GetDefaultDataDir()
         pathRet = fs::path(pszHome);
 #ifdef __APPLE__
     // macOS
-    return pathRet / "Library/Application Support/Tidecoin";
+    return pathRet / "Library/Application Support/QQuid";
 #else
     // Unix-like
-    return pathRet / ".tidecoin";
+    return pathRet / ".qquid";
 #endif
 #endif
 }

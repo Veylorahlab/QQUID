@@ -58,7 +58,7 @@ common::TransactionRules PSBTOperationsDialog::getTransactionRules() const
     if (m_wallet_model) return m_wallet_model->wallet().getTransactionRules();
     const int height = m_client_model ? m_client_model->node().getNumBlocks() : -1;
     const std::optional<int> tip_height = height >= 0 ? std::optional{height} : std::nullopt;
-    return {common::LocalScriptRuleEra(tip_height, Params().GetConsensus().nAuxpowStartHeight)};
+    return {common::LocalScriptRuleEra(tip_height, Params().GetConsensus().nPQRulesStartHeight)};
 }
 
 void PSBTOperationsDialog::openWithPSBT(PartiallySignedTransaction psbtx)

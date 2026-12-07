@@ -2003,7 +2003,7 @@ PQHDResult<void> CWallet::SetPQHDPolicy(std::optional<uint8_t> receive_scheme,
         }
         if (!pq::IsSchemeAllowedAtHeight(info->id, params, target_height)) {
             return util::Error{Untranslated(strprintf("%s scheme %s is not allowed before auxpow activation height %d",
-                                                     field, info->name, params.nAuxpowStartHeight))};
+                                                     field, info->name, params.nPQRulesStartHeight))};
         }
         return {};
     };
@@ -2128,7 +2128,7 @@ util::Result<CWallet::ImportPQHDSeedResult> CWallet::ImportPQHDSeed(const std::a
     std::optional<PQHDPolicy> new_policy;
     if (!m_pqhd_policy) {
         PQHDPolicy policy;
-        policy.default_receive_scheme = static_cast<uint8_t>(pq::SchemeId::FALCON_512);
+        policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
         policy.default_change_scheme = policy.default_receive_scheme;
         policy.default_seed_id = seed_id;
         policy.default_change_seed_id = seed_id;
@@ -2704,7 +2704,7 @@ void MaybeResendWalletTxs(WalletContext& context)
 
 common::TransactionRules CWallet::GetTransactionRules(std::optional<common::ScriptRuleEra> requested) const
 {
-    return {common::LocalScriptRuleEra(chain().getHeight(), Params().GetConsensus().nAuxpowStartHeight), requested};
+    return {common::LocalScriptRuleEra(chain().getHeight(), Params().GetConsensus().nPQRulesStartHeight), requested};
 }
 
 bool CWallet::SignTransaction(CMutableTransaction& tx) const
@@ -3194,7 +3194,7 @@ static std::optional<bilingual_str> SchemeOverrideError(std::optional<uint8_t> s
     }
     if (!pq::IsSchemeAllowedAtHeight(scheme->id, params, target_height)) {
         return strprintf(_("Scheme %s is not allowed before auxpow activation (height %d)."),
-                         scheme->name, params.nAuxpowStartHeight);
+                         scheme->name, params.nPQRulesStartHeight);
     }
     return std::nullopt;
 }
@@ -3204,9 +3204,9 @@ static std::optional<bilingual_str> OutputTypePolicyError(OutputType type,
                                                           int target_height)
 {
     if (type != OutputType::BECH32PQ) return std::nullopt;
-    if (target_height >= params.nAuxpowStartHeight) return std::nullopt;
+    if (target_height >= params.nPQRulesStartHeight) return std::nullopt;
     return strprintf(_("Output type %s is not allowed before auxpow activation (height %d)."),
-                     FormatOutputType(type), params.nAuxpowStartHeight);
+                     FormatOutputType(type), params.nPQRulesStartHeight);
 }
 
 util::Result<CTxDestination> CWallet::GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override)
@@ -4388,7 +4388,7 @@ PQHDResult<bool> CWallet::SyncActiveScriptPubKeyMansWithPQHDPolicy(WalletBatch& 
             // generate a missing ineligible descriptor; issuance remains gated.
             const auto* scheme = internal ? change_scheme_info : receive_scheme_info;
             if (!desired && (!pq::IsSchemeAllowedAtHeight(scheme->id, consensus, target_height) ||
-                             (type == OutputType::BECH32PQ && target_height < consensus.nAuxpowStartHeight))) continue;
+                             (type == OutputType::BECH32PQ && target_height < consensus.nPQRulesStartHeight))) continue;
             if (desired == nullptr && create_missing_descriptors) {
                 // Policy/seed validity and existing active bindings are checked
                 // above even while locked. Only missing key derivation waits.
@@ -4888,7 +4888,7 @@ void CWallet::SetupOwnDescriptorScriptPubKeyMans(WalletBatch& batch)
     }
 
     PQHDPolicy policy;
-    policy.default_receive_scheme = static_cast<uint8_t>(pq::SchemeId::FALCON_512);
+    policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
     policy.default_change_scheme = policy.default_receive_scheme;
     policy.default_seed_id = seed_id;
     policy.default_change_seed_id = seed_id;
@@ -4912,7 +4912,7 @@ void CWallet::SetupOwnDescriptorScriptPubKeyMans(WalletBatch& batch)
         for (OutputType t : OUTPUT_TYPES) {
             // Don't create descriptors for output types that are not yet active under
             // current consensus rules (e.g. witness v1 PQ outputs pre-auxpow).
-            if (t == OutputType::BECH32PQ && target_height < consensus.nAuxpowStartHeight) continue;
+            if (t == OutputType::BECH32PQ && target_height < consensus.nPQRulesStartHeight) continue;
             auto manager = CreatePQHDDescriptorForPathWithDb(batch, t, internal, seed_for_descriptor, scheme_prefix, target_height);
             if (!manager) throw std::runtime_error(util::ErrorString(manager).original);
             if (!*manager) throw std::runtime_error("Could not create default PQHD descriptor");

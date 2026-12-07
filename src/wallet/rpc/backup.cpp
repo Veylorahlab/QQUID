@@ -164,7 +164,7 @@ static UniValue ProcessDescriptorImport(CWallet& wallet, const UniValue& data, c
         // Keep the import usable for restore and monitoring; issuance is
         // refused separately until activation.
         if (parsed_descs.at(0)->HasWitnessV1() &&
-            wallet.GetTargetHeightForOutputs() < Params().GetConsensus().nAuxpowStartHeight) {
+            wallet.GetTargetHeightForOutputs() < Params().GetConsensus().nPQRulesStartHeight) {
             warnings.push_back("Descriptor produces witness v1 outputs, which are not enforced before auxpow activation. "
                                "The wallet will not issue its addresses or spend its coins until activation.");
         }

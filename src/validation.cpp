@@ -281,7 +281,7 @@ static constexpr unsigned int AUXPOW_SCRIPT_FLAGS{SCRIPT_VERIFY_PQ_STRICT | SCRI
 
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
-    return height >= params.nAuxpowStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
+    return height >= params.nPQRulesStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
 }
 
 static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const ChainstateManager& chainman)
@@ -331,7 +331,7 @@ static bool IsCurrentForFeeEstimation(Chainstate& active_chainstate) EXCLUSIVE_L
  *  without a signature. */
 static bool HasPrematureWitnessV1Output(const CTransaction& tx, int next_height, const Consensus::Params& params)
 {
-    if (next_height >= params.nAuxpowStartHeight) return false;
+    if (next_height >= params.nPQRulesStartHeight) return false;
     for (const auto& txout : tx.vout) {
         int witnessversion;
         std::vector<unsigned char> witnessprogram;

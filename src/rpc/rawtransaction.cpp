@@ -61,7 +61,7 @@ static common::TransactionRules GetTransactionRules(const std::any& context, con
     NodeContext& node = EnsureAnyNodeContext(context);
     ChainstateManager& chainman = EnsureChainman(node);
     const int tip_height{WITH_LOCK(chainman.GetMutex(), return chainman.ActiveHeight())};
-    return {common::LocalScriptRuleEra(tip_height, chainman.GetConsensus().nAuxpowStartHeight), requested};
+    return {common::LocalScriptRuleEra(tip_height, chainman.GetConsensus().nPQRulesStartHeight), requested};
 }
 
 static void TxToJSON(const CTransaction& tx, const uint256 hashBlock, UniValue& entry,
