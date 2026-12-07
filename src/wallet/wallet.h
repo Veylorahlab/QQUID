@@ -600,6 +600,9 @@ public:
     PQHDResult<void> SetPQHDSeedDefaults(const uint256& receive_seed_id, const uint256& change_seed_id) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     PQHDResult<void> RemovePQHDSeed(const uint256& seed_id) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     int GetTargetHeightForOutputs() const override;
+    //! QQuid: m_default_address_type, except that bech32pq falls back to bech32
+    //! before the PQ rule era (only possible on regtest with -auxpowactivationheight).
+    OutputType DefaultAddressTypeForTarget() const;
 
     /** Interface to assert chain access */
     bool HaveChain() const { return m_chain ? true : false; }
