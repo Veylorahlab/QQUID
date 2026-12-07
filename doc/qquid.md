@@ -109,9 +109,24 @@ the address). Use a new `index` to start a fresh, unrelated stealth address.
 
 ## Fees
 
-Fee rules are Tidecoin's: minimum relay fee 0.1 sat/vB (`DEFAULT_MIN_RELAY_TX_FEE`
-100 sat/kvB). A typical ML-DSA-87 payment is about 2,000 vbytes. A change to
-1 sat/vB is pending the owner's decision.
+The smallest unit, 0.00000001 QQD, is called a **quidlet** (Bitcoin's "satoshi").
+RPC help, fee-rate units (`quidlet/vB`, `QQD/kvB`) and the GUI unit list use the
+new names. Internal variable names are unchanged.
+
+| Setting | Tidecoin | QQuid |
+|---|---|---|
+| Minimum relay fee (`DEFAULT_MIN_RELAY_TX_FEE`) | 0.1 quidlet/vB | 1 quidlet/vB |
+| Incremental relay fee (RBF, mempool trim) | 0.1 quidlet/vB | 1 quidlet/vB |
+| Wallet minimum fee (`DEFAULT_TRANSACTION_MINFEE`) | 1 quidlet/vB | 1 quidlet/vB |
+| Block minimum fee (`DEFAULT_BLOCK_MIN_TX_FEE`) | 0.001 quidlet/vB | unchanged |
+
+Why: post-quantum signatures make transactions large (a typical ML-DSA-87
+payment is about 2,000 vbytes, an SLH-DSA spend about 2,200). At 0.1/vB an
+attacker could fill 12 MB blocks very cheaply. At 1/vB a typical payment costs
+about 2,000 quidlets (0.00002 QQD). These are node policy defaults, not
+consensus: operators can change them with `-minrelaytxfee` and
+`-incrementalrelayfee`. Unit tests that hard-coded the old minimum were scaled
+by 10.
 
 ## Still to do before launch
 

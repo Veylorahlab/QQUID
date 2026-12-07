@@ -128,7 +128,7 @@ BOOST_AUTO_TEST_CASE(BinaryOperatorTest)
     BOOST_CHECK(a <= a);
     BOOST_CHECK(b >= a);
     BOOST_CHECK(b >= b);
-    // a should be 0.00000002 TDC/kvB now
+    // a should be 0.00000002 QQD/kvB now
     a += a;
     BOOST_CHECK(a == b);
 }
@@ -137,9 +137,9 @@ BOOST_AUTO_TEST_CASE(ToStringTest)
 {
     CFeeRate feeRate;
     feeRate = CFeeRate(1);
-    BOOST_CHECK_EQUAL(feeRate.ToString(), "0.00000001 TDC/kvB");
-    BOOST_CHECK_EQUAL(feeRate.ToString(FeeEstimateMode::TDC_KVB), "0.00000001 TDC/kvB");
-    BOOST_CHECK_EQUAL(feeRate.ToString(FeeEstimateMode::TID_VB), "0.001 tid/vB");
+    BOOST_CHECK_EQUAL(feeRate.ToString(), "0.00000001 QQD/kvB");
+    BOOST_CHECK_EQUAL(feeRate.ToString(FeeEstimateMode::TDC_KVB), "0.00000001 QQD/kvB");
+    BOOST_CHECK_EQUAL(feeRate.ToString(FeeEstimateMode::TID_VB), "0.001 quidlet/vB");
 }
 
 BOOST_AUTO_TEST_SUITE_END()
