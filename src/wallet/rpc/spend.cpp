@@ -198,6 +198,11 @@ UniValue SendMoney(CWallet& wallet, const CCoinControl &coin_control, std::vecto
         UniValue entry(UniValue::VOBJ);
         entry.pushKV("txid", tx->GetHash().GetHex());
         entry.pushKV("fee_reason", StringForFeeReason(res->fee_calc.reason));
+        if (const auto warning{SLHDSASpendWarning(*tx)}) {
+            UniValue warnings(UniValue::VARR);
+            warnings.push_back(warning->original);
+            entry.pushKV("warnings", std::move(warnings));
+        }
         return entry;
     }
     return tx->GetHash().GetHex();
@@ -274,7 +279,11 @@ RPCHelpMan sendtoaddress()
                         RPCResult::Type::OBJ, "", "",
                         {
                             {RPCResult::Type::STR_HEX, "txid", "The transaction id."},
-                            {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."}
+                            {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."},
+                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when slow SLH-DSA inputs were signed (about 1 second each).",
+                            {
+                                {RPCResult::Type::STR, "", ""},
+                            }},
                         },
                     },
                 },
@@ -381,7 +390,11 @@ RPCHelpMan sendmany()
                         {
                             {RPCResult::Type::STR_HEX, "txid", "The transaction id for the send. Only 1 transaction is created regardless of\n"
                 "the number of addresses."},
-                            {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."}
+                            {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."},
+                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when slow SLH-DSA inputs were signed (about 1 second each).",
+                            {
+                                {RPCResult::Type::STR, "", ""},
+                            }},
                         },
                     },
                 },
