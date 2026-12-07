@@ -2703,23 +2703,16 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
              Ticks<MillisecondsDouble>(m_chainman.time_connect) / m_chainman.num_blocks_total);
 
     // QQuid adaptive block weight: hard limit 2N and a subsidy penalty above N.
-    const uint64_t block_weight{static_cast<uint64_t>(GetBlockWeight(block))};
+    const uint64_t block_weight{AdaptiveBlockWeight(block)};
     const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindex->pprev, params.GetConsensus())};
-    // An AuxPoW proof is outside the block hash, so a relayed copy of a valid
-    // block could carry a padded proof. Weight-dependent failures of AuxPoW
-    // blocks are therefore BLOCK_MUTATED and do not mark the hash invalid
-    // (same rule as the fixed weight check in ContextualCheckBlock).
-    const auto weight_failure_result{block.IsAuxpow() ? BlockValidationResult::BLOCK_MUTATED
-                                                      : BlockValidationResult::BLOCK_CONSENSUS};
     if (block_weight > MaxBlockWeightFor(penalty_free_weight)) {
         LogDebug(BCLog::VALIDATION, "%s: block weight %u exceeds adaptive limit %u\n", __func__, block_weight, MaxBlockWeightFor(penalty_free_weight));
-        return state.Invalid(weight_failure_result, "bad-blk-weight-adaptive",
+        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-blk-weight-adaptive",
                              strprintf("block weight %u exceeds adaptive limit %u", block_weight, MaxBlockWeightFor(penalty_free_weight)));
     }
     CAmount blockReward = nFees + PenalizedSubsidy(GetBlockSubsidy(pindex->nHeight, params.GetConsensus()), block_weight, penalty_free_weight);
     if (block.vtx[0]->GetValueOut() > blockReward && state.IsValid()) {
-        const bool penalty_applies{block_weight > penalty_free_weight};
-        state.Invalid(penalty_applies ? weight_failure_result : BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount",
+        state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount",
                       strprintf("coinbase pays too much (actual=%d vs limit=%d)", block.vtx[0]->GetValueOut(), blockReward));
     }
     if (control) {
@@ -3925,6 +3918,19 @@ Mutex g_block_weight_cache_mutex;
 std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
 } // namespace
 
+uint64_t AdaptiveBlockWeight(const CBlock& block)
+{
+    // An AuxPoW proof is outside the block hash, so anyone relaying a valid
+    // block could pad its proof. Leave the proof out of the adaptive weight
+    // (it stays bounded by MAX_BLOCK_HEADER_SIZE and the MAX_BLOCK_WEIGHT check)
+    // so padding can never make a valid block's hash fail.
+    uint64_t weight{static_cast<uint64_t>(GetBlockWeight(block))};
+    if (block.IsAuxpow() && block.auxpow) {
+        weight -= WITNESS_SCALE_FACTOR * ::GetSerializeSize(*block.auxpow);
+    }
+    return weight;
+}
+
 uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params)
 {
     const int period{params.nBlockWeightPeriod};
@@ -3969,7 +3975,7 @@ void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockInd
 {
     AssertLockHeld(cs_main);
     pindexNew->nTx = block.vtx.size();
-    pindexNew->nBlockWeight = static_cast<uint32_t>(GetBlockWeight(block));
+    pindexNew->nBlockWeight = static_cast<uint32_t>(AdaptiveBlockWeight(block));
     // Typically m_chain_tx_count will be 0 at this point, but it can be nonzero if this
     // is a pruned block which is being downloaded again, or if this is an
     // assumeutxo snapshot block which has a hardcoded m_chain_tx_count value from the
