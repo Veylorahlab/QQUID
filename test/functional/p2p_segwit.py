@@ -951,6 +951,9 @@ class SegWitTest(BitcoinTestFramework):
             i += 1
 
         block.vtx[0].vout.pop()  # Remove old commitment
+        # QQuid: claim the child's 100000 fee in the coinbase, so that going over
+        # the penalty-free weight (even by 1) makes the coinbase too high.
+        block.vtx[0].vout[0].nValue += 100000
         add_witness_commitment(block)
         block.solve()
         assert_equal(block.get_weight(), MAX_BLOCK_WEIGHT + 1)
