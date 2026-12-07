@@ -114,7 +114,7 @@ BOOST_AUTO_TEST_CASE(cpubkey_rejects_hybrid_07_len_33)
 BOOST_AUTO_TEST_CASE(pq_scheme_auxpow_gate)
 {
     Consensus::Params params;
-    params.nAuxpowStartHeight = 100;
+    params.nPQRulesStartHeight = 100;
 
     BOOST_CHECK(pq::IsSchemeAllowedAtHeight(pq::SchemeId::FALCON_512, params, 0));
     BOOST_CHECK(!pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_44, params, 0));

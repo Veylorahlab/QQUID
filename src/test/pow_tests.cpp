@@ -88,8 +88,13 @@ BOOST_AUTO_TEST_CASE(regtest_auxpow_activation_override)
 {
     ArgsManager args;
     BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::REGTEST)->GetConsensus().nAuxpowStartHeight, 0);
-    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::TESTNET)->GetConsensus().nAuxpowStartHeight, 1000);
+    // QQuid: AuxPoW (scrypt merged mining) is never active on mainnet or
+    // testnet, while the post-quantum rule era applies from genesis.
+    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::TESTNET)->GetConsensus().nAuxpowStartHeight, Consensus::AUXPOW_DISABLED);
     BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::MAIN)->GetConsensus().nAuxpowStartHeight, Consensus::AUXPOW_DISABLED);
+    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::TESTNET)->GetConsensus().nPQRulesStartHeight, 0);
+    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::MAIN)->GetConsensus().nPQRulesStartHeight, 0);
+    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::REGTEST)->GetConsensus().nPQRulesStartHeight, 0);
     BOOST_CHECK(!CreateChainParams(args, ChainType::MAIN)->GetConsensus().fPowGenesisScrypt);
     BOOST_CHECK(!CreateChainParams(args, ChainType::TESTNET)->GetConsensus().fPowGenesisScrypt);
 

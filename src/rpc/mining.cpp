@@ -179,7 +179,7 @@ static void EnsureCoinbaseOutputAllowed(ChainstateManager& chainman, const CScri
     int version;
     std::vector<unsigned char> program;
     if (!known_witness_v1 && !(script.IsWitnessProgram(version, program) && version == 1)) return;
-    const int activation_height{chainman.GetConsensus().nAuxpowStartHeight};
+    const int activation_height{chainman.GetConsensus().nPQRulesStartHeight};
     if (height < activation_height) {
         throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, strprintf("Witness v1 coinbase outputs are not allowed before auxpow activation (height %d)", activation_height));
     }

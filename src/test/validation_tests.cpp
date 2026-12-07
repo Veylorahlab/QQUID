@@ -83,10 +83,10 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
 BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    // Exact total subsidy up to a fixed height, based on the Tidecoin subsidy schedule.
+    // Exact total subsidy up to a fixed height, based on the QQuid subsidy schedule.
     // Keeping this as a constant catches accidental changes to emission parameters.
     constexpr int64_t max_height{14'000'000};
-    constexpr CAmount expected_total{CAmount{2059564062500000}};
+    constexpr CAmount expected_total{CAmount{3942382812500000}};
 
     const auto& consensus{chainParams->GetConsensus()};
     BOOST_CHECK(consensus.nSubsidyHalvingInterval > 0);
@@ -119,6 +119,33 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
     }
 
     BOOST_CHECK_EQUAL(sum, expected_total);
+}
+
+BOOST_AUTO_TEST_CASE(qquid_total_supply_test)
+{
+    // QQuid: total issuance over the whole schedule must stay within the 41M
+    // cap. Within the first ~4,000 years (12 eras, before heights exceed
+    // INT_MAX) it reaches 40,990,000+ QQD.
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
+    const auto& consensus{chainParams->GetConsensus()};
+    BOOST_CHECK_EQUAL(consensus.nSubsidyHalvingInterval, 512500);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), 40 * COIN);
+    CAmount total{0};
+    int64_t height{0};
+    int64_t interval{consensus.nSubsidyHalvingInterval};
+    while (true) {
+        const CAmount subsidy{GetBlockSubsidy(static_cast<int>(std::min<int64_t>(height, std::numeric_limits<int>::max())), consensus)};
+        if (subsidy == 0 || height > std::numeric_limits<int>::max()) break;
+        total += subsidy * interval;
+        height += interval;
+        interval *= 2;
+    }
+    BOOST_CHECK(total <= MAX_MONEY);
+    BOOST_CHECK_EQUAL(MAX_MONEY, 41'000'000 * COIN);
+    BOOST_CHECK(total > 40'990'000 * COIN);
+    // The genesis block creates no spendable coins: no premine.
+    BOOST_CHECK_EQUAL(chainParams->GenesisBlock().vtx[0]->vout[0].nValue, 0);
+    BOOST_CHECK(chainParams->GenesisBlock().vtx[0]->vout[0].scriptPubKey.IsUnspendable());
 }
 
 BOOST_AUTO_TEST_CASE(header_pow_worker_pool_reuses_threads)

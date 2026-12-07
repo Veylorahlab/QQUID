@@ -25,6 +25,10 @@ constexpr uint8_t kSchemePrefixMLDSA65 = 0x0A;
 constexpr uint8_t kSchemePrefixMLDSA87 = 0x0B;
 
 
+//! QQuid: scheme used for new wallet keys. ML-DSA-87 is the strongest NIST
+//! FIPS 204 parameter set (security category 5).
+constexpr uint8_t kDefaultWalletSchemePrefix = kSchemePrefixMLDSA87;
+
 constexpr uint8_t kSchemePrefixExperimentalMin = 0xF0;
 constexpr uint8_t kSchemePrefixExperimentalMax = 0xFF;
 
@@ -167,7 +171,7 @@ constexpr const SchemeInfo* SchemeFromId(SchemeId id)
 inline bool IsSchemeAllowedAtHeight(SchemeId id, const Consensus::Params& params, int height)
 {
     if (SchemeFromId(id) == nullptr) return false;
-    if (height < params.nAuxpowStartHeight) {
+    if (height < params.nPQRulesStartHeight) {
         return id == SchemeId::FALCON_512;
     }
     return true;

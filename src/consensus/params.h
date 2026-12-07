@@ -107,6 +107,12 @@ struct Params {
     int SegwitHeight;
     /** Block height at which auxpow (and associated signature rules) activates. */
     int nAuxpowStartHeight{AUXPOW_DISABLED};
+    /** QQuid: block height from which the post-quantum script/signature rule
+     *  era (strict PQ scripts, witness v1 512-bit, SHA-512 opcodes, all PQ
+     *  signature schemes) applies. In Tidecoin this era was tied to AuxPoW
+     *  activation; QQuid separates the two so the new rules apply from genesis
+     *  while AuxPoW (scrypt merged mining) stays permanently disabled. */
+    int nPQRulesStartHeight{AUXPOW_DISABLED};
     /** Auxpow chain ID (encoded in nVersion bits 16..20 when auxpow is set). */
     int32_t nAuxpowChainId{0};
     /** Enforce strict auxpow chain ID checks. */

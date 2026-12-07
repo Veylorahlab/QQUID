@@ -62,7 +62,7 @@ WalletDescriptor GeneratePQHDWalletDescriptor(const uint256& seed_id,
     if (!pq::IsSchemeAllowedAtHeight(scheme->id, consensus, target_height)) {
         throw std::runtime_error(strprintf("PQ scheme %s not allowed at height %i", scheme->name, target_height));
     }
-    if (addr_type == OutputType::BECH32PQ && target_height < consensus.nAuxpowStartHeight) {
+    if (addr_type == OutputType::BECH32PQ && target_height < consensus.nPQRulesStartHeight) {
         throw std::runtime_error(strprintf("PQ v1 outputs not allowed at height %i", target_height));
     }
 
