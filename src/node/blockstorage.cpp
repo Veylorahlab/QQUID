@@ -188,6 +188,7 @@ bool BlockTreeDB::LoadBlockIndexGuts(const Consensus::Params& consensusParams, s
                 pindexNew->nNonce         = diskindex.nNonce;
                 pindexNew->nStatus        = diskindex.nStatus;
                 pindexNew->nTx            = diskindex.nTx;
+                pindexNew->nBlockWeight   = diskindex.nBlockWeight;
 
                 // Skip PoW validation when loading the block index from disk for performance.
                 pcursor->Next();

@@ -20,7 +20,7 @@ deliberately differs from Tidecoin, and what is and is not quantum-safe.
 | Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
 | P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
 | Stealth addresses | Yes (see below) | No |
-| Max block weight | 12,000,000 | 6,000,000 |
+| Max block weight | Adaptive: 4,000,000 penalty-free at launch, hard ceiling 16,000,000 (see below) | 6,000,000 fixed |
 | Max standard witness item | 8,192 bytes | 5,000 bytes |
 
 Total issuance is 2 × 40 × 512,500 = 41,000,000 QQD. Satoshi rounding means the
@@ -32,6 +32,43 @@ real total stays a little under the cap (40,99x,xxx QQD over the first 12 eras).
 apply from block 0. AuxPoW, which would switch proof of work to scrypt and let
 Litecoin ASICs mine QQuid, stays at `AUXPOW_DISABLED`. Regtest keeps both tied
 to `-auxpowactivationheight` so the inherited test suite still covers both eras.
+
+## Adaptive block size
+
+The block size limit adjusts to real usage, so it never needs a hard fork to
+grow. It works like Monero's, with stricter bounds. Code:
+`src/consensus/blockweight.h` and `GetPenaltyFreeBlockWeight` in
+`src/validation.cpp`. Tests: `src/test/blockweight_tests.cpp`.
+
+- **Penalty-free weight N.** Blocks up to N weight earn the full reward. At
+  launch N = 4,000,000, and it never falls below that.
+- **Hard limit 2N.** Blocks above 2N are invalid. That is 8,000,000 at launch.
+- **Recalculated daily.** N is fixed for each period of 1,440 blocks. At the
+  end of a period it is set to the median weight of the last 10,080 blocks
+  (about one week).
+- **Growth cap.** N can rise by at most 10% per period. Going from 4M to the
+  ceiling takes at least 8 days of sustained full blocks.
+- **Hard ceiling.** N never exceeds 8,000,000, so no block can ever exceed
+  16,000,000 weight. The ceiling is bounded by the 3-byte length field of the
+  encrypted v2 P2P transport (16 MiB). The P2P message limit is 16 MB to match.
+- **Penalty.** A block of weight W above N may claim only
+  `subsidy × (1 − ((W − N) / N)²)` of the block subsidy. Fees are not reduced.
+  For example, a block 50% over N loses 25% of its subsidy. Puffing up blocks to
+  raise the median therefore costs miners real money.
+- **Mining.** `getblocktemplate` and the built-in miner never build above N, so
+  normal miners never pay a penalty. `weightlimit` in `getblocktemplate` reports N.
+- **Regtest** uses a 144-block period and a 1,008-block window for testing.
+
+Limits to know:
+- The penalty is taken from the subsidy, which shrinks each era. Over decades it
+  becomes a weaker brake, and fees must carry more of the cost. This needs
+  review before the subsidy becomes small.
+- Each node stores the weight of every block in its block index to compute the
+  median. Nodes that skip validating history (for example from a UTXO snapshot)
+  would not have these weights. QQuid ships no snapshot parameters.
+- At the 8M launch limit, sustained full blocks grow the chain by about 11.5 GB
+  a day. Most of that budget would cost the block subsidy, so it only happens if
+  fees pay for it.
 
 ## Network identity
 

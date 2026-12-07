@@ -308,6 +308,8 @@ public:
         // Regtest keeps the PQ rule era tied to the (configurable) AuxPoW
         // height so the inherited test suite exercises both eras.
         consensus.nPQRulesStartHeight = opts.auxpow_start_height;
+        consensus.nBlockWeightPeriod = 144;
+        consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1;
