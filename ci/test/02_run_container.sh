@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2018-present The Bitcoin Core developers
+# Distributed under the MIT software license, see the accompanying
+# file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
+export LC_ALL=C.UTF-8
+export CI_IMAGE_LABEL="bitcoin-ci-test"
+
+set -o errexit -o pipefail -o xtrace
+
+CI_CONTAINER_ID=""
+
+source ./ci/docker_resources.sh
+trap cleanup_ci_docker EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [ -z "$DANGER_RUN_CI_ON_HOST" ]; then
+  init_ci_docker
+  # Env vars during the build can not be changed. For example, a modified
+  # $MAKEJOBS is ignored in the build process. Use --cpuset-cpus as an
+  # approximation to respect $MAKEJOBS somewhat, if cpuset is available.
+  MAYBE_CPUSET=""
+  if [ "$HAVE_CGROUP_CPUSET" ]; then
+    MAYBE_CPUSET="--cpuset-cpus=$( python3 -c "import random;P=$( nproc );M=min(P,int('$MAKEJOBS'.lstrip('-j')));print(','.join(map(str,sorted(random.sample(range(P),M)))))" )"
+  fi
+  echo "Creating $CI_IMAGE_NAME_TAG container to run in"
+
+  # Use buildx unconditionally
+  # Using buildx is required to properly load the correct driver, for use with registry caching. Neither build, nor BUILDKIT=1 currently do this properly
+  # shellcheck disable=SC2086
+  docker buildx build \
+      --file "${BASE_READ_ONLY_DIR}/ci/test_imagefile" \
+      --build-arg "CI_IMAGE_NAME_TAG=${CI_IMAGE_NAME_TAG}" \
+      --build-arg "FILE_ENV=${FILE_ENV}" \
+      --build-arg "BASE_ROOT_DIR=${BASE_ROOT_DIR}" \
+      $MAYBE_CPUSET \
+      --platform="${CI_IMAGE_PLATFORM}" \
+      --label="${CI_IMAGE_LABEL}" \
+      --tag="${CI_DOCKER_IMAGE}" \
+      $DOCKER_BUILD_CACHE_ARG \
+      "${BASE_READ_ONLY_DIR}"
+
+  docker volume create "${CONTAINER_NAME}_ccache" || true
+  CI_DEPENDS_VOLUME_NAME="${CONTAINER_NAME}_depends"
+  if [ -n "${DEPENDS_BUILT_CACHE_SUFFIX:-}" ]; then
+    CI_DEPENDS_VOLUME_NAME="${CI_DEPENDS_VOLUME_NAME}_${DEPENDS_BUILT_CACHE_SUFFIX}"
+  fi
+
+  docker volume create "${CI_DEPENDS_VOLUME_NAME}" || true
+  docker volume create "${CONTAINER_NAME}_depends_sources" || true
+
+  CI_CCACHE_VOLUME_MOUNT="type=volume,src=${CONTAINER_NAME}_ccache,dst=$CCACHE_DIR"
+  CI_DEPENDS_VOLUME_MOUNT="type=volume,src=${CI_DEPENDS_VOLUME_NAME},dst=$DEPENDS_DIR/built"
+  CI_DEPENDS_SOURCES_VOLUME_MOUNT="type=volume,src=${CONTAINER_NAME}_depends_sources,dst=$DEPENDS_DIR/sources"
+
+  CI_CCACHE_MOUNT="type=volume,src=${CONTAINER_NAME}_ccache,dst=$CCACHE_DIR"
+  CI_DEPENDS_MOUNT="type=volume,src=${CI_DEPENDS_VOLUME_NAME},dst=$DEPENDS_DIR/built"
+  CI_DEPENDS_SOURCES_MOUNT="type=volume,src=${CONTAINER_NAME}_depends_sources,dst=$DEPENDS_DIR/sources"
+  CI_BUILD_MOUNT=""
+
+  if [ "$DANGER_CI_ON_HOST_FOLDERS" ]; then
+    # ensure the directories exist
+    mkdir -p "${CCACHE_DIR}"
+    mkdir -p "${DEPENDS_DIR}/built"
+    mkdir -p "${DEPENDS_DIR}/sources"
+    mkdir -p "${BASE_BUILD_DIR}"  # Unset by default, must be defined externally
+
+    CI_CCACHE_MOUNT="type=bind,src=${CCACHE_DIR},dst=$CCACHE_DIR"
+    CI_DEPENDS_MOUNT="type=bind,src=${DEPENDS_DIR}/built,dst=$DEPENDS_DIR/built"
+    CI_DEPENDS_SOURCES_MOUNT="type=bind,src=${DEPENDS_DIR}/sources,dst=$DEPENDS_DIR/sources"
+    CI_BUILD_MOUNT="--mount type=bind,src=${BASE_BUILD_DIR},dst=${BASE_BUILD_DIR}"
+  fi
+
+  if [ "$DANGER_CI_ON_HOST_CCACHE_FOLDER" ]; then
+    if [ ! -d "${CCACHE_DIR}" ]; then
+      echo "Error: Directory '${CCACHE_DIR}' must be created in advance."
+      exit 1
+    fi
+    CI_CCACHE_MOUNT="type=bind,src=${CCACHE_DIR},dst=${CCACHE_DIR}"
+  fi
+
+  docker network create --ipv6 --subnet 1111:1111::/112 ci-ip6net || true
+
+  if [ -n "${RESTART_CI_DOCKER_BEFORE_RUN}" ] ; then
+    echo "Restart docker before run to stop and clear all containers started with --rm"
+    podman container rm --force --all  # Similar to "systemctl restart docker"
+
+    # Still prune everything in case the filtered pruning doesn't work, or if labels were not set
+    # on a previous run. Belt and suspenders approach, should be fine to remove in the future.
+    # Prune images used by --external containers (e.g. build containers) when
+    # using podman.
+    echo "Prune all dangling images"
+    podman image prune --force --external
+  fi
+  # Each invocation removes its own image tag on exit. Global image pruning
+  # can corrupt another job's concurrent image import on a shared daemon.
+
+  CI_USE_DOCKER_COPY_WORKSPACE=""
+  CI_SOURCE_MOUNT="--mount type=bind,src=$BASE_READ_ONLY_DIR,dst=$BASE_READ_ONLY_DIR,readonly"
+  if ! docker run --rm --name "${CI_DOCKER_NAME}-bind-check" --mount "type=bind,src=$BASE_READ_ONLY_DIR,dst=/ci-bind-check,readonly" --platform="${CI_IMAGE_PLATFORM}" "$CI_DOCKER_IMAGE" true >/dev/null 2>&1; then
+    echo "Docker daemon cannot bind-mount the Actions workspace; copying the workspace into the container instead"
+    CI_USE_DOCKER_COPY_WORKSPACE=1
+    CI_SOURCE_MOUNT=""
+    CI_CCACHE_MOUNT="${CI_CCACHE_VOLUME_MOUNT}"
+    CI_DEPENDS_MOUNT="${CI_DEPENDS_VOLUME_MOUNT}"
+    CI_DEPENDS_SOURCES_MOUNT="${CI_DEPENDS_SOURCES_VOLUME_MOUNT}"
+    CI_BUILD_MOUNT=""
+  fi
+
+  # shellcheck disable=SC2086
+  CI_CONTAINER_ID=$(docker run --cap-add LINUX_IMMUTABLE $CI_CONTAINER_CAP --rm --interactive --detach --tty \
+                  ${CI_SOURCE_MOUNT} \
+                  --mount "${CI_CCACHE_MOUNT}" \
+                  --mount "${CI_DEPENDS_MOUNT}" \
+                  --mount "${CI_DEPENDS_SOURCES_MOUNT}" \
+                  ${CI_BUILD_MOUNT} \
+                  --env-file "${CI_ENV_FILE:-/tmp/env-${USER:-${LOGNAME:-$(id -u)}}-$CONTAINER_NAME}" \
+                  --name "$CI_DOCKER_NAME" \
+                  --network ci-ip6net \
+                  --platform="${CI_IMAGE_PLATFORM}" \
+                  "$CI_DOCKER_IMAGE")
+  export CI_CONTAINER_ID
+  export CI_EXEC_CMD_PREFIX="docker exec ${CI_CONTAINER_ID}"
+  if [ "$CI_USE_DOCKER_COPY_WORKSPACE" ]; then
+    docker exec "${CI_CONTAINER_ID}" mkdir -p "${BASE_READ_ONLY_DIR}"
+    docker cp "${BASE_READ_ONLY_DIR}/." "${CI_CONTAINER_ID}:${BASE_READ_ONLY_DIR}/"
+  fi
+else
+  echo "Running on host system without docker wrapper"
+  echo "Create missing folders"
+  mkdir -p "${CCACHE_DIR}"
+fi
+
+if [ "$CI_OS_NAME" == "macos" ]; then
+  IN_GETOPT_BIN="$(brew --prefix gnu-getopt)/bin/getopt"
+  export IN_GETOPT_BIN
+fi
+
+CI_EXEC () {
+  $CI_EXEC_CMD_PREFIX bash -c "export PATH=\"/path_with space:${BINS_SCRATCH_DIR}:${BASE_ROOT_DIR}/ci/retry:\$PATH\" && cd \"${BASE_ROOT_DIR}\" && $*"
+}
+export -f CI_EXEC
+
+# Normalize all folders to BASE_ROOT_DIR
+CI_EXEC rsync --recursive --perms --stats --human-readable "${BASE_READ_ONLY_DIR}/" "${BASE_ROOT_DIR}" || echo "Nothing to copy from ${BASE_READ_ONLY_DIR}/"
+CI_EXEC "${BASE_ROOT_DIR}/ci/test/01_base_install.sh"
+
+CI_EXEC mkdir -p "${BINS_SCRATCH_DIR}"
+
+CI_EXEC "${BASE_ROOT_DIR}/ci/test/03_test_script.sh"
+
+if [ -z "$DANGER_RUN_CI_ON_HOST" ]; then
+  if [ "$CI_USE_DOCKER_COPY_WORKSPACE" ] && [ "$CI_COPY_BUILD_RESULT_BACK" ]; then
+    mkdir -p "${BASE_BUILD_DIR}"
+    docker cp "${CI_CONTAINER_ID}:${BASE_BUILD_DIR}/." "${BASE_BUILD_DIR}/"
+  fi
+  echo "Stop and remove CI container by ID"
+  docker container rm --force "${CI_CONTAINER_ID}"
+  CI_CONTAINER_ID=""
+fi

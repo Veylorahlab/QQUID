@@ -1,0 +1,15 @@
+# Tidecoin mainnet fixed seed candidates sampled from DNS seeds:
+#   seed.tidecoin.co
+#   tidecoin.ddnsgeek.com
+#   tidecoin.theworkpc.com
+# Collected via repeated resolver queries; entries normalized to mainnet P2P port 8755.
+50.66.128.108:8755
+65.21.3.226:8755
+95.217.56.57:8755
+125.136.151.230:8755
+135.181.111.153:8755
+142.202.188.237:8755
+142.202.188.243:8755
+220.116.2.149:8755
+75.188.243.94:8755
+

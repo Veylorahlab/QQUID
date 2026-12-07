@@ -1,0 +1,25 @@
+{
+    "txid": "ecd171a8086288481b7c7ab792a530e80d1b6de00b370a3aeebf4bbcbb562024",
+    "hash": "ecd171a8086288481b7c7ab792a530e80d1b6de00b370a3aeebf4bbcbb562024",
+    "version": 1,
+    "size": 42,
+    "vsize": 42,
+    "weight": 168,
+    "locktime": 0,
+    "vin": [
+    ],
+    "vout": [
+        {
+            "value": 0.00000000,
+            "n": 0,
+            "scriptPubKey": {
+                "asm": "OP_HASH160 243f46b3756c1dec9a2a7bc47eb0068b5d67197c OP_EQUAL",
+                "desc": "addr(TDGs8UFaMRu5Ru8hBAE7SNkwrtYXBaFXHU)#hangd7uy",
+                "hex": "a914243f46b3756c1dec9a2a7bc47eb0068b5d67197c87",
+                "address": "TDGs8UFaMRu5Ru8hBAE7SNkwrtYXBaFXHU",
+                "type": "scripthash"
+            }
+        }
+    ],
+    "hex": "010000000001000000000000000017a914243f46b3756c1dec9a2a7bc47eb0068b5d67197c8700000000"
+}
