@@ -1,7 +1,8 @@
 # QQuid
 
 QQuid is a CPU-mined, post-quantum cryptocurrency forked from Tidecoin Core 1.0.0
-(MIT licence). This file lists every place QQuid deliberately differs from Tidecoin.
+(MIT licence, upstream commit `7cd86e4`). This file lists every place QQuid
+deliberately differs from Tidecoin, and what is and is not quantum-safe.
 
 ## Launch rules
 
@@ -11,11 +12,19 @@ QQuid is a CPU-mined, post-quantum cryptocurrency forked from Tidecoin Core 1.0.
 | Block reward | 40 QQD, quartering on a doubling interval starting at 512,500 blocks | Same shape, 262,800 blocks |
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
-| Proof of work | yespower 1.0 (N=2048, r=8) with personalization `QQuid-yespower-v1` | yespower 1.0, no personalization |
+| Proof of work | yespower 1.0 (N=2048, r=8), personalization `QQuid-yespower-v1` | yespower 1.0, no personalization |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
+| Signature schemes | Falcon-512/1024, ML-DSA-44/65/87, **SLH-DSA-SHAKE-128s** | Falcon-512 only until AuxPoW |
 | Default wallet signature | ML-DSA-87 (FIPS 204, category 5) | Falcon-512 |
+| Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
+| P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
+| Stealth addresses | Yes (see below) | No |
 | Max block weight | 12,000,000 | 6,000,000 |
+| Max standard witness item | 8,192 bytes | 5,000 bytes |
+
+Total issuance is 2 × 40 × 512,500 = 41,000,000 QQD. Satoshi rounding means the
+real total stays a little under the cap (40,99x,xxx QQD over the first 12 eras).
 
 `nPQRulesStartHeight` (in `src/consensus/params.h`) splits Tidecoin's single
 "AuxPoW era" into two switches. The post-quantum script and signature rules
@@ -31,14 +40,85 @@ to `-auxpowactivationheight` so the inherited test suite still covers both eras.
 | P2P port | 41410 | 41420 |
 | Message start | `d1 9a 41 c7` | `d1 9a 42 7e` |
 | Bech32 HRP / PQ HRP | `qqd` / `qq` | `tqqd` / `tqq` |
+| Stealth address HRP | `qqs` | `tqqs` (regtest `rqqs`) |
 | Base58 P2PKH / P2SH / P2SH2 / WIF | 58 / 50 / 52 / 190 | 111 / 196 / 198 / 239 |
 | Genesis hash | `ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86` | `0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22` |
 
 Data directory `~/.qquid`, config file `qquid.conf`. Binary names are still
-`tidecoind` and friends; renaming them is a later step.
+`tidecoind`, `tidecoin-cli` and so on; renaming them is a later step.
 
-## Planned (in progress)
+## SLH-DSA (hash-based backup signatures)
 
-- SLH-DSA (FIPS 205, hash-based) as a second signature family.
-- Quantum-safe stealth addresses (ML-KEM based one-time receiving addresses).
-- Pre-launch independent audit (see `doc/qquid-audit-scope.md`).
+SLH-DSA-SHAKE-128s (NIST FIPS 205) is scheme prefix `0x0C`. Its security rests
+only on the SHAKE256 hash function, so it stays safe even if lattice problems
+(behind Falcon and ML-DSA) are weakened.
+
+- Implementation: `src/pq/slh-dsa/` is pq-code-package/slhdsa-c, copied
+  unchanged (see `VERSION.md` there). `src/pq/slhdsa128s.{h,c}` wraps it.
+- Signing is hedged (fresh randomness per signature). Keys are derived
+  deterministically from the PQHD seed like every other scheme.
+- Sizes: public key 32 bytes, signature 7,856 bytes. A one-input payment is
+  about 2,150 vbytes. Signing takes about 1 second per input; verifying about 1 ms.
+- Key generation takes about 0.1 s, so SLH-DSA descriptors keep a 50-key
+  lookahead instead of 1,000.
+- Use it: `setpqhdpolicy slh-dsa-128s slh-dsa-128s`, then `getnewaddress`.
+- Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
+
+## Stealth addresses
+
+A stealth address is a reusable public address (for example, a donation
+address). Every payment to it lands in a fresh output that cannot be linked to
+the address or to other payments, and only the recipient can find it.
+
+```
+address  = bech32m(qqs, 0x01 || ML-KEM-1024 ek || SLH-DSA spend pubkey)    ~2,575 characters
+sender:    (ct, ss) = Encaps(ek)
+           D = 0x0C || SHA512("QQuid/stealth/v1/tag" || ss || ct)[0:32]
+           pay to   wsh512(multi(1, spend_pubkey, D))
+           announce OP_RETURN "QQS1" || ct              (1,572 bytes)
+receiver:  ss = Decaps(ct); rebuild D; match outputs; import descriptor
+```
+
+RPCs: `getstealthaddress [index]`, `sendtostealthaddress "address" amount`,
+`scanstealth [index] [start_height] [import]`. Keys derive from the wallet's PQHD
+seed, so the normal wallet backup also recovers stealth funds (run `scanstealth`
+after restoring).
+
+What it does not hide: amounts, and the fact that a transaction is a stealth
+payment. When the recipient spends, the SLH-DSA spend key is revealed, so that
+recipient's *spent* stealth outputs become linkable to each other (still not to
+the address). Use a new `index` to start a fresh, unrelated stealth address.
+
+## Quantum safety checklist
+
+| Area | Status | Notes |
+| --- | --- | --- |
+| Spending signatures | Safe | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
+| Strongest default | Safe | New wallets use ML-DSA-87 (category 5). |
+| Backup if lattices fall | Safe | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
+| Falcon-512 legacy signing bug | Safe | Tidecoin's pre-2019 "legacy" Falcon-512 mode is never accepted on QQuid: strict verification applies from genesis. |
+| Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are still considered quantum-safe. Wallets never pick them by default. A soft fork could retire them later. |
+| Addresses (hashes) | Safe by default | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
+| Public-key exposure / address reuse | Safe | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
+| P2P encryption | Safe | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
+| Stealth addresses | Safe | ML-KEM-1024 key exchange (no ECDH) and SLH-DSA spend keys. |
+| Wallet encryption | Safe | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is still secure. |
+| Block and transaction hashes | Safe | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
+| Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |
+| Side channels | Audit item | Implementations are reference "clean" C code. They need an outside review for timing leaks before launch. |
+
+## Fees
+
+Fee rules are Tidecoin's: minimum relay fee 0.1 sat/vB (`DEFAULT_MIN_RELAY_TX_FEE`
+100 sat/kvB). A typical ML-DSA-87 payment is about 2,000 vbytes. A change to
+1 sat/vB is pending the owner's decision.
+
+## Still to do before launch
+
+- Rename binaries and remaining "Tidecoin" strings.
+- DNS seeds and fixed seeds.
+- Run the full functional test suite and fix fallout from the changed defaults.
+- Independent security audit: see `doc/qquid-audit-scope.md`.
+- `contrib/devtools/check_pq_vendor.py` expects every PQ component in the frozen
+  PQClean archive; ML-KEM-1024 and SLH-DSA were fetched separately and need
+  manifest support.
