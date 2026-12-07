@@ -143,9 +143,11 @@ class AuxpowAlternateProofTest(BitcoinTestFramework):
         node = self.nodes[0]
 
         assert_equal(node.submitblock(second.serialize().hex()), None)
-        assert_equal(node.getbestblockhash(), second.hash_hex)
-        assert_equal(node.submitblock(third.serialize().hex()), None)
-        assert_equal(node.getbestblockhash(), third.hash_hex)
+        # QQuid: AuxPoW proof bytes do not count toward the adaptive weight and the
+        # padded block is under the 16M ceiling, so the imported copy of third is
+        # valid and connects as soon as second arrives.
+        self.wait_until(lambda: node.getbestblockhash() == third.hash_hex)
+        assert_equal(node.submitblock(third.serialize().hex()), "duplicate")
 
 
 if __name__ == "__main__":
