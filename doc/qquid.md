@@ -58,6 +58,9 @@ grow. It works like Monero's, with stricter bounds. Code:
 - **Mining.** `getblocktemplate` and the built-in miner never build above N, so
   normal miners never pay a penalty. `weightlimit` in `getblocktemplate` reports N.
 - **Regtest** uses a 144-block period and a 1,008-block window for testing.
+- **AuxPoW proofs** (regtest only; AuxPoW is disabled on mainnet and testnet)
+  do not count toward the adaptive weight, because a proof is outside the block
+  hash and could be padded by whoever relays the block.
 
 Limits to know:
 - The penalty is taken from the subsidy, which shrinks each era. Over decades it

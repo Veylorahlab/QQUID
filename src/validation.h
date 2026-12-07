@@ -106,6 +106,9 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
  */
 uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
 
+/** QQuid: block weight used for the adaptive limit and penalty (excludes any AuxPoW proof). */
+uint64_t AdaptiveBlockWeight(const CBlock& block);
+
 bool FatalError(kernel::Notifications& notifications, BlockValidationState& state, const bilingual_str& message);
 
 /** Prune block files up to a given height */
