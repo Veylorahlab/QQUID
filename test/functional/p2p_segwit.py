@@ -1551,8 +1551,9 @@ class SegWitTest(BitcoinTestFramework):
         # Stack element size over MAX_STANDARD_P2WSH_STACK_ITEM_SIZE is non-standard
         p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[1], True, False, 'bad-witness-nonstandard')
-        # Non-standard nodes should accept
-        test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[1], True, True)
+        # QQuid: the 8192-byte policy limit equals the consensus element limit, so
+        # an oversized item is invalid everywhere.
+        test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[1], True, False)
         # Standard nodes should accept if element size is at most MAX_STANDARD_P2WSH_STACK_ITEM_SIZE
         p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[1], True, True)
@@ -1574,7 +1575,7 @@ class SegWitTest(BitcoinTestFramework):
         test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[0], True, True)
         p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2sh_txs[1], True, False, 'bad-witness-nonstandard')
-        test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[1], True, True)
+        test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[1], True, False)
         p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2sh_txs[1], True, True)
         p2sh_txs[2].wit.vtxinwit[0].scriptWitness.stack = [pad, pad, scripts[2]]
