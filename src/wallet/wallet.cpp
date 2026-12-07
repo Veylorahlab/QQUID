@@ -2128,7 +2128,9 @@ util::Result<CWallet::ImportPQHDSeedResult> CWallet::ImportPQHDSeed(const std::a
     std::optional<PQHDPolicy> new_policy;
     if (!m_pqhd_policy) {
         PQHDPolicy policy;
-        policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
+        policy.default_receive_scheme = pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_87, Params().GetConsensus(), GetTargetHeightForOutputs())
+            ? pq::kDefaultWalletSchemePrefix
+            : pq::kSchemePrefixFalcon512; // QQuid: only before the PQ rule era (regtest -auxpowactivationheight)
         policy.default_change_scheme = policy.default_receive_scheme;
         policy.default_seed_id = seed_id;
         policy.default_change_seed_id = seed_id;
@@ -4888,7 +4890,9 @@ void CWallet::SetupOwnDescriptorScriptPubKeyMans(WalletBatch& batch)
     }
 
     PQHDPolicy policy;
-    policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
+    policy.default_receive_scheme = pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_87, Params().GetConsensus(), GetTargetHeightForOutputs())
+            ? pq::kDefaultWalletSchemePrefix
+            : pq::kSchemePrefixFalcon512; // QQuid: only before the PQ rule era (regtest -auxpowactivationheight)
     policy.default_change_scheme = policy.default_receive_scheme;
     policy.default_seed_id = seed_id;
     policy.default_change_seed_id = seed_id;
