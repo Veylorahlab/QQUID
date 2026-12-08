@@ -70,6 +70,7 @@
 #include <wallet/crypter.h>
 #include <wallet/db.h>
 #include <wallet/external_signer_scriptpubkeyman.h>
+#include <wallet/rpc/util.h>
 #include <wallet/scriptpubkeyman.h>
 #include <wallet/transaction.h>
 #include <wallet/types.h>
@@ -2128,7 +2129,7 @@ util::Result<CWallet::ImportPQHDSeedResult> CWallet::ImportPQHDSeed(const std::a
     std::optional<PQHDPolicy> new_policy;
     if (!m_pqhd_policy) {
         PQHDPolicy policy;
-        policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
+        policy.default_receive_scheme = DefaultSchemeForNewPolicy();
         policy.default_change_scheme = policy.default_receive_scheme;
         policy.default_seed_id = seed_id;
         policy.default_change_seed_id = seed_id;
@@ -2304,6 +2305,25 @@ PQHDResult<void> CWallet::RemovePQHDSeed(const uint256& seed_id)
     m_pqhd_seeds.erase(it);
     m_pqhd_seed_ids.Erase(seed_id);
     return {};
+}
+
+uint8_t CWallet::DefaultSchemeForNewPolicy() const
+{
+    if (m_default_scheme_override) return *m_default_scheme_override;
+    // ML-DSA-87 is only unavailable before the PQ rule era, which exists only on
+    // regtest with -auxpowactivationheight.
+    return pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_87, Params().GetConsensus(), GetTargetHeightForOutputs())
+        ? pq::kDefaultWalletSchemePrefix
+        : pq::kSchemePrefixFalcon512;
+}
+
+OutputType CWallet::DefaultAddressTypeForTarget() const
+{
+    if (m_default_address_type == OutputType::BECH32PQ &&
+        GetTargetHeightForOutputs() < Params().GetConsensus().nPQRulesStartHeight) {
+        return OutputType::BECH32;
+    }
+    return m_default_address_type;
 }
 
 int CWallet::GetTargetHeightForOutputs() const
@@ -2906,7 +2926,7 @@ OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& chang
         return OutputType::BECH32PQ;
     }
     // else use m_default_address_type for change
-    return m_default_address_type;
+    return DefaultAddressTypeForTarget();
 }
 
 void CWallet::CommitTransaction(CTransactionRef tx, mapValue_t mapValue, std::vector<std::pair<std::string, std::string>> orderForm)
@@ -3600,6 +3620,21 @@ std::shared_ptr<CWallet> CWallet::Create(WalletContext& context, const std::stri
         return nullptr;
     }
     walletInstance->m_notify_tx_changed_script = args.GetArg("-walletnotify", "");
+
+    if (const auto scheme_arg{args.GetArg("-walletdefaultscheme")}) {
+        std::optional<uint8_t> prefix;
+        try {
+            prefix = ParsePQSchemePrefix(UniValue{*scheme_arg});
+        } catch (const std::exception&) {
+        } catch (const UniValue&) {
+        }
+        if (!prefix || pq::SchemeFromPrefix(*prefix) == nullptr) {
+            error = strprintf(_("Unknown signature scheme '%s'"), *scheme_arg);
+            return nullptr;
+        }
+        walletInstance->m_default_scheme_override = *prefix;
+    }
+
 
     // Reconciliation needs the current issuance height, but must not advance
     // the persisted best-block marker used to determine the rescan start.
@@ -4888,7 +4923,7 @@ void CWallet::SetupOwnDescriptorScriptPubKeyMans(WalletBatch& batch)
     }
 
     PQHDPolicy policy;
-    policy.default_receive_scheme = pq::kDefaultWalletSchemePrefix;
+    policy.default_receive_scheme = DefaultSchemeForNewPolicy();
     policy.default_change_scheme = policy.default_receive_scheme;
     policy.default_seed_id = seed_id;
     policy.default_change_seed_id = seed_id;

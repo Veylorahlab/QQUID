@@ -45,7 +45,7 @@ class BitcoinChainstateTest(BitcoinTestFramework):
         return stdout
 
     def get_tidecoin_mainnet_block_one(self):
-        data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_tide_alt.json")
+        data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_qquid_alt.json")
         with open(data_path, encoding="utf8") as f:
             return json.load(f)["blocks"][0]["hex"]
 

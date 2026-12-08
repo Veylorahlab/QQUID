@@ -420,7 +420,7 @@ def initialize_datadir(dirname, n, chain, disable_autoconnect=True):
     datadir = get_datadir_path(dirname, n)
     if not os.path.isdir(datadir):
         os.makedirs(datadir)
-    write_config(os.path.join(datadir, "tidecoin.conf"), n=n, chain=chain, disable_autoconnect=disable_autoconnect)
+    write_config(os.path.join(datadir, "qquid.conf"), n=n, chain=chain, disable_autoconnect=disable_autoconnect)
     os.makedirs(os.path.join(datadir, 'stderr'), exist_ok=True)
     os.makedirs(os.path.join(datadir, 'stdout'), exist_ok=True)
     return datadir
@@ -450,6 +450,14 @@ def write_config(config_path, *, n, chain, extra_config="", disable_autoconnect=
         f.write("discover=0\n")
         f.write("dnsseed=0\n")
         f.write("fixedseeds=0\n")
+        # QQuid defaults to 1 quidlet/vB relay fees, bech32pq addresses and ML-DSA-87. The
+        # inherited tests were written for 0.1 quidlet/vB and bech32 defaults,
+        # so keep those here; tests that need QQuid defaults set them explicitly.
+        f.write("minrelaytxfee=0.000001\n")
+        f.write("incrementalrelayfee=0.000001\n")
+        f.write("addresstype=bech32\n")
+        # Inherited tests assume Falcon-512 wallets (QQuid default: ML-DSA-87).
+        f.write("walletdefaultscheme=falcon512\n")
         f.write("listenonion=0\n")
         # Increase peertimeout to avoid disconnects while using mocktime.
         # peertimeout is measured in mock time, so setting it large enough to
@@ -493,12 +501,12 @@ def get_temp_default_datadir(temp_dir: pathlib.Path) -> tuple[dict, pathlib.Path
         if platform.system() == "Darwin":
             datadir = temp_dir / "Library/Application Support/Tidecoin"
         else:
-            datadir = temp_dir / ".tidecoin"
+            datadir = temp_dir / ".qquid"
     return env, datadir
 
 
 def append_config(datadir, options):
-    with open(os.path.join(datadir, "tidecoin.conf"), 'a', encoding='utf8') as f:
+    with open(os.path.join(datadir, "qquid.conf"), 'a', encoding='utf8') as f:
         for option in options:
             f.write(option + "\n")
 
@@ -506,8 +514,8 @@ def append_config(datadir, options):
 def get_auth_cookie(datadir, chain):
     user = None
     password = None
-    if os.path.isfile(os.path.join(datadir, "tidecoin.conf")):
-        with open(os.path.join(datadir, "tidecoin.conf"), 'r', encoding='utf8') as f:
+    if os.path.isfile(os.path.join(datadir, "qquid.conf")):
+        with open(os.path.join(datadir, "qquid.conf"), 'r', encoding='utf8') as f:
             for line in f:
                 if line.startswith("rpcuser="):
                     assert user is None  # Ensure that there is only one rpcuser line

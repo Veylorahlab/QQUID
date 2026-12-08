@@ -23,6 +23,7 @@ from test_framework.messages import (
     CTxIn,
     CTxOut,
     MAX_BLOCK_WEIGHT,
+    MAX_BLOCK_WEIGHT_HARD,
     SEQUENCE_FINAL,
     uint256_from_compact,
     uint256_from_str,
@@ -367,18 +368,22 @@ class FullBlockTest(BitcoinTestFramework):
         self.send_blocks([b23], True)
         self.save_spendable_output()
 
-        self.log.info("Reject a block of weight MAX_BLOCK_WEIGHT + 4")
+        # QQuid: the weight limit is adaptive and checked when the block is
+        # connected. The hard limit is twice the penalty-free weight, so build
+        # a block of MAX_BLOCK_WEIGHT_HARD + 4 on the side branch, then extend
+        # it so the node tries to connect it.
+        self.log.info("Reject a block of weight MAX_BLOCK_WEIGHT_HARD + 4")
         self.move_tip(15)
         b24 = self.next_block(24, spend=out[6])
-        script_length = (MAX_BLOCK_WEIGHT - b24.get_weight() - 276) // 4
+        script_length = (MAX_BLOCK_WEIGHT_HARD - b24.get_weight() - 276) // 4
         script_output = CScript([b'\x00' * (script_length + 1)])
         tx.vout = [CTxOut(0, script_output)]
         b24 = self.update_block(24, [tx])
-        assert_equal(b24.get_weight(), MAX_BLOCK_WEIGHT + 1 * 4)
-        self.send_blocks([b24], success=False, reject_reason='bad-blk-length', reconnect=True)
+        assert_equal(b24.get_weight(), MAX_BLOCK_WEIGHT_HARD + 1 * 4)
+        self.send_blocks([b24], False)
 
         b25 = self.next_block(25, spend=out[7])
-        self.send_blocks([b25], False)
+        self.send_blocks([b25], success=False, reject_reason='bad-blk-weight-adaptive', reconnect=True)
 
         # Create blocks with a coinbase input script size out of range
         #     genesis -> b1 (0) -> b2 (1) -> b5 (2) -> b6  (3)
