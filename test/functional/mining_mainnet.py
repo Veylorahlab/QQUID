@@ -2,7 +2,7 @@
 # Copyright (c) 2025 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Test mining on a Tide-specific alternate mainnet chain.
+"""Test mining on a QQuid alternate mainnet chain.
 
 The test replays precomputed blocks up to the retarget boundary and verifies
 that getmininginfo reports a higher next-period difficulty as expected.
@@ -31,7 +31,7 @@ class MiningMainnetTest(BitcoinTestFramework):
     def add_options(self, parser):
         parser.add_argument(
             '--datafile',
-            default='data/mainnet_tide_alt.json',
+            default='data/mainnet_qquid_alt.json',
             help='Block data file (default: %(default)s)',
         )
 
@@ -54,7 +54,7 @@ class MiningMainnetTest(BitcoinTestFramework):
 
         interval = int(vectors['retarget_interval'])
         blocks = vectors["blocks"]
-        assert_equal(len(blocks), interval)
+        assert_equal(len(blocks), interval - 1)
         assert_equal(node.getblockhash(0), vectors['genesis_hash'])
         initial_nbits = int(vectors['initial_nbits'], 16)
         expected_next_bits = vectors.get("expected_next_bits", "1e43b698")

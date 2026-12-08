@@ -308,7 +308,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
         outpoint, _ = self.fund(address)
         raw = offline.createrawtransaction([outpoint], {destination: Decimal('0.99')})
         previous = dict(outpoint, scriptPubKey=node.validateaddress(address)['scriptPubKey'])
-        for amount in (0, Decimal('0.00000001'), Decimal('20999999.99999999'), 21000000):
+        for amount in (0, Decimal('0.00000001'), Decimal('40999999.99999999'), 41000000):
             supplied = dict(previous, amount=amount)
             result = offline.signrawtransactionwithkey(raw, [secret], [supplied])
             assert result['complete']
@@ -326,7 +326,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
             assert_equal(error.error['message'], f"Missing amount for input 0 ({outpoint['txid']}:{outpoint['vout']}), scriptPubKey={previous['scriptPubKey']}")
         else:
             raise AssertionError('Missing amount was accepted')
-        for amount in (-1, 21000001):
+        for amount in (-1, 41000001):
             assert_raises_rpc_error(-3, 'Amount out of range', offline.signrawtransactionwithkey, raw, [secret], [dict(previous, amount=amount)])
             refused = subprocess.run(self.get_binaries().tx_argv() + ['-regtest', rules, raw, 'set=prevtxs:' + json.dumps([dict(previous, amount=amount)]), 'set=privatekeys:' + json.dumps([secret]), 'sign=ALL'], capture_output=True, text=True, encoding="utf8")
             assert refused.returncode != 0 and not refused.stdout.strip()
@@ -378,7 +378,7 @@ class PSBTSigningPolicyTest(WitnessV1PSBTTest):
                 else:
                     previous['scriptPubKey'] = program.hex()
                     previous['witnessScript'] = script.hex()
-                for amount in (0, Decimal('0.00000001'), Decimal('20999999.99999999'), 21000000):
+                for amount in (0, Decimal('0.00000001'), Decimal('40999999.99999999'), 41000000):
                     metadata = 'set=prevtxs:' + json.dumps([dict(previous, amount=amount)], default=str)
                     for mode in ('ALL', 'NONE', 'SINGLE', 'ALL|ANYONECANPAY', 'NONE|ANYONECANPAY', 'SINGLE|ANYONECANPAY'):
                         signed = subprocess.run(utility + [raw, metadata, 'set=privatekeys:' + json.dumps([secret]), 'sign=' + mode], capture_output=True, text=True, encoding="utf8")

@@ -951,6 +951,9 @@ class SegWitTest(BitcoinTestFramework):
             i += 1
 
         block.vtx[0].vout.pop()  # Remove old commitment
+        # QQuid: claim the child's 100000 fee in the coinbase, so that going over
+        # the penalty-free weight (even by 1) makes the coinbase too high.
+        block.vtx[0].vout[0].nValue += 100000
         add_witness_commitment(block)
         block.solve()
         assert_equal(block.get_weight(), MAX_BLOCK_WEIGHT + 1)
@@ -958,7 +961,8 @@ class SegWitTest(BitcoinTestFramework):
         # limit
         assert len(block.serialize()) > 2 * 1024 * 1024
 
-        test_witness_block(self.nodes[0], self.test_node, block, accepted=False, reason='bad-blk-weight')
+        # QQuid: above the penalty-free weight the full-subsidy coinbase is too high.
+        test_witness_block(self.nodes[0], self.test_node, block, accepted=False, reason='bad-cb-amount')
 
         # Now resize the second transaction to make the block fit.
         cur_length = len(block.vtx[-1].wit.vtxinwit[0].scriptWitness.stack[0])
@@ -1490,7 +1494,9 @@ class SegWitTest(BitcoinTestFramework):
     def test_non_standard_witness(self):
         """Test detection of non-standard P2WSH witness"""
         pad = chr(1).encode('latin-1')
-        max_std_witness_item_size = 5000
+        # QQuid: 8192 so SLH-DSA signatures are standard (Tidecoin: 5000).
+        max_std_witness_item_size = 8192
+        script_push_size = 5000
 
         # Create scripts for tests
         scripts = []
@@ -1500,8 +1506,8 @@ class SegWitTest(BitcoinTestFramework):
         # 13 pushes of 5000 bytes + 1 push of 479 bytes:
         # - with 15 OP_DROP -> 65536 bytes
         # - with 16 OP_DROP -> 65537 bytes
-        scripts.append(CScript([pad * max_std_witness_item_size] * 13 + [pad * 479] + [OP_DROP] * 15))
-        scripts.append(CScript([pad * max_std_witness_item_size] * 13 + [pad * 479] + [OP_DROP] * 16))
+        scripts.append(CScript([pad * script_push_size] * 13 + [pad * 479] + [OP_DROP] * 15))
+        scripts.append(CScript([pad * script_push_size] * 13 + [pad * 479] + [OP_DROP] * 16))
 
         p2wsh_scripts = []
 
@@ -1543,12 +1549,13 @@ class SegWitTest(BitcoinTestFramework):
         test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[0], True, True)
 
         # Stack element size over MAX_STANDARD_P2WSH_STACK_ITEM_SIZE is non-standard
-        p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] * 100 + [scripts[1]]
+        p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[1], True, False, 'bad-witness-nonstandard')
-        # Non-standard nodes should accept
-        test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[1], True, True)
+        # QQuid: the 8192-byte policy limit equals the consensus element limit, so
+        # an oversized item is invalid everywhere.
+        test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[1], True, False)
         # Standard nodes should accept if element size is at most MAX_STANDARD_P2WSH_STACK_ITEM_SIZE
-        p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] * 100 + [scripts[1]]
+        p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[1], True, True)
 
         # witnessScript size at MAX_STANDARD_P2WSH_SCRIPT_SIZE is standard
@@ -1566,10 +1573,10 @@ class SegWitTest(BitcoinTestFramework):
         p2sh_txs[0].wit.vtxinwit[0].scriptWitness.stack = [pad] * 101 + [scripts[0]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2sh_txs[0], True, False, 'bad-witness-nonstandard')
         test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[0], True, True)
-        p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] * 100 + [scripts[1]]
+        p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2sh_txs[1], True, False, 'bad-witness-nonstandard')
-        test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[1], True, True)
-        p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] * 100 + [scripts[1]]
+        test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[1], True, False)
+        p2sh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * max_std_witness_item_size] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2sh_txs[1], True, True)
         p2sh_txs[2].wit.vtxinwit[0].scriptWitness.stack = [pad, pad, scripts[2]]
         test_transaction_acceptance(self.nodes[0], self.test_node, p2sh_txs[2], True, True)

@@ -28,7 +28,9 @@ from test_framework.p2p import (
 )
 from test_framework.test_framework import BitcoinTestFramework
 
-MAX_FEE_FILTER = Decimal(9936506) / COIN
+# Largest fee filter bucket below 1e7, starting from DEFAULT_MIN_RELAY_TX_FEE / 2
+# (QQuid: 1000 quidlets/kvB) with 1.1 spacing.
+MAX_FEE_FILTER = Decimal(9170997) / COIN
 NORMAL_FEE_FILTER = Decimal(10) / COIN
 
 

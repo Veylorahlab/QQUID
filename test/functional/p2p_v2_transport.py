@@ -167,7 +167,7 @@ class V2TransportTest(BitcoinTestFramework):
         # Refuse noncanonical ML-KEM public-key coefficients before sending a ciphertext.
         # Test both packed positions, including the end of the coefficient region.
         for index in (0, 1, 510, 511):
-            key = bytearray(800)
+            key = bytearray(1568)
             offset = (index // 2) * 3
             if index % 2 == 0:
                 key[offset] = 3329 & 0xff
@@ -185,7 +185,7 @@ class V2TransportTest(BitcoinTestFramework):
                 assert_equal(s.recv(1), b"")
 
         # Check detection of missing garbage terminator (hits after fixed amount of data if terminator never matches garbage)
-        MAX_KEY_GARB_AND_GARBTERM_LEN = 800 + 4095 + 16
+        MAX_KEY_GARB_AND_GARBTERM_LEN = 1568 + 4095 + 16
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             with self.nodes[0].wait_for_new_peer():
                 s.connect(("127.0.0.1", p2p_port(0)))

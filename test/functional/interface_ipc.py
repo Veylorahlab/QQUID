@@ -10,7 +10,7 @@ from io import BytesIO
 from pathlib import Path
 import shutil
 import socket
-from test_framework.messages import (CBlock, CTransaction, ser_uint256, COIN, MAX_BLOCK_WEIGHT, MINIMUM_BLOCK_RESERVED_WEIGHT)
+from test_framework.messages import (CBlock, CTransaction, ser_uint256, COIN, MAX_BLOCK_WEIGHT, MAX_BLOCK_WEIGHT_CEILING, MINIMUM_BLOCK_RESERVED_WEIGHT)
 from test_framework.test_framework import (BitcoinTestFramework, assert_equal)
 from test_framework.wallet import MiniWallet
 
@@ -315,7 +315,7 @@ class IPCInterfaceTest(BitcoinTestFramework):
             for weight, message in [
                 (0, "lower than minimum safety value"),
                 (MINIMUM_BLOCK_RESERVED_WEIGHT - 1, "lower than minimum safety value"),
-                (MAX_BLOCK_WEIGHT + 1, "exceeds consensus maximum block weight"),
+                (MAX_BLOCK_WEIGHT_CEILING + 1, "exceeds consensus maximum block weight"),
                 (2**64 - 1, "exceeds consensus maximum block weight"),
             ]:
                 opts.blockReservedWeight = weight

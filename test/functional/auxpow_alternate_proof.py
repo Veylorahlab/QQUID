@@ -116,8 +116,10 @@ class AuxpowAlternateProofTest(BitcoinTestFramework):
         assert_equal(len(heavy.serialize(with_witness=False)), 1_500_000)
         assert heavy.get_weight() > MAX_BLOCK_WEIGHT
         node.submitheader(CBlockHeader(first).serialize().hex())
-        assert_equal(node.submitblock(heavy.serialize().hex()), "bad-blk-weight")
-        assert_equal(node.submitblock(first.serialize().hex()), None)
+        # QQuid: AuxPoW proof bytes do not count toward the adaptive weight, and
+        # the 1.5 MB header limit keeps the total under the 16M ceiling, so a
+        # padded proof cannot make the block invalid.
+        assert_equal(node.submitblock(heavy.serialize().hex()), None)
         assert_equal(node.getbestblockhash(), first.hash_hex)
 
         self.log.info("Importing a bad parent proof and an oversized proof does not retire the headers")
@@ -141,9 +143,11 @@ class AuxpowAlternateProofTest(BitcoinTestFramework):
         node = self.nodes[0]
 
         assert_equal(node.submitblock(second.serialize().hex()), None)
-        assert_equal(node.getbestblockhash(), second.hash_hex)
-        assert_equal(node.submitblock(third.serialize().hex()), None)
-        assert_equal(node.getbestblockhash(), third.hash_hex)
+        # QQuid: AuxPoW proof bytes do not count toward the adaptive weight and the
+        # padded block is under the 16M ceiling, so the imported copy of third is
+        # valid and connects as soon as second arrives.
+        self.wait_until(lambda: node.getbestblockhash() == third.hash_hex)
+        assert_equal(node.submitblock(third.serialize().hex()), "duplicate")
 
 
 if __name__ == "__main__":

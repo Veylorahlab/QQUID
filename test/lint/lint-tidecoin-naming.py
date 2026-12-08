@@ -30,7 +30,7 @@ EXCLUDE_PATHSPECS = (
 )
 
 FORBIDDEN_PATTERNS = (
-    (re.compile(r"\bbitcoin\.conf\b"), "Use tidecoin.conf"),
+    (re.compile(r"\bbitcoin\.conf\b"), "Use qquid.conf"),
     # Avoid flagging source file references like src/tidecoind.cpp.
     (re.compile(r"\bbitcoind\b(?!\.cpp\b)"), "Use tidecoind"),
     (re.compile(r"\bbitcoin-cli\b"), "Use tidecoin-cli"),

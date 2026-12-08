@@ -9,7 +9,7 @@ import random
 from .crypto.bip324_cipher import FSChaCha20Poly1305
 from .crypto.chacha20 import FSChaCha20
 from .crypto.hkdf import hkdf_sha256
-from .crypto.kyber_py.ml_kem.default_parameters import ML_KEM_512
+from .crypto.kyber_py.ml_kem.default_parameters import ML_KEM_1024
 from .messages import MAGIC_BYTES
 
 
@@ -18,8 +18,8 @@ HEADER_LEN = 1
 IGNORE_BIT_POS = 7
 LENGTH_FIELD_LEN = 3
 MAX_GARBAGE_LEN = 4095
-KEM_PUBLIC_KEY_LEN = 800
-KEM_CIPHERTEXT_LEN = 768
+KEM_PUBLIC_KEY_LEN = 1568
+KEM_CIPHERTEXT_LEN = 1568
 
 SHORTID = {
     1: b"addr",
@@ -84,7 +84,7 @@ class EncryptedP2PState:
 
     def generate_keypair_and_garbage(self, garbage_len=None):
         """Generates ML-KEM keypair + garbage; keeps legacy field name for tests."""
-        ek, dk = ML_KEM_512.keygen()
+        ek, dk = ML_KEM_1024.keygen()
         self.ellswift_ours = ek
         self._dk_ours = dk
         self._generate_garbage(garbage_len)
@@ -124,7 +124,7 @@ class EncryptedP2PState:
             return processed, b""
 
         their_pk = self.received_prefix[:KEM_PUBLIC_KEY_LEN]
-        shared_secret, ciphertext = ML_KEM_512.encaps(their_pk)
+        shared_secret, ciphertext = ML_KEM_1024.encaps(their_pk)
         self.initialize_v2_transport(shared_secret)
         self._generate_garbage()
 
@@ -143,7 +143,7 @@ class EncryptedP2PState:
             self.received_prefix = ciphertext
             return 0, b""
 
-        shared_secret = ML_KEM_512.decaps(self._dk_ours, ciphertext)
+        shared_secret = ML_KEM_1024.decaps(self._dk_ours, ciphertext)
         self.initialize_v2_transport(shared_secret)
 
         msg_to_send = self.peer["send_garbage_terminator"]
