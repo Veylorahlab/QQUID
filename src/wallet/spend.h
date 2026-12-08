@@ -221,6 +221,16 @@ util::Result<SelectionResult> SelectCoins(const CWallet& wallet, CoinsResult& av
  * deriving keys, reserving addresses, signing or writing wallet state. */
 util::Result<TransactionPreview> PreviewTransaction(CWallet& wallet, const std::vector<CRecipient>& recipients, const CCoinControl& coin_control) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet);
 
+/**
+ * Count inputs signed with SLH-DSA-SHAKE-128s (hash-based backup scheme).
+ * SLH-DSA signing takes about 1 second per input, so callers use this to warn
+ * users about slow spends.
+ */
+size_t CountSLHDSAInputs(const CTransaction& tx);
+
+/** User-facing warning for a transaction with SLH-DSA inputs, or empty. */
+std::optional<bilingual_str> SLHDSASpendWarning(const CTransaction& tx);
+
 struct CreatedTransactionResult
 {
     CTransactionRef tx;

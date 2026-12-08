@@ -136,6 +136,21 @@ constexpr size_t MaxKnownSigBytes(bool use_max_sig)
     return max_len;
 }
 
+/**
+ * QQuid: largest signature among the lattice schemes, used to size dust
+ * thresholds. SLH-DSA (7,856-byte signatures) is a backup scheme and is left
+ * out so it does not raise the dust limit for every output.
+ */
+constexpr size_t MaxDustReferenceSigBytesInScript()
+{
+    size_t max_len = 0;
+    for (const auto* info : kKnownSchemes) {
+        if (info->id == SchemeId::SLHDSA_128S) continue;
+        if (info->sig_bytes_max > max_len) max_len = info->sig_bytes_max;
+    }
+    return max_len + 1; // +1 for sighash byte
+}
+
 constexpr size_t MaxKnownSigBytesInScript(bool use_max_sig)
 {
     return MaxKnownSigBytes(use_max_sig) + 1; // +1 for sighash byte

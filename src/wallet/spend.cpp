@@ -1747,6 +1747,29 @@ util::Result<TransactionPreview> PreviewTransaction(CWallet& wallet, const std::
     return preview;
 }
 
+size_t CountSLHDSAInputs(const CTransaction& tx)
+{
+    // An SLH-DSA signature in a witness is the raw signature plus a sighash byte.
+    const size_t slh_sig_len{pq::kSLHDSA128SInfo.sig_bytes_max + 1};
+    size_t count{0};
+    for (const auto& txin : tx.vin) {
+        for (const auto& item : txin.scriptWitness.stack) {
+            if (item.size() == slh_sig_len) {
+                ++count;
+                break;
+            }
+        }
+    }
+    return count;
+}
+
+std::optional<bilingual_str> SLHDSASpendWarning(const CTransaction& tx)
+{
+    const size_t n{CountSLHDSAInputs(tx)};
+    if (n == 0) return std::nullopt;
+    return strprintf(_("This transaction spends %u SLH-DSA input(s). SLH-DSA signing takes about 1 second per input, so sending was slow. Consolidate SLH-DSA coins or use the default ML-DSA-87 addresses for everyday payments."), n);
+}
+
 util::Result<CreatedTransactionResult> CreateTransaction(
         CWallet& wallet,
         const std::vector<CRecipient>& vecSend,
@@ -1771,6 +1794,11 @@ util::Result<CreatedTransactionResult> CreateTransaction(
            res ? res->fee : 0,
            res && res->change_pos.has_value() ? int32_t(*res->change_pos) : -1);
     if (!res) return res;
+    if (sign) {
+        if (const auto n_slh{CountSLHDSAInputs(*res->tx)}; n_slh > 0) {
+            wallet.WalletLogPrintf("Warning: signed %u SLH-DSA input(s); SLH-DSA signing takes about 1 s per input\n", n_slh);
+        }
+    }
     const auto& txr_ungrouped = *res;
     // try with avoidpartialspends unless it's enabled already
     if (txr_ungrouped.fee > 0 /* 0 means non-functional fee rate estimation */ && wallet.m_max_aps_fee > -1 && !coin_control.m_avoid_partial_spends) {
