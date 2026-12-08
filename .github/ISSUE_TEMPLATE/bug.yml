@@ -69,7 +69,7 @@ body:
     id: core-version
     attributes:
       label: What version of Tidecoin are you using?
-      description: Run `tidecoind --version` or in Tidecoin-Qt use `Help > About Tidecoin`
+      description: Run `qquidd --version` or in Tidecoin-Qt use `Help > About Tidecoin`
       placeholder: e.g. v24.0.1 or master@e1bf547
     validations:
       required: true

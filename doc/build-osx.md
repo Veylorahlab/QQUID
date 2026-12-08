@@ -2,7 +2,7 @@
 
 **Updated for MacOS [15](https://www.apple.com/macos/macos-sequoia/)**
 
-This guide describes how to build tidecoind, command-line utilities, and GUI on macOS.
+This guide describes how to build qquidd, command-line utilities, and GUI on macOS.
 
 ## Preparation
 
@@ -183,14 +183,14 @@ cmake --build build --target deploy
 
 ## Running Tidecoin
 
-Tidecoin should now be available at `./build/bin/tidecoind`.
-If you compiled support for the GUI, it should be available at `./build/bin/tidecoin-qt`.
+Tidecoin should now be available at `./build/bin/qquidd`.
+If you compiled support for the GUI, it should be available at `./build/bin/qquid-qt`.
 
 There is also a multifunction command line interface at `./build/bin/tidecoin`
 supporting subcommands like `tidecoin node`, `tidecoin gui`, `tidecoin rpc`, and
 others that can be listed with `tidecoin help`.
 
-The first time you run `tidecoind` or `tidecoin-qt`, it will start downloading the blockchain.
+The first time you run `qquidd` or `qquid-qt`, it will start downloading the blockchain.
 This process could take many hours, or even days on slower than average systems.
 
 By default, blockchain and wallet data files will be stored in:
@@ -218,8 +218,8 @@ tail -f $HOME/Library/Application\ Support/Tidecoin/debug.log
 ## Other commands:
 
 ```shell
-./build/bin/tidecoind -daemon      # Starts the tidecoin daemon.
-./build/bin/tidecoin-cli --help    # Outputs a list of command-line options.
-./build/bin/tidecoin-cli help      # Outputs a list of RPC commands when the daemon is running.
-./build/bin/tidecoin-qt -server # Starts the tidecoin-qt server mode, allows tidecoin-cli control
+./build/bin/qquidd -daemon      # Starts the tidecoin daemon.
+./build/bin/qquid-cli --help    # Outputs a list of command-line options.
+./build/bin/qquid-cli help      # Outputs a list of RPC commands when the daemon is running.
+./build/bin/qquid-qt -server # Starts the qquid-qt server mode, allows qquid-cli control
 ```

@@ -55,7 +55,7 @@ For command-line invocation, the surrounding shell must also preserve the
 quotes intended for Tidecoin. For example, in a POSIX shell:
 
 ```sh
-tidecoind -signer='"/opt/signer tools/signer" --device "device name"'
+qquidd -signer='"/opt/signer tools/signer" --device "device name"'
 ```
 
 An unquoted executable path containing spaces remains ambiguous and must be

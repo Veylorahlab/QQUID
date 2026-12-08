@@ -69,7 +69,7 @@ build/bin/test_tidecoin --run_test=getarg_tests/doubledash
 The `--log_level=` (or `-l`) argument controls the verbosity of the test output.
 
 The `test_tidecoin` runner also accepts some of the command line arguments accepted by
-`tidecoind`. Use `--` to separate these sets of arguments:
+`qquidd`. Use `--` to separate these sets of arguments:
 
 ```bash
 build/bin/test_tidecoin --log_level=all --run_test=getarg_tests -- -printtoconsole=1
@@ -83,7 +83,7 @@ Running `test_tidecoin` creates a temporary working (data) directory with a rand
 generated pathname within `test_common bitcoin/`, which in turn is within
 the system's temporary directory (see
 [`temp_directory_path`](https://en.cppreference.com/w/cpp/filesystem/temp_directory_path)).
-This data directory looks like a simplified form of the standard `tidecoind` data
+This data directory looks like a simplified form of the standard `qquidd` data
 directory. Its content will vary depending on the test, but it will always
 have a `debug.log` file, for example.
 

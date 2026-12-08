@@ -31,18 +31,18 @@ EXCLUDE_PATHSPECS = (
 
 FORBIDDEN_PATTERNS = (
     (re.compile(r"\bbitcoin\.conf\b"), "Use qquid.conf"),
-    # Avoid flagging source file references like src/tidecoind.cpp.
-    (re.compile(r"\bbitcoind\b(?!\.cpp\b)"), "Use tidecoind"),
-    (re.compile(r"\bbitcoin-cli\b"), "Use tidecoin-cli"),
-    (re.compile(r"\bbitcoin-qt\b"), "Use tidecoin-qt"),
-    (re.compile(r"\bbitcoin-tx\b"), "Use tidecoin-tx"),
-    (re.compile(r"\bbitcoin-wallet\b"), "Use tidecoin-wallet"),
-    (re.compile(r"\bbitcoin-util\b"), "Use tidecoin-util"),
-    (re.compile(r"\bbitcoin-chainstate\b"), "Use tidecoin-chainstate"),
+    # Avoid flagging source file references like src/qquidd.cpp.
+    (re.compile(r"\bbitcoind\b(?!\.cpp\b)"), "Use qquidd"),
+    (re.compile(r"\bbitcoin-cli\b"), "Use qquid-cli"),
+    (re.compile(r"\bbitcoin-qt\b"), "Use qquid-qt"),
+    (re.compile(r"\bbitcoin-tx\b"), "Use qquid-tx"),
+    (re.compile(r"\bbitcoin-wallet\b"), "Use qquid-wallet"),
+    (re.compile(r"\bbitcoin-util\b"), "Use qquid-util"),
+    (re.compile(r"\bbitcoin-chainstate\b"), "Use qquid-chainstate"),
     # Match datadir path segment ".bitcoin" but ignore hostnames like en.bitcoin.it.
     (re.compile(r"(?<![A-Za-z0-9])\.bitcoin\b"), "Use Tidecoin datadir naming"),
     (re.compile(r"/etc/bitcoin\b"), "Use /etc/tidecoin"),
-    (re.compile(r"/var/lib/bitcoind\b"), "Use /var/lib/tidecoind"),
+    (re.compile(r"/var/lib/bitcoind\b"), "Use /var/lib/qquidd"),
     (re.compile(r"org\.bitcoin(?:\.bitcoind)?\b"), "Use org.tidecoin.* identifiers"),
     (re.compile(r"/Applications/Bitcoin-Qt\b"), "Use /Applications/Tidecoin-Qt"),
     (re.compile(r"/Bitcoin/"), "Use Tidecoin-branded paths"),

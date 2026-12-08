@@ -1,6 +1,6 @@
 # Reduce Memory
 
-There are a few parameters that can be dialed down to reduce the memory usage of `tidecoind`. This can be useful on embedded systems or small VPSes.
+There are a few parameters that can be dialed down to reduce the memory usage of `qquidd`. This can be useful on embedded systems or small VPSes.
 
 ## In-memory caches
 
@@ -14,7 +14,7 @@ The size of some in-memory caches can be reduced. As caches trade off memory usa
 
 - In Tidecoin Core there is a memory pool limiter which can be configured with `-maxmempool=<n>`, where `<n>` is the size in MB (1000). The default is `1024` on 64-bit builds and `500` on 32-bit builds. These are decimal megabytes (1 MB = 1,000,000 bytes); the executable architecture determines the default.
   - With default cluster limits, the minimum nonzero value for `-maxmempool` is 10. The required budget is 40 times the configured cluster size in virtual bytes; explicit zero disables retention of unconfirmed transactions.
-  - A lower maximum mempool size means that transactions will be evicted sooner. This will affect any uses of `tidecoind` that process unconfirmed transactions.
+  - A lower maximum mempool size means that transactions will be evicted sooner. This will affect any uses of `qquidd` that process unconfirmed transactions.
 
 - The unused mempool budget (by default, 1,024 MB on 64-bit builds or 500 MB on 32-bit builds) is shared with the UTXO cache, so when trying to reduce memory usage you should limit the mempool, with the `-maxmempool` command line argument.
 
@@ -43,12 +43,12 @@ threads take up 8MiB for the thread stack on a 64-bit system, and 4MiB in a
 
 ## Linux specific
 
-By default, glibc's implementation of `malloc` may use more than one arena. This is known to cause excessive memory usage in some scenarios. To avoid this, make a script that sets `MALLOC_ARENA_MAX` before starting tidecoind:
+By default, glibc's implementation of `malloc` may use more than one arena. This is known to cause excessive memory usage in some scenarios. To avoid this, make a script that sets `MALLOC_ARENA_MAX` before starting qquidd:
 
 ```bash
 #!/usr/bin/env bash
 export MALLOC_ARENA_MAX=1
-tidecoind
+qquidd
 ```
 
 The behavior was introduced to increase CPU locality of allocated memory and performance with concurrent allocation, so this setting could in theory reduce performance. However, in Tidecoin Core very little parallel allocation happens, so the impact is expected to be small or absent.
