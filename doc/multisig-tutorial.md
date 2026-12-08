@@ -5,19 +5,19 @@ PSBTs.
 
 ## Requirements
 
-- Built binaries (`tidecoind`, `tidecoin-cli`)
+- Built binaries (`qquidd`, `qquid-cli`)
 - `jq`
 
 ## 1. Start a local regtest node
 
 ```bash
-./build/bin/tidecoind -regtest -daemon
+./build/bin/qquidd -regtest -daemon
 ```
 
 Set a CLI helper:
 
 ```bash
-CLI="./build/bin/tidecoin-cli -regtest"
+CLI="./build/bin/qquid-cli -regtest"
 ```
 
 ## 2. Create signer and multisig wallets

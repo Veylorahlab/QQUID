@@ -262,14 +262,14 @@ jobs:
         run: |
           cmake --build . -j $NUMBER_OF_PROCESSORS --config Release
 
-      - name: Get tidecoind manifest
+      - name: Get qquidd manifest
         if: matrix.job-type == 'standard'
         working-directory: build
         run: |
-          mt.exe -nologo -inputresource:bin/Release/tidecoind.exe -out:tidecoind.manifest
-          cat tidecoind.manifest
+          mt.exe -nologo -inputresource:bin/Release/qquidd.exe -out:qquidd.manifest
+          cat qquidd.manifest
           echo
-          mt.exe -nologo -inputresource:bin/Release/tidecoind.exe -validate_manifest
+          mt.exe -nologo -inputresource:bin/Release/qquidd.exe -validate_manifest
 
       - name: Verify expected binary names
         working-directory: build
@@ -277,11 +277,11 @@ jobs:
           if [[ "${{ matrix.job-type }}" == "standard" ]]; then
             expected=(
               tidecoin.exe
-              tidecoind.exe
-              tidecoin-cli.exe
-              tidecoin-tx.exe
-              tidecoin-util.exe
-              tidecoin-wallet.exe
+              qquidd.exe
+              qquid-cli.exe
+              qquid-tx.exe
+              qquid-util.exe
+              qquid-wallet.exe
               test_tidecoin.exe
               tidecoin-testkeys.exe
               bench_tidecoin.exe
@@ -310,11 +310,11 @@ jobs:
         working-directory: build
         env:
           TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\tidecoin.exe'
-          TIDECOIND: '${{ github.workspace }}\build\bin\Release\tidecoind.exe'
-          TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\tidecoin-cli.exe'
-          TIDECOINTX: '${{ github.workspace }}\build\bin\Release\tidecoin-tx.exe'
-          TIDECOINUTIL: '${{ github.workspace }}\build\bin\Release\tidecoin-util.exe'
-          TIDECOINWALLET: '${{ github.workspace }}\build\bin\Release\tidecoin-wallet.exe'
+          TIDECOIND: '${{ github.workspace }}\build\bin\Release\qquidd.exe'
+          TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\qquid-cli.exe'
+          TIDECOINTX: '${{ github.workspace }}\build\bin\Release\qquid-tx.exe'
+          TIDECOINUTIL: '${{ github.workspace }}\build\bin\Release\qquid-util.exe'
+          TIDECOINWALLET: '${{ github.workspace }}\build\bin\Release\qquid-wallet.exe'
           EXCLUDE: '--exclude feature_assumevalid.py,feature_dbcrash.py'
           TEST_RUNNER_EXTRA: ${{ github.event_name != 'pull_request' && '--extended' || '' }}
         run: py -3 test/functional/test_runner.py --jobs $NUMBER_OF_PROCESSORS --ci --quiet --tmpdirprefix="${RUNNER_TEMP}" --combinedlogslen=99999999 --timeout-factor=${TEST_RUNNER_TIMEOUT_FACTOR} ${EXCLUDE} ${TEST_RUNNER_EXTRA}
@@ -406,11 +406,11 @@ jobs:
         run: |
           expected=(
             tidecoin.exe
-            tidecoind.exe
-            tidecoin-cli.exe
-            tidecoin-tx.exe
-            tidecoin-util.exe
-            tidecoin-wallet.exe
+            qquidd.exe
+            qquid-cli.exe
+            qquid-tx.exe
+            qquid-util.exe
+            qquid-wallet.exe
             test_tidecoin.exe
             tidecoin-testkeys.exe
             bench_tidecoin.exe
@@ -423,8 +423,8 @@ jobs:
             fi
           done
 
-      - name: Run tidecoind.exe
-        run: ./bin/tidecoind.exe -version
+      - name: Run qquidd.exe
+        run: ./bin/qquidd.exe -version
 
       - name: Find mt.exe tool
         shell: pwsh
@@ -433,12 +433,12 @@ jobs:
           $sdk_latest = (Get-ChildItem "$sdk_dir\bin" -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } | Sort-Object Name -Descending | Select-Object -First 1).Name
           "MT_EXE=${sdk_dir}bin\${sdk_latest}\x64\mt.exe" >> $env:GITHUB_ENV
 
-      - name: Get tidecoind manifest
+      - name: Get qquidd manifest
         shell: pwsh
         run: |
-          & $env:MT_EXE -nologo -inputresource:bin\tidecoind.exe -out:tidecoind.manifest
-          Get-Content tidecoind.manifest
-          & $env:MT_EXE -nologo -inputresource:bin\tidecoind.exe -validate_manifest
+          & $env:MT_EXE -nologo -inputresource:bin\qquidd.exe -out:qquidd.manifest
+          Get-Content qquidd.manifest
+          & $env:MT_EXE -nologo -inputresource:bin\qquidd.exe -validate_manifest
 
       - name: Run unit tests
         # Can't use ctest here like other jobs as we don't have a CMake build tree.

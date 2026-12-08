@@ -193,7 +193,7 @@ class ConfArgsTest(BitcoinTestFramework):
         conf_name = self.nodes[0].tidecoinconf.name
 
         # Create a temporary directory that will be treated as the default data
-        # directory by tidecoind.
+        # directory by qquidd.
         env, default_datadir = util.get_temp_default_datadir(Path(self.options.tmpdir, "test_config_file_log"))
         default_datadir.mkdir(parents=True)
 
@@ -444,7 +444,7 @@ class ConfArgsTest(BitcoinTestFramework):
                       f'and it contains a different {conf_name} file that would be ignored')
 
         # Create a temporary directory that will be treated as the default data
-        # directory by tidecoind.
+        # directory by qquidd.
         env, default_datadir = util.get_temp_default_datadir(Path(self.options.tmpdir, "home"))
         default_datadir.mkdir(parents=True)
 

@@ -23,7 +23,7 @@ function(add_maintenance_targets)
     return()
   endif()
 
-  foreach(target IN ITEMS tidecoin tidecoind tidecoin-node tidecoin-qt tidecoin-gui tidecoin-cli tidecoin-tx tidecoin-util tidecoin-wallet test_tidecoin bench_tidecoin)
+  foreach(target IN ITEMS tidecoin qquidd qquid-node qquid-qt qquid-gui qquid-cli qquid-tx qquid-util qquid-wallet test_tidecoin bench_tidecoin)
     if(TARGET ${target})
       list(APPEND executables $<TARGET_FILE:${target}>)
     endif()
@@ -43,7 +43,7 @@ function(add_maintenance_targets)
 endfunction()
 
 function(add_windows_deploy_target)
-  if(MINGW AND TARGET tidecoin AND TARGET tidecoin-qt AND TARGET tidecoind AND TARGET tidecoin-cli AND TARGET tidecoin-tx AND TARGET tidecoin-wallet AND TARGET tidecoin-util AND TARGET test_tidecoin)
+  if(MINGW AND TARGET tidecoin AND TARGET qquid-qt AND TARGET qquidd AND TARGET qquid-cli AND TARGET qquid-tx AND TARGET qquid-wallet AND TARGET qquid-util AND TARGET test_tidecoin)
     find_program(MAKENSIS_EXECUTABLE makensis)
     if(NOT MAKENSIS_EXECUTABLE)
       add_custom_target(deploy
@@ -57,25 +57,25 @@ function(add_windows_deploy_target)
     include(GenerateSetupNsi)
     generate_setup_nsi()
     add_custom_command(
-      OUTPUT ${PROJECT_BINARY_DIR}/tidecoin-win64-setup.exe
+      OUTPUT ${PROJECT_BINARY_DIR}/qquid-win64-setup.exe
       COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/release
       COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin-qt> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin-qt>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoind> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoind>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin-cli> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin-cli>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin-tx> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin-tx>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin-wallet> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin-wallet>
-      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:tidecoin-util> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:tidecoin-util>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquid-qt> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquid-qt>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquidd> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquidd>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquid-cli> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquid-cli>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquid-tx> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquid-tx>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquid-wallet> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquid-wallet>
+      COMMAND ${CMAKE_STRIP} $<TARGET_FILE:qquid-util> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:qquid-util>
       COMMAND ${CMAKE_STRIP} $<TARGET_FILE:test_tidecoin> -o ${PROJECT_BINARY_DIR}/release/$<TARGET_FILE_NAME:test_tidecoin>
-      COMMAND ${MAKENSIS_EXECUTABLE} -V2 ${PROJECT_BINARY_DIR}/tidecoin-win64-setup.nsi
+      COMMAND ${MAKENSIS_EXECUTABLE} -V2 ${PROJECT_BINARY_DIR}/qquid-win64-setup.nsi
       VERBATIM
     )
-    add_custom_target(deploy DEPENDS ${PROJECT_BINARY_DIR}/tidecoin-win64-setup.exe)
+    add_custom_target(deploy DEPENDS ${PROJECT_BINARY_DIR}/qquid-win64-setup.exe)
   endif()
 endfunction()
 
 function(add_macos_deploy_target)
-  if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND TARGET tidecoin-qt)
+  if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND TARGET qquid-qt)
     set(macos_app "Tidecoin-Qt.app")
     # Populate Contents subdirectory.
     configure_file(${PROJECT_SOURCE_DIR}/share/qt/Info.plist.in ${macos_app}/Contents/Info.plist NO_SOURCE_PERMISSIONS)
@@ -89,8 +89,8 @@ function(add_macos_deploy_target)
 
     add_custom_command(
       OUTPUT ${PROJECT_BINARY_DIR}/${macos_app}/Contents/MacOS/Tidecoin-Qt
-      COMMAND ${CMAKE_COMMAND} --install ${PROJECT_BINARY_DIR} --config $<CONFIG> --component tidecoin-qt --prefix ${macos_app}/Contents/MacOS --strip
-      COMMAND ${CMAKE_COMMAND} -E rename ${macos_app}/Contents/MacOS/bin/$<TARGET_FILE_NAME:tidecoin-qt> ${macos_app}/Contents/MacOS/Tidecoin-Qt
+      COMMAND ${CMAKE_COMMAND} --install ${PROJECT_BINARY_DIR} --config $<CONFIG> --component qquid-qt --prefix ${macos_app}/Contents/MacOS --strip
+      COMMAND ${CMAKE_COMMAND} -E rename ${macos_app}/Contents/MacOS/bin/$<TARGET_FILE_NAME:qquid-qt> ${macos_app}/Contents/MacOS/Tidecoin-Qt
       COMMAND ${CMAKE_COMMAND} -E rm -rf ${macos_app}/Contents/MacOS/bin
       COMMAND ${CMAKE_COMMAND} -E rm -rf ${macos_app}/Contents/MacOS/share
       VERBATIM
@@ -138,7 +138,7 @@ function(add_macos_deploy_target)
         )
       endif()
     endif()
-    add_dependencies(deploydir tidecoin-qt)
+    add_dependencies(deploydir qquid-qt)
     add_dependencies(deploy deploydir)
   endif()
 endfunction()

@@ -1,36 +1,36 @@
-Sample init scripts and service configuration for tidecoind
+Sample init scripts and service configuration for qquidd
 ==========================================================
 
 Sample scripts and configuration files for systemd, Upstart and OpenRC
 can be found in the contrib/init folder.
 
-    contrib/init/tidecoind.service:    systemd service unit configuration
-    contrib/init/tidecoind.openrc:     OpenRC compatible SysV style init script
-    contrib/init/tidecoind.openrcconf: OpenRC conf.d file
-    contrib/init/tidecoind.conf:       Upstart service configuration file
-    contrib/init/tidecoind.init:       CentOS compatible SysV style init script
+    contrib/init/qquidd.service:    systemd service unit configuration
+    contrib/init/qquidd.openrc:     OpenRC compatible SysV style init script
+    contrib/init/qquidd.openrcconf: OpenRC conf.d file
+    contrib/init/qquidd.conf:       Upstart service configuration file
+    contrib/init/qquidd.init:       CentOS compatible SysV style init script
 
 Service User
 ---------------------------------
 
 All three Linux startup configurations assume the existence of a "tidecoin" user
 and group.  They must be created before attempting to use these scripts.
-The macOS configuration assumes tidecoind will be set up for the current user.
+The macOS configuration assumes qquidd will be set up for the current user.
 
 Configuration
 ---------------------------------
 
-Running tidecoind as a daemon does not require any manual configuration. You may
+Running qquidd as a daemon does not require any manual configuration. You may
 set the `rpcauth` setting in the `tidecoin.conf` configuration file to override
 the default behaviour of using a special cookie for authentication.
 
 This password does not have to be remembered or typed as it is mostly used
-as a fixed token that tidecoind and client programs read from the configuration
+as a fixed token that qquidd and client programs read from the configuration
 file, however it is recommended that a strong and secure password be used
 as this password is security critical to securing the wallet should the
 wallet be enabled.
 
-If tidecoind is run with the "-server" flag (set by default), and no rpcpassword is set,
+If qquidd is run with the "-server" flag (set by default), and no rpcpassword is set,
 it will use a special cookie file for authentication. The cookie is generated with random
 content when the daemon starts, and deleted when it exits. Read access to this file
 controls who can access it through RPC.
@@ -40,7 +40,7 @@ overridden with the option `-rpccookiefile`. Default file permissions for the
 cookie are "owner" (i.e. user read/writeable) via default application-wide file
 umask of `0077`, but these can be overridden with the `-rpccookieperms` option.
 
-This allows for running tidecoind without having to do any manual configuration.
+This allows for running qquidd without having to do any manual configuration.
 
 `conf`, `pid`, and `wallet` accept relative paths which are interpreted as
 relative to the data directory. `wallet` *only* supports relative paths.
@@ -55,17 +55,17 @@ Paths
 
 All three configurations assume several paths that might need to be adjusted.
 
-    Binary:              /usr/bin/tidecoind
+    Binary:              /usr/bin/qquidd
     Configuration file:  /etc/tidecoin/tidecoin.conf
-    Data directory:      /var/lib/tidecoind
-    PID file:            /var/run/tidecoind/tidecoind.pid (OpenRC and Upstart) or
-                         /run/tidecoind/tidecoind.pid (systemd)
-    Lock file:           /var/lock/subsys/tidecoind (CentOS)
+    Data directory:      /var/lib/qquidd
+    PID file:            /var/run/qquidd/qquidd.pid (OpenRC and Upstart) or
+                         /run/qquidd/qquidd.pid (systemd)
+    Lock file:           /var/lock/subsys/qquidd (CentOS)
 
 The PID directory (if applicable) and data directory should both be owned by the
 tidecoin user and group. It is advised for security reasons to make the
 configuration file and data directory only readable by the tidecoin user and
-group. Access to tidecoin-cli and other tidecoind rpc clients can then be
+group. Access to qquid-cli and other qquidd rpc clients can then be
 controlled by group membership.
 
 NOTE: When using the systemd .service file, the creation of the aforementioned
@@ -86,7 +86,7 @@ OpenRC).
 
 ### macOS
 
-    Binary:              /usr/local/bin/tidecoind
+    Binary:              /usr/local/bin/qquidd
     Configuration file:  ~/Library/Application Support/Tidecoin/tidecoin.conf
     Data directory:      ~/Library/Application Support/Tidecoin
     Lock file:           ~/Library/Application Support/Tidecoin/.lock
@@ -100,23 +100,23 @@ Installing this .service file consists of just copying it to
 /usr/lib/systemd/system directory, followed by the command
 `systemctl daemon-reload` in order to update running systemd configuration.
 
-To test, run `systemctl start tidecoind` and to enable for system startup run
-`systemctl enable tidecoind`
+To test, run `systemctl start qquidd` and to enable for system startup run
+`systemctl enable qquidd`
 
 NOTE: When installing for systemd in Debian/Ubuntu the .service file needs to be copied to the /lib/systemd/system directory instead.
 
 ### OpenRC
 
-Rename tidecoind.openrc to tidecoind and drop it in /etc/init.d.  Double
+Rename qquidd.openrc to qquidd and drop it in /etc/init.d.  Double
 check ownership and permissions and make it executable.  Test it with
-`/etc/init.d/tidecoind start` and configure it to run on startup with
-`rc-update add tidecoind`
+`/etc/init.d/qquidd start` and configure it to run on startup with
+`rc-update add qquidd`
 
 ### Upstart (for Debian/Ubuntu based distributions)
 
 Upstart is the default init system for Debian/Ubuntu versions older than 15.04. If you are using version 15.04 or newer and haven't manually configured upstart you should follow the systemd instructions instead.
 
-Drop tidecoind.conf in /etc/init.  Test by running `service tidecoind start`
+Drop qquidd.conf in /etc/init.  Test by running `service qquidd start`
 it will automatically start on reboot.
 
 NOTE: This script is incompatible with CentOS 5 and Amazon Linux 2014 as they
@@ -124,21 +124,21 @@ use old versions of Upstart and do not supply the start-stop-daemon utility.
 
 ### CentOS
 
-Copy tidecoind.init to /etc/init.d/tidecoind. Test by running `service tidecoind start`.
+Copy qquidd.init to /etc/init.d/qquidd. Test by running `service qquidd start`.
 
-Using this script, you can adjust the path and flags to the tidecoind program by
+Using this script, you can adjust the path and flags to the qquidd program by
 setting the BITCOIND and FLAGS environment variables in the file
-/etc/sysconfig/tidecoind. You can also use the DAEMONOPTS environment variable here.
+/etc/sysconfig/qquidd. You can also use the DAEMONOPTS environment variable here.
 
 ### macOS
 
-Copy org.tidecoin.tidecoind.plist into ~/Library/LaunchAgents. Load the launch agent by
-running `launchctl load ~/Library/LaunchAgents/org.tidecoin.tidecoind.plist`.
+Copy org.qquid.qquidd.plist into ~/Library/LaunchAgents. Load the launch agent by
+running `launchctl load ~/Library/LaunchAgents/org.qquid.qquidd.plist`.
 
-This Launch Agent will cause tidecoind to start whenever the user logs in.
+This Launch Agent will cause qquidd to start whenever the user logs in.
 
-NOTE: This approach is intended for those wanting to run tidecoind as the current user.
-You will need to modify org.tidecoin.tidecoind.plist if you intend to use it as a
+NOTE: This approach is intended for those wanting to run qquidd as the current user.
+You will need to modify org.qquid.qquidd.plist if you intend to use it as a
 Launch Daemon with a dedicated tidecoin user.
 
 Auto-respawn

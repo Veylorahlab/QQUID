@@ -54,7 +54,7 @@ class BitcoinChainstateTest(BitcoinTestFramework):
         datadir = node.cli.datadir
         node.stop_node()
 
-        self.log.info(f"Testing tidecoin-chainstate {self.get_binaries().chainstate_argv()} with datadir: {datadir}")
+        self.log.info(f"Testing qquid-chainstate {self.get_binaries().chainstate_argv()} with datadir: {datadir}")
         block_one = self.get_tidecoin_mainnet_block_one()
         self.add_block(datadir, block_one, "Block has not yet been rejected")
         self.add_block(datadir, block_one, "duplicate")

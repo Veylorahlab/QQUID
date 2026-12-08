@@ -317,11 +317,11 @@ BOOST_AUTO_TEST_CASE(key_io_pq_legacy_wif_roundtrip)
 
 BOOST_AUTO_TEST_CASE(key_io_txcreatesignv1_p2pkh_legacy_wif_verifies)
 {
-    // Minimal reproduction of the failing `tidecoin-tx` util vector txcreatesignv1:
+    // Minimal reproduction of the failing `qquid-tx` util vector txcreatesignv1:
     // P2PKH prevout (BASE sighash), Falcon-512 legacy signing enabled, must pass VerifyScript.
     SelectParams(ChainType::MAIN);
 
-    // From test/functional/data/util/tidecoin-util-test.json ("txcreatesignv1").
+    // From test/functional/data/util/qquid-util-test.json ("txcreatesignv1").
     static const std::string kWif =
         "9ZRwBZAJkG1coJj6XkvZc6q6VMLxHWQJcHeZcz3TYoKQYjJ9LZ1YgyKa9mjc2gZBHWS2N32Vx8qGVFy9DHdTRZ3vP6PqQ8rCypA8FB3iEmf8Hgs5X7kcUyHWnqsVHmc5auYaSCGtRzv1LD4L5VD5qJr93fP7njggy3BZzN9hcsNuLpisQwq7Vh5vp9pr9zqmmtSSJn4DwNBFUDkjFY8QSDRGqSpFCmPpAsXA4mwR7euxhnMQJ4Qf5MvBNRmDevWbuGugYgaE1p8XuyFEso1BNyxVoyYKhxe6jVJV5JdqTFFG6dtTTAPkYV87T8QS3sdbvMjmUejuM5ndqrEW1uqVvmLBfWEJVALuuUvDKqWUBsPK6RVHdCM8qMaNzFk2bgyjswvVLykrGwHhqQX1o7q1J8vL4oETVLq9GPinWQrK1q7iA6FFgVL6Suq47pW1CVwMaczo9ZnV7a4BcgdBeDXGAtDF7dr1ATpf9SbWQ8GQPq6sVqY7M3xhxLPasW6vQbaAmvpJmXdGfGRh2j5aHKinvot3XVir7hokvmfz4Xw7FYLZuALWhq27gNu2MPqWdhNpMMJ393cfDmY7N76kkgv79P8N4Sgo5HaeqyUEvgJfWD3xhMya22BTJjPwCLCCZrkm4uNtBMtjreC3SGywZEZMQ2cC7oY5ihkGsxpUCuf732DSJotfjVKMrkwZmq7TwU9rKMnoz5DHwzgRjXMgsfmGiALaKcjKbwgexxEQEXv3pUptu6DNUv9WuhBt6aXpu5hF2mBuhjTYgGDU5Vnz5gNJ7QoMKNeRTbs6k7MTYz4Vk1Rp242wFvK9PeeEN4jgqttZVdhCqPWtd7EzShucEiqhqxVynSF19RELmQ27MgXWTPubpDhk9coKdUv1rx7UDEafzDavtT5pNe8ujMSBizHBp3H7t5GAfuogdvos3KNmu3764mCvTNBBSGGz7BuM4V6gE3H52kTiZ3B5amjthT6Fw226ufanXhxaFSFdWTY2pi34X4eiLcRncoSFxGER3wNBtNtFmwUVv6z6er57GPsBgg7m5V9a3gTPyngh3vF1mk9prZSE6V2dKovnc3QtX61eWNEgEZ8HexYckUgCrtYyTBzc8ekuxEgXtGaCCqfVfxFTBmkxsnzeU48nBheVDkQab8WdNAKB9pneo83nGwDvTjm1Fg19zUf6g2edVDByBw5rnDqGvZqiBdgbqHzsQGXziFW7pgpEprSgUEsRsgwGqWZxaa6tZPBzPd9pnFwghUCiEZ9Gjp55Ujz5qjZszhG2bBYbk8mAnBbDieMcxjs3QMW5goAn3dqRkphZcm8xc7ZaBYLjTsTNbcnam4LggAzkmEshCrUyU5jG5eY3ttWtUgNrU5M7q5BVHzz5dYPQjSLaRzuCJYzZeCEuHwBsX6LTRxAZ7QjEKorTH1P7M9ayv6VpNKfvWemhYT2wC3EaCh5nYFwE6pNevStdCE9xsJSHNHu7Z3kxdmSiKf3Ev4PcuNSacHTZFYK2KPefeQBsHX5K1RajBEn7scYZuNpbjRgLXH9LYsnFBwcTrsBZ7WCGsTyPBh6SN2E8ucqNtbQFKZYQzAdxM2JdV2DqULZvSei9obq44p7BiNuouy5FZVTato4RKWpZH8SESjnfMhqQEcg9K4qXCsF9dSQNizZXMW5fyZnKCJgh5E8YQPsKqjffEibZDWZAWsWvG4WdTDUz5A7n9GDQsJKWGXxmgZieUcCUQziRG5azx19dbNu2XBXq7Xi6jUqV8e";
     static constexpr std::string_view kPrevTxid =
@@ -407,7 +407,7 @@ BOOST_AUTO_TEST_CASE(key_io_txcreatesignv1_p2pkh_legacy_wif_verifies)
 
 BOOST_AUTO_TEST_CASE(key_io_txcreatesignv1_p2pkh_toolpath_verifies)
 {
-    // Reproduce the tidecoin-tx signing path (FillableSigningProvider + ProduceSignature).
+    // Reproduce the qquid-tx signing path (FillableSigningProvider + ProduceSignature).
     SelectParams(ChainType::MAIN);
 
     static const std::string kWif =
@@ -441,7 +441,7 @@ BOOST_AUTO_TEST_CASE(key_io_txcreatesignv1_p2pkh_toolpath_verifies)
     mtx.vin.emplace_back(prevout);
     mtx.vout.emplace_back(kOutAmount, out_script);
 
-    // Mimic tidecoin-tx view: missing amount defaults to MAX_MONEY.
+    // Mimic qquid-tx view: missing amount defaults to MAX_MONEY.
     Coin coin;
     coin.out.scriptPubKey = prev_script;
     coin.out.nValue = MAX_MONEY;

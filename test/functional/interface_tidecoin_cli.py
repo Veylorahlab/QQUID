@@ -2,7 +2,7 @@
 # Copyright (c) 2017-2022 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Test tidecoin-cli"""
+"""Test qquid-cli"""
 
 from decimal import Decimal
 import os
@@ -32,7 +32,7 @@ WALLET_NOT_LOADED = 'Requested wallet does not exist or is not loaded'
 WALLET_NOT_SPECIFIED = (
     "Multiple wallets are loaded. Please select which wallet to use by requesting the RPC "
     "through the /wallet/<walletname> URI path. Or for the CLI, specify the \"-rpcwallet=<walletname>\" "
-    "option before the command (run \"tidecoin-cli -h\" for help or \"tidecoin-cli listwallets\" to see "
+    "option before the command (run \"qquid-cli -h\" for help or \"qquid-cli listwallets\" to see "
     "which wallets are currently loaded)."
 )
 
@@ -146,7 +146,7 @@ class TestBitcoinCli(BitcoinTestFramework):
         first_subsidy = Decimal(subsidy_sats) / Decimal(1e8)
         expected_balance = Decimal(BLOCKS - COINBASE_MATURITY) * first_subsidy
 
-        self.log.info("Compare responses from getblockchaininfo RPC and `tidecoin-cli getblockchaininfo`")
+        self.log.info("Compare responses from getblockchaininfo RPC and `qquid-cli getblockchaininfo`")
         cli_response = self.nodes[0].cli.getblockchaininfo()
         rpc_response = self.nodes[0].getblockchaininfo()
         assert_equal(cli_response, rpc_response)
@@ -161,7 +161,7 @@ class TestBitcoinCli(BitcoinTestFramework):
         assert_raises_rpc_error(-8, "Parameter args specified multiple times", self.nodes[0].cli("-named", "echo", "args=[0,1,2,3]", "4", "5", "6", ).send_cli)
 
         user, password = get_auth_cookie(self.nodes[0].datadir_path, self.chain)
-        wallet_passphrase = "tidecoin-cli-wallet-passphrase"
+        wallet_passphrase = "qquid-cli-wallet-passphrase"
 
         self.log.info("Test -stdinrpcpass option")
         self.test_stdin_terminal(user, password)
@@ -200,7 +200,7 @@ class TestBitcoinCli(BitcoinTestFramework):
 
         self.log.info("Test port usage preferences")
         node_rpc_port = rpc_port(self.nodes[0].index)
-        # Prevent tidecoin-cli from using existing rpcport in conf
+        # Prevent qquid-cli from using existing rpcport in conf
         conf_rpcport = "rpcport=" + str(node_rpc_port)
         self.nodes[0].replace_in_config([(conf_rpcport, "#" + conf_rpcport)])
         # prefer rpcport over rpcconnect
@@ -260,7 +260,7 @@ class TestBitcoinCli(BitcoinTestFramework):
         assert_equal(Decimal(cli_get_info['Difficulty']), blockchain_info['difficulty'])
         assert_equal(cli_get_info['Chain'], blockchain_info['chain'])
 
-        self.log.info("Test -getinfo and tidecoin-cli return all proxies")
+        self.log.info("Test -getinfo and qquid-cli return all proxies")
         self.restart_node(0, extra_args=["-proxy=127.0.0.1:9050", "-i2psam=127.0.0.1:7656"])
         network_info = self.nodes[0].getnetworkinfo()
         cli_get_info_string = self.nodes[0].cli('-getinfo').send_cli()
@@ -268,7 +268,7 @@ class TestBitcoinCli(BitcoinTestFramework):
         assert_equal(cli_get_info["Proxies"], "127.0.0.1:9050 (ipv4, ipv6, onion, cjdns), 127.0.0.1:7656 (i2p)")
 
         if self.is_wallet_compiled():
-            self.log.info("Test -getinfo and tidecoin-cli getwalletinfo return expected wallet info")
+            self.log.info("Test -getinfo and qquid-cli getwalletinfo return expected wallet info")
             # Explicitly set the output type in order to have consistent tx vsize / fees
             # for both legacy and descriptor wallets (disables the change address type detection algorithm)
             self.restart_node(0, extra_args=["-addresstype=bech32", "-changetype=bech32"])
@@ -363,7 +363,7 @@ class TestBitcoinCli(BitcoinTestFramework):
             assert 'Balance' not in cli_get_info_keys
             assert 'Balances' not in cli_get_info_string
 
-            # Test tidecoin-cli -generate.
+            # Test qquid-cli -generate.
             n1 = 3
             n2 = 4
             if "unlocked_until" in w2.getwalletinfo():
@@ -405,7 +405,7 @@ class TestBitcoinCli(BitcoinTestFramework):
             assert_raises_rpc_error(-18, WALLET_NOT_LOADED, self.nodes[0].cli(rpcwallet3, '-generate', 0).echo)
             assert_raises_rpc_error(-18, WALLET_NOT_LOADED, self.nodes[0].cli(rpcwallet3, '-generate', 1, 2, 3).echo)
 
-            # Test tidecoin-cli -generate with -rpcwallet in multiwallet mode.
+            # Test qquid-cli -generate with -rpcwallet in multiwallet mode.
             self.nodes[0].loadwallet(wallets[2])
             n3 = 4
             n4 = 10

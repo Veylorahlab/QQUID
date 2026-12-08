@@ -2,7 +2,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
 
-# Wallet functionality used by tidecoind and tidecoin-wallet executables.
+# Wallet functionality used by qquidd and qquid-wallet executables.
 add_library(tidecoin_wallet STATIC EXCLUDE_FROM_ALL
   coincontrol.cpp
   coinselection.cpp

@@ -1,11 +1,11 @@
 Sample configuration files for:
 ```
-systemd: tidecoind.service
-Upstart: tidecoind.conf
-OpenRC:  tidecoind.openrc
-         tidecoind.openrcconf
-CentOS:  tidecoind.init
-macOS:   org.tidecoin.tidecoind.plist
+systemd: qquidd.service
+Upstart: qquidd.conf
+OpenRC:  qquidd.openrc
+         qquidd.openrcconf
+CentOS:  qquidd.init
+macOS:   org.qquid.qquidd.plist
 ```
 have been made available to assist packagers in creating node packages here.
 

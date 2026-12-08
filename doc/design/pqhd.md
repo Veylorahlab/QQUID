@@ -708,10 +708,10 @@ To generate and select fresh key material explicitly, unlock an encrypted wallet
 first and run:
 
 ```text
-tidecoin-cli -rpcwallet=NAME createpqhdseed
+qquid-cli -rpcwallet=NAME createpqhdseed
 # Copy the returned seed_id (an identifier, not secret seed bytes).
-tidecoin-cli -rpcwallet=NAME setpqhdseed SEED_ID
-tidecoin-cli -rpcwallet=NAME backupwallet /absolute/path/to/new-backup.dat
+qquid-cli -rpcwallet=NAME setpqhdseed SEED_ID
+qquid-cli -rpcwallet=NAME backupwallet /absolute/path/to/new-backup.dat
 ```
 
 `setpqhdseed` without a second ID selects the same seed for receive and change,

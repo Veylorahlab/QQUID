@@ -47,11 +47,11 @@ class FrameworkTests(unittest.TestCase):
 
     def test_binary_instrumentation(self):
         paths = SimpleNamespace(tidecoin_bin='/tools with spaces/tidecoin', tidecoin_cmd=None)
-        for name in ('tidecoind', 'tidecoincli', 'tidecointx', 'tidecoinutil', 'tidecoinwallet', 'tidecoinchainstate'):
+        for name in ('qquidd', 'tidecoincli', 'tidecointx', 'tidecoinutil', 'tidecoinwallet', 'tidecoinchainstate'):
             setattr(paths, name, '/tools with spaces/' + name)
         with patch.dict(os.environ, {'VALGRIND_SUPPRESSIONS_FILE': '/custom suppressions'}):
             binaries = Binaries(paths, None, use_valgrind=True)
-        for method, attr in [('node_argv', 'tidecoind'), ('rpc_argv', 'tidecoincli'), ('tx_argv', 'tidecointx'),
+        for method, attr in [('node_argv', 'qquidd'), ('rpc_argv', 'tidecoincli'), ('tx_argv', 'tidecointx'),
                              ('util_argv', 'tidecoinutil'), ('wallet_argv', 'tidecoinwallet'), ('chainstate_argv', 'tidecoinchainstate')]:
             with self.subTest(method=method):
                 args = getattr(binaries, method)()
@@ -62,7 +62,7 @@ class FrameworkTests(unittest.TestCase):
         self.assertEqual(binaries.node_argv(need_ipc=True)[-3:], [paths.tidecoin_bin, '-m', 'node'])
         paths.tidecoin_cmd = [paths.tidecoin_bin, '-m']
         self.assertEqual(binaries.node_argv()[-3:], [paths.tidecoin_bin, '-m', 'node'])
-        self.assertEqual(Binaries(paths, '/old release', use_valgrind=True).node_argv(), [os.path.join('/old release', 'tidecoind')])
+        self.assertEqual(Binaries(paths, '/old release', use_valgrind=True).node_argv(), [os.path.join('/old release', 'qquidd')])
         self.assertEqual(Binaries(paths, None).node_argv(), paths.tidecoin_cmd + ['node'])
 
     def test_skip_reason_and_failure_status(self):
