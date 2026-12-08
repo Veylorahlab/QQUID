@@ -30,8 +30,8 @@ from test_framework.wallet import MiniWallet
 
 
 # Must be larger than the historical relay buffer:
-# 144 * MAX_BLOCK_SERIALIZED_SIZE bytes over a 24h cycle.
-# Tidecoin uses a larger max block size than upstream Bitcoin.
+# 144 * BLOCK_WEIGHT_PENALTY_FREE_FLOOR bytes over a 24h cycle.
+# QQuid reserves 144 penalty-free floor blocks (4 MB each).
 UPLOAD_TARGET_MB = 900
 
 

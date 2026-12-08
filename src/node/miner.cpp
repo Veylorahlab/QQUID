@@ -158,6 +158,9 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
 
     pblock->nTime = TicksSinceEpoch<std::chrono::seconds>(NodeClock::now());
     m_lock_time_cutoff = pindexPrev->GetMedianTimePast();
+    // QQuid: never build a template above the penalty-free weight, so the
+    // coinbase can always claim the full subsidy.
+    m_max_weight = std::min<uint64_t>(m_options.nBlockMaxWeight, GetPenaltyFreeBlockWeight(pindexPrev, chainparams.GetConsensus()));
 
     if (m_mempool) {
         LOCK(m_mempool->cs);
@@ -212,7 +215,7 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
 
 bool BlockAssembler::TestPackage(int64_t package_weight, int64_t packageSigOpsCost) const
 {
-    if (nBlockWeight + package_weight >= m_options.nBlockMaxWeight) {
+    if (nBlockWeight + package_weight >= m_max_weight) {
         return false;
     }
     if (nBlockSigOpsCost + packageSigOpsCost >= MAX_BLOCK_SIGOPS_COST) {
@@ -288,7 +291,7 @@ void BlockAssembler::addChunks()
             ++nConsecutiveFailed;
 
             if (nConsecutiveFailed > MAX_CONSECUTIVE_FAILURES && nBlockWeight +
-                    BLOCK_FULL_ENOUGH_WEIGHT_DELTA > m_options.nBlockMaxWeight) {
+                    BLOCK_FULL_ENOUGH_WEIGHT_DELTA > m_max_weight) {
                 // Give up if we're close to full and haven't succeeded in a while
                 return;
             }

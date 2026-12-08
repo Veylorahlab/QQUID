@@ -176,6 +176,10 @@ public:
     //! Note: in a potential headers-first mode, this number cannot be relied upon
     unsigned int nTx{0};
 
+    //! QQuid: weight of this block (set once the block data has been received).
+    //! Used for the adaptive block weight limit.
+    uint32_t nBlockWeight{0};
+
     //! (memory only) Number of transactions in the chain up to and including this block.
     //! This value will be non-zero if this block and all previous blocks back
     //! to the genesis block or an assumeutxo snapshot block have reached the
@@ -394,6 +398,7 @@ public:
         READWRITE(VARINT_MODE(obj.nHeight, VarIntMode::NONNEGATIVE_SIGNED));
         READWRITE(VARINT(obj.nStatus));
         READWRITE(VARINT(obj.nTx));
+        READWRITE(VARINT(obj.nBlockWeight));
         if (obj.nStatus & (BLOCK_HAVE_DATA | BLOCK_HAVE_UNDO)) READWRITE(VARINT_MODE(obj.nFile, VarIntMode::NONNEGATIVE_SIGNED));
         if (obj.nStatus & BLOCK_HAVE_DATA) READWRITE(VARINT(obj.nDataPos));
         if (obj.nStatus & BLOCK_HAVE_UNDO) READWRITE(VARINT(obj.nUndoPos));

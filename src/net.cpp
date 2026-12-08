@@ -14,6 +14,7 @@
 #include <common/args.h>
 #include <common/netif.h>
 #include <compat/compat.h>
+#include <consensus/blockweight.h>
 #include <consensus/consensus.h>
 #include <crypto/sha256.h>
 #include <i2p.h>
@@ -3858,9 +3859,12 @@ bool CConnman::OutboundTargetReached(bool historicalBlockServingLimit) const
 
     if (historicalBlockServingLimit)
     {
-        // keep a large enough buffer to at least relay each block once
+        // keep a large enough buffer to at least relay each block once.
+        // QQuid: blocks above the penalty-free floor are the exception, so
+        // reserve for floor-sized blocks rather than the 16 MB ceiling, which
+        // would make any practical -maxuploadtarget stop historical serving.
         const std::chrono::seconds timeLeftInCycle = GetMaxOutboundTimeLeftInCycle_();
-        const uint64_t buffer = timeLeftInCycle / std::chrono::minutes{10} * MAX_BLOCK_SERIALIZED_SIZE;
+        const uint64_t buffer = timeLeftInCycle / std::chrono::minutes{10} * BLOCK_WEIGHT_PENALTY_FREE_FLOOR;
         if (buffer >= nMaxOutboundLimit || nMaxOutboundTotalBytesSentInCycle >= nMaxOutboundLimit - buffer)
             return true;
     }

@@ -1018,7 +1018,9 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("mutable", std::move(aMutable));
     result.pushKV("noncerange", "00000000ffffffff");
     int64_t nSigOpLimit = MAX_BLOCK_SIGOPS_COST;
-    int64_t nSizeLimit = MAX_BLOCK_SERIALIZED_SIZE;
+    // QQuid: templates stay within the adaptive penalty-free weight.
+    const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindexPrev, consensusParams)};
+    int64_t nSizeLimit = static_cast<int64_t>(penalty_free_weight / WITNESS_SCALE_FACTOR * WITNESS_SCALE_FACTOR);
     if (fPreSegWit) {
         CHECK_NONFATAL(nSigOpLimit % WITNESS_SCALE_FACTOR == 0);
         nSigOpLimit /= WITNESS_SCALE_FACTOR;
@@ -1028,7 +1030,8 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("sigoplimit", nSigOpLimit);
     result.pushKV("sizelimit", nSizeLimit);
     if (!fPreSegWit) {
-        result.pushKV("weightlimit", (int64_t)MAX_BLOCK_WEIGHT);
+        // QQuid: report the adaptive penalty-free weight; heavier blocks lose subsidy.
+        result.pushKV("weightlimit", static_cast<int64_t>(penalty_free_weight));
     }
     result.pushKV("curtime", block.GetBlockTime());
     result.pushKV("bits", strprintf("%08x", block.nBits));
