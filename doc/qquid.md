@@ -52,6 +52,10 @@ grow. It works like Monero's, with stricter bounds. Code:
 - **Hard ceiling.** N never exceeds 8,000,000, so no block can ever exceed
   16,000,000 weight. The ceiling is bounded by the 3-byte length field of the
   encrypted v2 P2P transport (16 MiB). The P2P message limit is 16 MB to match.
+- **Checked early.** A block over 2N is rejected when it arrives, before it is
+  stored or any of its transactions are checked, whenever the weights of the
+  blocks before it are known. Otherwise it is rejected at the start of
+  connecting it, still before any script runs.
 - **Penalty.** A block of weight W above N may claim only
   `subsidy × (1 − ((W − N) / N)²)` of the block subsidy. Fees are not reduced.
   For example, a block 50% over N loses 25% of its subsidy. Puffing up blocks to
@@ -70,6 +74,9 @@ Limits to know:
 - Each node stores the weight of every block in its block index to compute the
   median. Nodes that skip validating history (for example from a UTXO snapshot)
   would not have these weights. QQuid ships no snapshot parameters.
+- N values are cached per period in memory. The cache only keeps results whose
+  block weights were all known, holds at most 10,000 entries, and is emptied
+  when the chainstate is unloaded.
 - At the 8M launch limit, sustained full blocks grow the chain by about 11.5 GB
   a day. Most of that budget would cost the block subsidy, so it only happens if
   fees pay for it.

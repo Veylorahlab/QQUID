@@ -7,6 +7,7 @@
 #include <consensus/params.h>
 #include <consensus/validation.h>
 #include <node/miner.h>
+#include <pow.h>
 #include <primitives/block.h>
 #include <script/script.h>
 #include <test/util/setup_common.h>
@@ -154,6 +155,62 @@ BOOST_AUTO_TEST_CASE(chain_limit_one_period_growth)
     BOOST_CHECK_EQUAL(GetPenaltyFreeBlockWeight(chain.Tip(), params), 4'200'000U);
 }
 
+BOOST_AUTO_TEST_CASE(limit_cache_reset_and_missing_weights)
+{
+    Consensus::Params params;
+    params.nBlockWeightPeriod = 10;
+    params.nBlockWeightWindow = 10;
+    constexpr uint64_t F{BLOCK_WEIGHT_PENALTY_FREE_FLOOR};
+
+    ResetPenaltyFreeBlockWeightCache();
+    BOOST_CHECK_EQUAL(PenaltyFreeBlockWeightCacheSize(), 0U);
+    FakeChain chain{0xa3};
+    for (int i = 0; i < 30; ++i) chain.Add(5'000'000);
+    BOOST_CHECK_EQUAL(GetPenaltyFreeBlockWeight(chain.Tip(), params), 5'000'000U);
+    // Boundaries 9, 19 and 29: 4.4M (growth cap), 4.84M (growth cap), then the 5M median.
+    BOOST_CHECK(PenaltyFreeBlockWeightCacheSize() > 0);
+    const size_t cached{PenaltyFreeBlockWeightCacheSize()};
+    // Asking again uses the cache and adds nothing.
+    BOOST_CHECK_EQUAL(GetPenaltyFreeBlockWeight(chain.Tip(), params), 5'000'000U);
+    BOOST_CHECK_EQUAL(PenaltyFreeBlockWeightCacheSize(), cached);
+    // The cache can be emptied, and the result is the same when worked out again.
+    ResetPenaltyFreeBlockWeightCache();
+    BOOST_CHECK_EQUAL(PenaltyFreeBlockWeightCacheSize(), 0U);
+    BOOST_CHECK_EQUAL(GetPenaltyFreeBlockWeight(chain.Tip(), params), 5'000'000U);
+
+    // A block whose data has not arrived has weight 0: the result is not
+    // trusted, so TryGet says so and nothing is cached.
+    ResetPenaltyFreeBlockWeightCache();
+    FakeChain gap{0xa4};
+    for (int i = 0; i < 30; ++i) gap.Add(i == 15 ? 0 : 5'000'000);
+    BOOST_CHECK(!TryGetPenaltyFreeBlockWeight(gap.Tip(), params).has_value());
+    // The boundary before the gap (height 9) is complete and may be cached; the
+    // ones after it are not.
+    BOOST_CHECK(PenaltyFreeBlockWeightCacheSize() <= 1U);
+    BOOST_CHECK(TryGetPenaltyFreeBlockWeight(chain.Tip(), params).has_value());
+    ResetPenaltyFreeBlockWeightCache();
+}
+
+BOOST_AUTO_TEST_CASE(limit_cache_is_bounded)
+{
+    Consensus::Params params;
+    params.nBlockWeightPeriod = 1;
+    params.nBlockWeightWindow = 1;
+    ResetPenaltyFreeBlockWeightCache();
+    // With a period of one block every block is a boundary, so a long chain
+    // would add one entry per block. The cache is cleared when it fills up.
+    FakeChain chain{0xa5};
+    for (int i = 0; i < 12'000; ++i) chain.Add(1'000);
+    for (int i = 0; i < 12'000; i += 97) {
+        CBlockIndex* b{&chain.index[i]};
+        GetPenaltyFreeBlockWeight(b, params);
+        BOOST_CHECK(PenaltyFreeBlockWeightCacheSize() <= 10'000U);
+    }
+    GetPenaltyFreeBlockWeight(chain.Tip(), params);
+    BOOST_CHECK(PenaltyFreeBlockWeightCacheSize() <= 10'000U);
+    ResetPenaltyFreeBlockWeightCache();
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 
 // Block-level checks against the real validation code.
@@ -217,6 +274,25 @@ BOOST_FIXTURE_TEST_CASE(penalty_and_hard_limit, TestChain100Setup)
     // A normal block at or under N needs no reduction.
     CBlock normal{MakeHeavyBlock(*this, 100'000, 0)};
     BOOST_CHECK(Check(*this, normal).IsValid());
+}
+
+BOOST_FIXTURE_TEST_CASE(over_limit_block_rejected_on_arrival, TestChain100Setup)
+{
+    // A block over its adaptive hard limit is refused when it arrives, before it
+    // is written to disk or any of its transactions are checked.
+    CBlock too_heavy{MakeHeavyBlock(*this, 2'100'000, 0)};
+    const int height{WITH_LOCK(cs_main, return m_node.chainman->ActiveChain().Height()) + 1};
+    while (!CheckProofOfWork(too_heavy, m_node.chainman->GetConsensus(), height)) ++too_heavy.nNonce;
+    const uint256 hash{too_heavy.GetHash()};
+    bool new_block{false};
+    m_node.chainman->ProcessNewBlock(std::make_shared<const CBlock>(too_heavy), /*force_processing=*/true, /*min_pow_checked=*/true, &new_block);
+    BOOST_CHECK(!new_block);
+    LOCK(cs_main);
+    const CBlockIndex* index{m_node.chainman->m_blockman.LookupBlockIndex(hash)};
+    BOOST_REQUIRE(index != nullptr);
+    BOOST_CHECK(index->nStatus & BLOCK_FAILED_VALID);
+    BOOST_CHECK(!(index->nStatus & BLOCK_HAVE_DATA));
+    BOOST_CHECK(m_node.chainman->ActiveChain().Tip()->GetBlockHash() != hash);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
