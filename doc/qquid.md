@@ -107,39 +107,32 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
   `sendmany` with `verbose=true` return a `warnings` entry for these spends. Keep
   SLH-DSA as a backup for savings, not for receiving many small payouts.
+- **Verification cost limit.** SLH-DSA verification takes about 0.9 ms, much
+  longer than the other schemes. Within one input, a check repeated with the
+  same signature, key and script reuses the first result, and every SLH-DSA
+  check that does run uses 4,000 units from a budget of 8,000 plus the input's
+  witness and scriptSig size in bytes. Running out makes the input invalid. An
+  honest spend never comes close: one signature leaves room for three checks,
+  and an m-of-n SLH-DSA multisig for at least 2m+1. Before this limit one input
+  could check the same signature 101 times; the worst block now takes a few
+  seconds on one CPU core instead of more than a minute. Code:
+  `CheckPQSignatureLimited` in `src/script/interpreter.cpp`. Tests:
+  `src/test/slhdsa_check_limit_tests.cpp`. Benchmark: `bench_tidecoin
+  -filter='SLHDSA.*'`.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
 
-## Stealth addresses
+## No stealth addresses
 
-**QQuid is not a privacy coin.** Amounts are public. Stealth payments are easy
-to spot on chain, because each one carries a 1,572-byte `QQS1` data output. Once
-a recipient spends their stealth outputs, those spent outputs can be linked to
-each other. Stealth addresses only hide which public address was paid. Always
-describe QQuid as a quantum-resistant coin, never as a private one.
+**QQuid is not a privacy coin.** Amounts, addresses and payments are all public.
+Always describe QQuid as a quantum-resistant coin, never as a private one.
 
-A stealth address is a reusable public address (for example, a donation
-address). Every payment to it lands in a fresh output that an outside observer
-cannot tie to the address, and only the recipient can find it. The payment
-itself is still visible as a stealth payment (see above).
-
-```
-address  = bech32m(qqs, 0x01 || ML-KEM-1024 ek || SLH-DSA spend pubkey)    ~2,575 characters
-sender:    (ct, ss) = Encaps(ek)
-           D = 0x0C || SHA512("QQuid/stealth/v1/tag" || ss || ct)[0:32]
-           pay to   wsh512(multi(1, spend_pubkey, D))
-           announce OP_RETURN "QQS1" || ct              (1,572 bytes)
-receiver:  ss = Decaps(ct); rebuild D; match outputs; import descriptor
-```
-
-RPCs: `getstealthaddress [index]`, `sendtostealthaddress "address" amount`,
-`scanstealth [index] [start_height] [import]`. Keys derive from the wallet's PQHD
-seed, so the normal wallet backup also recovers stealth funds (run `scanstealth`
-after restoring).
-
-What it does not hide: amounts, and the fact that a transaction is a stealth
-payment. When the recipient spends, the SLH-DSA spend key is revealed, so that
-recipient's *spent* stealth outputs become linkable to each other (still not to
-the address). Use a new `index` to start a fresh, unrelated stealth address.
+An earlier pre-launch build had stealth addresses (an ML-KEM-1024 key plus an
+SLH-DSA spend key in one reusable address). They were removed before launch.
+The spend key sat inside the public address and was revealed on chain whenever a
+payment was spent, so anyone who knew the address could link every spent payment
+to it. The standard post-quantum signature schemes have no way to derive a fresh,
+unrelated public key for each payment, which a real fix needs. Use a fresh normal
+address (`getnewaddress`) for each payment instead.
 
 ## Quantum resistance checklist
 

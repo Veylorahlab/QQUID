@@ -201,7 +201,42 @@ static bool CheckFalconSignatureEncoding(const valtype& signature, unsigned int 
     return true;
 }
 
-static bool EvalChecksigPreTapscript(const valtype& vchSig, const valtype& vchPubKey, CScript::const_iterator pbegincodehash, CScript::const_iterator pend, unsigned int flags, const BaseSignatureChecker& checker, SigVersion sigversion, ScriptError* serror, bool& fSuccess)
+/** QQuid: whether a check with this signature and key would run SLH-DSA verification. */
+static bool IsSLHDSACheck(const valtype& sig, const valtype& pubkey)
+{
+    return pubkey.size() == 1 + pq::kSLHDSA128SInfo.pubkey_bytes && pubkey[0] == pq::kSchemePrefixSLHDSA128S &&
+           sig.size() == pq::kSLHDSA128SInfo.sig_bytes_max + 1;
+}
+
+/** Run one post-quantum signature check, applying the QQuid SLH-DSA cost limit
+ *  (see SLHDSA_CHECK_WEIGHT). Returns false only when the limit is exceeded. */
+static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
+{
+    if (!IsSLHDSACheck(sig, pubkey)) {
+        success = checker.CheckPostQuantumSignature(sig, pubkey, scriptCode, sigversion);
+        return true;
+    }
+    // In one input the signature hash depends only on the script code, the hash
+    // type (the last signature byte) and the signature version, so the same
+    // signature, key, script code and version always give the same result.
+    // Compare the cheap fields and the signature's last bytes first.
+    for (const auto& prev : execdata.m_slhdsa_results) {
+        if (prev.sigversion == sigversion && prev.pubkey == pubkey && prev.script_code.size() == scriptCode.size() &&
+            std::equal(sig.end() - 64, sig.end(), prev.sig.end() - 64) && prev.sig == sig && prev.script_code == scriptCode) {
+            success = prev.result;
+            return true;
+        }
+    }
+    if (execdata.m_slhdsa_budget) {
+        *execdata.m_slhdsa_budget -= SLHDSA_CHECK_WEIGHT;
+        if (*execdata.m_slhdsa_budget < 0) return set_error(serror, SCRIPT_ERR_SLHDSA_CHECK_LIMIT);
+    }
+    success = checker.CheckPostQuantumSignature(sig, pubkey, scriptCode, sigversion);
+    execdata.m_slhdsa_results.push_back({sigversion, sig, pubkey, scriptCode, success});
+    return true;
+}
+
+static bool EvalChecksigPreTapscript(const valtype& vchSig, const valtype& vchPubKey, CScript::const_iterator pbegincodehash, CScript::const_iterator pend, ScriptExecutionData& execdata, unsigned int flags, const BaseSignatureChecker& checker, SigVersion sigversion, ScriptError* serror, bool& fSuccess)
 {
     assert(sigversion == SigVersion::BASE || sigversion == SigVersion::WITNESS_V0 || sigversion == SigVersion::WITNESS_V1_512);
 
@@ -217,7 +252,7 @@ static bool EvalChecksigPreTapscript(const valtype& vchSig, const valtype& vchPu
 
     if (!CheckSignatureHashType(vchSig, sigversion, flags, serror)) return false;
     if (!CheckFalconSignatureEncoding(vchSig, flags, serror)) return false;
-    fSuccess = checker.CheckPostQuantumSignature(vchSig, vchPubKey, scriptCode, sigversion);
+    if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fSuccess)) return false;
 
     if (!fSuccess && (flags & SCRIPT_VERIFY_NULLFAIL) && vchSig.size())
         return set_error(serror, SCRIPT_ERR_SIG_NULLFAIL);
@@ -236,7 +271,7 @@ static bool EvalChecksig(const valtype& sig, const valtype& pubkey, CScript::con
     case SigVersion::BASE:
     case SigVersion::WITNESS_V0:
     case SigVersion::WITNESS_V1_512:
-        return EvalChecksigPreTapscript(sig, pubkey, pbegincodehash, pend, flags, checker, sigversion, serror, success);
+        return EvalChecksigPreTapscript(sig, pubkey, pbegincodehash, pend, execdata, flags, checker, sigversion, serror, success);
     }
     assert(false);
 }
@@ -986,7 +1021,8 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
                         valtype& vchPubKey = stacktop(-ikey);
 
                         // Check signature
-                        bool fOk = checker.CheckPostQuantumSignature(vchSig, vchPubKey, scriptCode, sigversion);
+                        bool fOk{false};
+                        if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fOk)) return false;
 
                         if (fOk) {
                             isig++;
@@ -1638,11 +1674,10 @@ static bool ExecuteWitnessScript(const std::span<const valtype>& stack_span, con
     return true;
 }
 
-static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, const std::vector<unsigned char>& program, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror, bool is_p2sh)
+static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, const std::vector<unsigned char>& program, unsigned int flags, const BaseSignatureChecker& checker, ScriptExecutionData& execdata, ScriptError* serror, bool is_p2sh)
 {
     CScript exec_script; //!< Actually executed script (last stack item in P2WSH; implied P2PKH script in P2WPKH)
     std::span stack{witness.stack};
-    ScriptExecutionData execdata;
 
     if (witversion == 0) {
         if (program.size() == WITNESS_V0_SCRIPTHASH_SIZE) {
@@ -1709,6 +1744,12 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
 
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
 
+    // QQuid: one execution context per input, so the SLH-DSA cost limit covers
+    // the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
+    ScriptExecutionData execdata;
+    execdata.m_slhdsa_budget = SLHDSA_BUDGET_OFFSET + static_cast<int64_t>(scriptSig.size()) +
+                               static_cast<int64_t>(::GetSerializeSize(witness->stack));
+
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {
         return set_error(serror, SCRIPT_ERR_SIG_PUSHONLY);
     }
@@ -1716,12 +1757,12 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     // scriptSig and scriptPubKey must be evaluated sequentially on the same stack
     // rather than being simply concatenated (see CVE-2010-5141)
     std::vector<std::vector<unsigned char> > stack, stackCopy;
-    if (!EvalScript(stack, scriptSig, flags, checker, SigVersion::BASE, serror))
+    if (!EvalScript(stack, scriptSig, flags, checker, SigVersion::BASE, execdata, serror))
         // serror is set
         return false;
     if (flags & SCRIPT_VERIFY_P2SH)
         stackCopy = stack;
-    if (!EvalScript(stack, scriptPubKey, flags, checker, SigVersion::BASE, serror))
+    if (!EvalScript(stack, scriptPubKey, flags, checker, SigVersion::BASE, execdata, serror))
         // serror is set
         return false;
     if (stack.empty())
@@ -1739,7 +1780,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
                 // The scriptSig must be _exactly_ CScript(), otherwise we reintroduce malleability.
                 return set_error(serror, SCRIPT_ERR_WITNESS_MALLEATED);
             }
-            if (!VerifyWitnessProgram(*witness, witnessversion, witnessprogram, flags, checker, serror, /*is_p2sh=*/false)) {
+            if (!VerifyWitnessProgram(*witness, witnessversion, witnessprogram, flags, checker, execdata, serror, /*is_p2sh=*/false)) {
                 return false;
             }
             // Bypass the cleanstack check at the end. The actual stack is obviously not clean
@@ -1767,7 +1808,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
         CScript pubKey2(pubKeySerialized.begin(), pubKeySerialized.end());
         popstack(stack);
 
-        if (!EvalScript(stack, pubKey2, flags, checker, SigVersion::BASE, serror))
+        if (!EvalScript(stack, pubKey2, flags, checker, SigVersion::BASE, execdata, serror))
             // serror is set
             return false;
         if (stack.empty())
@@ -1784,7 +1825,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
                     // reintroduce malleability.
                     return set_error(serror, SCRIPT_ERR_WITNESS_MALLEATED_P2SH);
                 }
-                if (!VerifyWitnessProgram(*witness, witnessversion, witnessprogram, flags, checker, serror, /*is_p2sh=*/true)) {
+                if (!VerifyWitnessProgram(*witness, witnessversion, witnessprogram, flags, checker, execdata, serror, /*is_p2sh=*/true)) {
                     return false;
                 }
                 // Bypass the cleanstack check at the end. The actual stack is obviously not clean
