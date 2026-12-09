@@ -76,7 +76,7 @@ Tidecoin naming policy
 
 Active user/operator surfaces must use Tidecoin naming:
 - `qquid.conf` (not `bitcoin.conf`)
-- `tidecoind` (not `bitcoind`)
+- `qquidd` (not `bitcoind`)
 - `tidecoin-*` executables for CLI/tooling references
 - Tidecoin datadir and service identifiers in docs/templates
 

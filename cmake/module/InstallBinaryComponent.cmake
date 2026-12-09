@@ -29,7 +29,7 @@ function(install_binary_component component)
     else()
       # Prefer the installed binary name for manpage lookup. This keeps
       # manpage installation aligned when targets use OUTPUT_NAME renames
-      # (e.g. bitcoin-wallet -> tidecoin-wallet).
+      # (e.g. bitcoin-wallet -> qquid-wallet).
       get_target_property(output_name ${target_name} OUTPUT_NAME)
       if(output_name AND NOT output_name STREQUAL "output_name-NOTFOUND")
         set(manpage_name ${output_name})

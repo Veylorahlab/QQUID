@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test external signer.
 
-Verify that a tidecoind node can use an external signer command.
+Verify that a qquidd node can use an external signer command.
 See also wallet_signer.py for tests that require wallet context.
 """
 import os
@@ -52,7 +52,7 @@ class RPCSignerTest(BitcoinTestFramework):
     def run_test(self):
         self.log.debug(f"-signer={self.mock_signer_path()}")
 
-        assert_raises_rpc_error(-1, 'Error: restart tidecoind with -signer=<cmd>',
+        assert_raises_rpc_error(-1, 'Error: restart qquidd with -signer=<cmd>',
             self.nodes[0].enumeratesigners
         )
 

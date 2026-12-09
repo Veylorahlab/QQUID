@@ -95,7 +95,7 @@ class ChainstateWriteCrashTest(BitcoinTestFramework):
             self.crashed_on_restart += 1
             time.sleep(1)
 
-        # If we got here, tidecoind did not recover while randomized crashes
+        # If we got here, qquidd did not recover while randomized crashes
         # were still enabled. That can happen if recovery itself needs enough
         # batch writes that -dbcrashratio keeps killing the process. Disable
         # only the random crash injector and make sure real recovery succeeds.

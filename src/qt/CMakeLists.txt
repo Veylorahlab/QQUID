@@ -238,43 +238,43 @@ endif()
 
 add_subdirectory(locale)
 
-add_executable(tidecoin-qt
+add_executable(qquid-qt
   main.cpp
-  ../init/tidecoin-qt.cpp
+  ../init/qquid-qt.cpp
 )
-set_target_properties(tidecoin-qt PROPERTIES OUTPUT_NAME tidecoin-qt)
+set_target_properties(qquid-qt PROPERTIES OUTPUT_NAME qquid-qt)
 
-add_windows_resources(tidecoin-qt res/tidecoin-qt-res.rc)
-add_windows_application_manifest(tidecoin-qt)
+add_windows_resources(qquid-qt res/qquid-qt-res.rc)
+add_windows_application_manifest(qquid-qt)
 
-target_link_libraries(tidecoin-qt
+target_link_libraries(qquid-qt
   core_interface
   tidecoinqt
   tidecoin_node
 )
 
-import_plugins(tidecoin-qt)
-install_binary_component(tidecoin-qt HAS_MANPAGE)
+import_plugins(qquid-qt)
+install_binary_component(qquid-qt HAS_MANPAGE)
 if(WIN32)
-  set_target_properties(tidecoin-qt PROPERTIES WIN32_EXECUTABLE TRUE)
+  set_target_properties(qquid-qt PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
 if(ENABLE_IPC)
-  add_executable(tidecoin-gui
+  add_executable(qquid-gui
     main.cpp
-    ../init/tidecoin-gui.cpp
+    ../init/qquid-gui.cpp
   )
-  set_target_properties(tidecoin-gui PROPERTIES OUTPUT_NAME tidecoin-gui)
-  target_link_libraries(tidecoin-gui
+  set_target_properties(qquid-gui PROPERTIES OUTPUT_NAME qquid-gui)
+  target_link_libraries(qquid-gui
     core_interface
     tidecoinqt
     tidecoin_node
     tidecoin_ipc
   )
-  import_plugins(tidecoin-gui)
-  install_binary_component(tidecoin-gui INTERNAL)
+  import_plugins(qquid-gui)
+  install_binary_component(qquid-gui INTERNAL)
   if(WIN32)
-    set_target_properties(tidecoin-gui PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(qquid-gui PROPERTIES WIN32_EXECUTABLE TRUE)
   endif()
 endif()
 

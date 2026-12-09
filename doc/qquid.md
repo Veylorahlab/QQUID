@@ -86,7 +86,7 @@ Limits to know:
 | Genesis hash | `ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86` | `0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22` |
 
 Data directory `~/.qquid`, config file `qquid.conf`. Binary names are still
-`tidecoind`, `tidecoin-cli` and so on; renaming them is a later step.
+`qquidd`, `qquid-cli` and so on; renaming them is a later step.
 
 ## SLH-DSA (hash-based backup signatures)
 

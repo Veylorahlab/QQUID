@@ -1,6 +1,6 @@
 # Assumeutxo Usage
 
-Assumeutxo is a feature that allows fast bootstrapping of a validating tidecoind
+Assumeutxo is a feature that allows fast bootstrapping of a validating qquidd
 instance.
 
 For notes on the design of Assumeutxo, please refer to [the design doc](/doc/design/assumeutxo.md).
@@ -17,7 +17,7 @@ Once you've obtained the snapshot, you can use the RPC command `loadtxoutset` to
 load it.
 
 ```
-$ tidecoin-cli -rpcclienttimeout=0 loadtxoutset /path/to/input
+$ qquid-cli -rpcclienttimeout=0 loadtxoutset /path/to/input
 ```
 
 After the snapshot has loaded, the syncing process of both the snapshot chain
@@ -69,7 +69,7 @@ comparing the hash.
 Example usage:
 
 ```
-$ tidecoin-cli -rpcclienttimeout=0 dumptxoutset /path/to/output rollback
+$ qquid-cli -rpcclienttimeout=0 dumptxoutset /path/to/output rollback
 ```
 
 This form requires a snapshot height configured in the network's chain
@@ -77,7 +77,7 @@ parameters. Mainnet and testnet currently have none, so specify a historical
 height or block hash explicitly instead:
 
 ```
-$ tidecoin-cli -rpcclienttimeout=0 -named dumptxoutset path=/path/to/output rollback=100
+$ qquid-cli -rpcclienttimeout=0 -named dumptxoutset path=/path/to/output rollback=100
 ```
 
 The target must be on the active chain, and its required block and undo data

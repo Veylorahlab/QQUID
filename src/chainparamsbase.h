@@ -14,7 +14,7 @@
 class ArgsManager;
 
 /**
- * CBaseChainParams defines the base parameters (shared between tidecoin-cli and tidecoind)
+ * CBaseChainParams defines the base parameters (shared between qquid-cli and qquidd)
  * of a given instance of the Bitcoin system.
  */
 class CBaseChainParams

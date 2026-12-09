@@ -119,9 +119,9 @@ native witness v1 and `OP_SHA512`.
 Use the same explicit era for offline analysis, signing and finalization:
 
 ```sh
-tidecoin-cli -named analyzepsbt psbt="$PSBT" rules=post-auxpow
-tidecoin-cli -rpcwallet=offline_wallet -named walletprocesspsbt psbt="$PSBT" rules=post-auxpow
-tidecoin-cli -named finalizepsbt psbt="$SIGNED_PSBT" rules=post-auxpow
+qquid-cli -named analyzepsbt psbt="$PSBT" rules=post-auxpow
+qquid-cli -rpcwallet=offline_wallet -named walletprocesspsbt psbt="$PSBT" rules=post-auxpow
+qquid-cli -named finalizepsbt psbt="$SIGNED_PSBT" rules=post-auxpow
 ```
 
 The six object results include `rules`, including incomplete results. An explicit
@@ -130,7 +130,7 @@ both eras. A genesis-only host processing post-activation transactions normally
 receives this notice. The two string results keep their existing format and have
 no metadata or notices. `combinerawtransaction` still requires the input coins in
 its local view. No rule field is stored in a PSBT or sent to an external signer.
-The standalone `tidecoin-tx` tool uses these same names but requires an explicit
+The standalone `qquid-tx` tool uses these same names but requires an explicit
 `-rules` argument for signing and verification; it has no chain-derived default.
 
 One selection governs cached partial checks, new signatures, existing finals,
