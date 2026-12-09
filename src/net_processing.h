@@ -50,7 +50,7 @@ static const unsigned int MAX_HEADERS_RESULTS = 2000;
 /** Stop after appending the header that reaches this complete payload size. */
 static constexpr size_t HEADERS_MESSAGE_SIZE_THRESHOLD{6'000'000};
 // One final header, its zero transaction count and a growing CompactSize count must fit.
-static_assert(HEADERS_MESSAGE_SIZE_THRESHOLD + MAX_BLOCK_HEADER_SIZE + 3 < MAX_PROTOCOL_MESSAGE_LENGTH);
+static_assert(HEADERS_MESSAGE_SIZE_THRESHOLD + MAX_BLOCK_HEADER_SIZE + 3 < MAX_BLOCK_MESSAGE_LENGTH);
 
 /** Canonical headers payload size, including list count and each zero transaction count. */
 class HeadersMessageSize

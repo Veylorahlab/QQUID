@@ -51,7 +51,9 @@ grow. It works like Monero's, with stricter bounds. Code:
   ceiling takes at least 8 days of sustained full blocks.
 - **Hard ceiling.** N never exceeds 8,000,000, so no block can ever exceed
   16,000,000 weight. The ceiling is bounded by the 3-byte length field of the
-  encrypted v2 P2P transport (16 MiB). The P2P message limit is 16 MB to match.
+  encrypted v2 P2P transport (16 MiB). Only messages that carry blocks
+  (`block`, `cmpctblock`, `blocktxn`, `headers`) may be up to 16 MB; every other
+  P2P message is limited to 4 MB, as in Bitcoin.
 - **Checked early.** A block over 2N is rejected when it arrives, before it is
   stored or any of its transactions are checked, whenever the weights of the
   blocks before it are known. Otherwise it is rejected at the start of

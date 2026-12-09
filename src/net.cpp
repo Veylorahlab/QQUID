@@ -85,6 +85,17 @@ static constexpr int DNSSEEDS_DELAY_PEER_THRESHOLD = 1000; // "many" vs "few" pe
 /** The default timeframe for -maxuploadtarget. 1 day. */
 static constexpr std::chrono::seconds MAX_UPLOAD_TIMEFRAME{60 * 60 * 24};
 
+unsigned int MaxMessageLength(std::string_view msg_type)
+{
+    // Only messages that carry a whole block, or block headers (which can hold
+    // large AuxPoW proofs), may use the block-sized limit.
+    if (msg_type == NetMsgType::BLOCK || msg_type == NetMsgType::CMPCTBLOCK ||
+        msg_type == NetMsgType::BLOCKTXN || msg_type == NetMsgType::HEADERS) {
+        return MAX_BLOCK_MESSAGE_LENGTH;
+    }
+    return MAX_PROTOCOL_MESSAGE_LENGTH;
+}
+
 // A random time period (0 to 1 seconds) is added to feeler connections to prevent synchronization.
 static constexpr auto FEELER_SLEEP_WINDOW{1s};
 
@@ -761,10 +772,10 @@ int V1Transport::readHeader(std::span<const uint8_t> msg_bytes)
         return -1;
     }
 
-    // reject messages larger than MAX_SIZE or MAX_PROTOCOL_MESSAGE_LENGTH
+    // reject messages larger than MAX_SIZE or the limit for their type
     // NOTE: failing to perform this check previously allowed a malicious peer to make us allocate 32MiB of memory per
     // connection. See https://bitcoincore.org/en/2024/07/03/disclose_receive_buffer_oom.
-    if (hdr.nMessageSize > MAX_SIZE || hdr.nMessageSize > MAX_PROTOCOL_MESSAGE_LENGTH) {
+    if (hdr.nMessageSize > MAX_SIZE || hdr.nMessageSize > MaxMessageLength(hdr.GetMessageType())) {
         LogDebug(BCLog::NET, "Header error: Size too large (%s, %u bytes), peer=%d\n", SanitizeString(hdr.GetMessageType()), hdr.nMessageSize, m_node_id);
         return -1;
     }
@@ -1293,7 +1304,7 @@ bool V2Transport::ProcessReceivedPacketBytes() noexcept
     // - payload
     static constexpr size_t MAX_CONTENTS_LEN =
         1 + CMessageHeader::MESSAGE_TYPE_SIZE +
-        std::min<size_t>(MAX_SIZE, MAX_PROTOCOL_MESSAGE_LENGTH);
+        std::min<size_t>(MAX_SIZE, MAX_BLOCK_MESSAGE_LENGTH);
 
     if (m_recv_buffer.size() == BIP324PQCipher::LENGTH_LEN) {
         // Length descriptor received.
@@ -1332,9 +1343,19 @@ bool V2Transport::ProcessReceivedPacketBytes() noexcept
                 SetReceiveState(RecvState::APP);
                 break;
             case RecvState::APP:
+            {
+                // QQuid: the packet length is checked against the largest message type
+                // before decryption; now that the type is known, apply its own limit.
+                std::span<const uint8_t> contents{m_recv_decode_buffer};
+                const auto msg_type{GetMessageType(contents)};
+                if (msg_type && contents.size() > MaxMessageLength(*msg_type)) {
+                    LogDebug(BCLog::NET, "V2 transport error: %s message too large (%u bytes), peer=%d\n", SanitizeString(*msg_type), contents.size(), m_nodeid);
+                    return false;
+                }
                 // Application message decrypted correctly. It can be extracted using GetMessage().
                 SetReceiveState(RecvState::APP_READY);
                 break;
+            }
             default:
                 // Any other state is invalid (this function should not have been called).
                 Assume(false);
@@ -3990,10 +4011,10 @@ bool CConnman::NodeFullyConnected(const CNode* pnode)
 void CConnman::PushMessage(CNode* pnode, CSerializedNetMsg&& msg)
 {
     AssertLockNotHeld(m_total_bytes_sent_mutex);
-    static_assert(uint64_t{MAX_PROTOCOL_MESSAGE_LENGTH} + 1 + CMessageHeader::MESSAGE_TYPE_SIZE <
+    static_assert(uint64_t{MAX_BLOCK_MESSAGE_LENGTH} + 1 + CMessageHeader::MESSAGE_TYPE_SIZE <
                   (uint64_t{1} << (8 * BIP324PQCipher::LENGTH_LEN)));
     size_t nMessageSize = msg.data.size();
-    if (nMessageSize > MAX_PROTOCOL_MESSAGE_LENGTH) {
+    if (nMessageSize > MaxMessageLength(msg.m_type)) {
         LogError("Refusing oversized outgoing %s message (%u bytes) peer=%d", msg.m_type, nMessageSize, pnode->GetId());
         pnode->fDisconnect = true;
         return;
