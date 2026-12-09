@@ -20,7 +20,7 @@ quantum attacks. No part of QQuid has had an independent audit yet.
 | Default wallet signature | ML-DSA-87 (FIPS 204, category 5) | Falcon-512 |
 | Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
 | P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
-| Stealth addresses | Yes (see below) | No |
+| Stealth addresses | No (removed before launch, see below) | No |
 | Max block weight | Adaptive: 4,000,000 penalty-free at launch, hard ceiling 16,000,000 (see below) | 6,000,000 fixed |
 | Max standard witness item | 8,192 bytes | 5,000 bytes |
 
@@ -81,7 +81,6 @@ Limits to know:
 | P2P port | 41410 | 41420 |
 | Message start | `d1 9a 41 c7` | `d1 9a 42 7e` |
 | Bech32 HRP / PQ HRP | `qqd` / `qq` | `tqqd` / `tqq` |
-| Stealth address HRP | `qqs` | `tqqs` (regtest `rqqs`) |
 | Base58 P2PKH / P2SH / P2SH2 / WIF | 58 / 50 / 52 / 190 | 111 / 196 / 198 / 239 |
 | Genesis hash | `ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86` | `0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22` |
 
@@ -150,7 +149,6 @@ do against known quantum attacks. None of it has been independently audited yet
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
 | Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
 | P2P encryption | Designed to resist known quantum attacks; independent audit pending | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
-| Stealth addresses | Designed to resist known quantum attacks; independent audit pending | ML-KEM-1024 key exchange (no ECDH) and SLH-DSA spend keys. |
 | Wallet encryption | Designed to resist known quantum attacks; independent audit pending | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
 | Block and transaction hashes | Designed to resist known quantum attacks; independent audit pending | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
 | Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |

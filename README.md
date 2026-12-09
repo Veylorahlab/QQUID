@@ -30,13 +30,12 @@ All of these are designed to resist known quantum attacks. None has been
 independently audited in QQuid yet. See the checklist in
 [doc/qquid.md](doc/qquid.md).
 
-QQuid is not a privacy coin. Amounts are public, and stealth payments can be
-seen on chain as stealth payments.
+QQuid is not a privacy coin. Amounts, addresses and payments are all public.
 
 ## Documentation
 
 - [doc/qquid.md](doc/qquid.md): every change from Tidecoin, launch rules,
-  fees, SLH-DSA, stealth addresses and the quantum resistance checklist.
+  fees, SLH-DSA and the quantum resistance checklist.
 - [doc/qquid-audit-scope.md](doc/qquid-audit-scope.md): scope for the outside
   security audit.
 - [doc/](doc/): build guides and developer notes.

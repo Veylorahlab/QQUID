@@ -26,13 +26,11 @@ add_library(tidecoin_wallet STATIC EXCLUDE_FROM_ALL
   rpc/spend.cpp
   rpc/transactions.cpp
   rpc/util.cpp
-  rpc/stealth.cpp
   rpc/wallet.cpp
   scriptpubkeyman.cpp
   spend.cpp
   sqlite.cpp
   transaction.cpp
-  stealth.cpp
   wallet.cpp
   walletdb.cpp
   walletutil.cpp
