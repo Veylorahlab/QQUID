@@ -79,6 +79,9 @@ Limits to know:
 - N values are cached per period in memory. The cache only keeps results whose
   block weights were all known, holds at most 10,000 entries, and is emptied
   when the chainstate is unloaded.
+- `-maxuploadtarget` keeps back enough of the daily target to relay every new
+  block once, counted at the real 60-second block interval (1,440 blocks of
+  4 MB, about 5.8 GB at the start of a 24-hour cycle).
 - At the 8M launch limit, sustained full blocks grow the chain by about 11.5 GB
   a day. Most of that budget would cost the block subsidy, so it only happens if
   fees pay for it.

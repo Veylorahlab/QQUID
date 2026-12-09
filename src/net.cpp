@@ -3881,11 +3881,13 @@ bool CConnman::OutboundTargetReached(bool historicalBlockServingLimit) const
     if (historicalBlockServingLimit)
     {
         // keep a large enough buffer to at least relay each block once.
-        // QQuid: blocks above the penalty-free floor are the exception, so
-        // reserve for floor-sized blocks rather than the 16 MB ceiling, which
-        // would make any practical -maxuploadtarget stop historical serving.
+        // QQuid: count the blocks left in the cycle at this chain's own block
+        // interval (60 seconds, so 1,440 a day), not Bitcoin's 10 minutes.
+        // Blocks above the penalty-free floor are the exception, so reserve for
+        // floor-sized blocks rather than the 16 MB ceiling.
         const std::chrono::seconds timeLeftInCycle = GetMaxOutboundTimeLeftInCycle_();
-        const uint64_t buffer = timeLeftInCycle / std::chrono::minutes{10} * BLOCK_WEIGHT_PENALTY_FREE_FLOOR;
+        const std::chrono::seconds block_interval{std::max<int64_t>(1, m_params.GetConsensus().nPowTargetSpacing)};
+        const uint64_t buffer = timeLeftInCycle / block_interval * BLOCK_WEIGHT_PENALTY_FREE_FLOOR;
         if (buffer >= nMaxOutboundLimit || nMaxOutboundTotalBytesSentInCycle >= nMaxOutboundLimit - buffer)
             return true;
     }

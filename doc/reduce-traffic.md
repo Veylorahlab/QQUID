@@ -20,6 +20,10 @@ This option can be specified in MiB per day and is turned off by default.
 This is *not* a hard limit; only a threshold to minimize the outbound
 traffic. When the limit is about to be reached, the uploaded data is cut by no
 longer serving historic blocks (blocks older than one week).
+QQuid keeps back enough of the target to relay every new block once: one
+penalty-free-sized block (4 MB) per minute left in the 24-hour cycle, so up to
+about 5.8 GB at the start of a cycle. With a smaller target, historic blocks are
+only served late in each cycle.
 Keep in mind that new nodes require other nodes that are willing to serve
 historic blocks.
 
