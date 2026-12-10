@@ -17,4 +17,4 @@ export TIDECOIN_CONFIG="${TIDECOIN_CONFIG} -DCapnProto_DIR='${BASE_SCRATCH_DIR}/
 export CI_OS_NAME="macos"
 export NO_DEPENDS=1
 export OSX_SDK=""
-export TIDECOIN_CMD="tidecoin -m" # Used in functional tests
+export TIDECOIN_CMD="qquid -m" # Used in functional tests
