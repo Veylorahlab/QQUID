@@ -9,6 +9,7 @@
 #include <consensus/amount.h>
 #include <hash.h>
 #include <primitives/transaction.h>
+#include <script/script.h>
 #include <script/script_error.h> // IWYU pragma: export
 #include <span.h>
 #include <uint256.h>
@@ -181,8 +182,41 @@ enum class SigVersion
     WITNESS_V1_512 = 2, //!< Witness v1 (P2WSH-512)
 };
 
+/**
+ * QQuid: cost limit on SLH-DSA signature checks.
+ *
+ * SLH-DSA verification is much slower than the other schemes, and a script can
+ * repeat OP_CHECKSIG on the same signature, so a block of such inputs could take
+ * longer to verify than the block interval. Within one input:
+ *  - a check repeated with the same signature, key and script code reuses the
+ *    first result and does not verify again;
+ *  - every SLH-DSA check that does run uses SLHDSA_CHECK_WEIGHT from a budget of
+ *    SLHDSA_BUDGET_OFFSET plus the input's scriptSig and witness size in bytes.
+ *    Running out fails the script (SCRIPT_ERR_SLHDSA_CHECK_LIMIT).
+ * A check only counts when it would really run SLH-DSA: a prefixed SLH-DSA key and
+ * a full-size signature plus its hash type byte. Each SLH-DSA signature adds 7,857
+ * witness bytes, so an honest spend never comes close: one signature leaves room
+ * for three checks, and an m-of-n SLH-DSA multisig for at least 2m+1.
+ */
+static constexpr int64_t SLHDSA_CHECK_WEIGHT{4000};
+static constexpr int64_t SLHDSA_BUDGET_OFFSET{8000};
+
 struct ScriptExecutionData
 {
+    //! QQuid: SLH-DSA budget left for this input. Unset only when a single script is
+    //! evaluated outside VerifyScript (no transaction input to size it from).
+    std::optional<int64_t> m_slhdsa_budget;
+    //! QQuid: an SLH-DSA check already run in this input, and its result.
+    struct SLHDSACheck {
+        SigVersion sigversion;
+        std::vector<unsigned char> sig;
+        std::vector<unsigned char> pubkey;
+        CScript script_code;
+        bool result;
+    };
+    //! QQuid: the SLH-DSA checks already run in this input. At most one entry per
+    //! check that used budget (or per check run in a script evaluated alone).
+    std::vector<SLHDSACheck> m_slhdsa_results;
 };
 
 /** Signature hash sizes */

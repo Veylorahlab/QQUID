@@ -4314,7 +4314,7 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
         // without the new block. By resetting the BestHeaderSent, we ensure we
         // will re-announce the new block via headers (or compact blocks again)
         // in the SendMessages logic.
-        Assume(response_size.GetSize() <= MAX_PROTOCOL_MESSAGE_LENGTH);
+        Assume(response_size.GetSize() <= MAX_BLOCK_MESSAGE_LENGTH);
         nodestate->pindexBestHeaderSent = pindex ? pindex : m_chainman.ActiveChain().Tip();
         MakeAndPushMessage(pfrom, NetMsgType::HEADERS, TX_WITH_WITNESS(vHeaders));
         return;

@@ -58,7 +58,7 @@ BOOST_AUTO_TEST_CASE(headers_message_byte_budget)
     // A complete final header and its zero transaction count still fit the hard ceiling.
     exact.Add(MAX_BLOCK_HEADER_SIZE);
     BOOST_CHECK(exact.IsFull());
-    BOOST_CHECK(exact.GetSize() < MAX_PROTOCOL_MESSAGE_LENGTH);
+    BOOST_CHECK(exact.GetSize() < MAX_BLOCK_MESSAGE_LENGTH);
     HeadersMessageSize boundary;
     boundary.Add(HEADERS_MESSAGE_SIZE_THRESHOLD - 2);
     BOOST_CHECK_EQUAL(boundary.GetSize(), HEADERS_MESSAGE_SIZE_THRESHOLD);
@@ -72,6 +72,35 @@ BOOST_AUTO_TEST_CASE(headers_message_byte_budget)
         large.Add(900301);
         BOOST_CHECK_EQUAL(large.IsFull(), i == 6);
     }
+}
+
+BOOST_AUTO_TEST_CASE(message_length_limits_by_type)
+{
+    // QQuid: only block-carrying messages may use the block-sized limit.
+    for (const char* type : {NetMsgType::BLOCK, NetMsgType::CMPCTBLOCK, NetMsgType::BLOCKTXN, NetMsgType::HEADERS}) {
+        BOOST_CHECK_EQUAL(MaxMessageLength(type), MAX_BLOCK_MESSAGE_LENGTH);
+    }
+    for (const char* type : {NetMsgType::TX, NetMsgType::INV, NetMsgType::GETDATA, NetMsgType::ADDRV2, NetMsgType::VERSION}) {
+        BOOST_CHECK_EQUAL(MaxMessageLength(type), MAX_PROTOCOL_MESSAGE_LENGTH);
+    }
+    BOOST_CHECK_EQUAL(MaxMessageLength("unknown"), MAX_PROTOCOL_MESSAGE_LENGTH);
+    BOOST_CHECK_EQUAL(MAX_PROTOCOL_MESSAGE_LENGTH, 4'000'000U);
+    BOOST_CHECK_EQUAL(MAX_BLOCK_MESSAGE_LENGTH, 16'000'000U);
+
+    // A v1 header is refused as soon as its size is over the limit for its type.
+    const auto header_accepted = [](const std::string& type, uint32_t size) {
+        V1Transport transport{0};
+        DataStream header;
+        header << CMessageHeader(Params().MessageStart(), type.c_str(), size);
+        auto bytes = MakeUCharSpan(header);
+        return transport.ReceivedBytes(bytes);
+    };
+    BOOST_CHECK(header_accepted(NetMsgType::TX, MAX_PROTOCOL_MESSAGE_LENGTH));
+    BOOST_CHECK(!header_accepted(NetMsgType::TX, MAX_PROTOCOL_MESSAGE_LENGTH + 1));
+    BOOST_CHECK(!header_accepted("badmsg", MAX_PROTOCOL_MESSAGE_LENGTH + 1));
+    BOOST_CHECK(header_accepted(NetMsgType::BLOCK, MAX_PROTOCOL_MESSAGE_LENGTH + 1));
+    BOOST_CHECK(header_accepted(NetMsgType::BLOCK, MAX_BLOCK_MESSAGE_LENGTH));
+    BOOST_CHECK(!header_accepted(NetMsgType::BLOCK, MAX_BLOCK_MESSAGE_LENGTH + 1));
 }
 
 BOOST_AUTO_TEST_CASE(outgoing_payload_limit)
@@ -98,6 +127,22 @@ BOOST_AUTO_TEST_CASE(outgoing_payload_limit)
         BOOST_CHECK_EQUAL(node.vSendMsg.size(), count);
         BOOST_CHECK_EQUAL(node.m_send_memusage, memory);
         BOOST_CHECK_EQUAL(node.nSendBytes, sent);
+    }
+    // QQuid: a block may be sent up to the block-sized limit, and no further.
+    for (const bool v2 : {false, true}) {
+        CNode node{1, std::make_shared<ZeroSock>(), CAddress{}, 0, 0, CAddress{}, "",
+                   ConnectionType::INBOUND, false, {.use_v2transport = v2}};
+        node.SetCommonVersion(PROTOCOL_VERSION);
+        CSerializedNetMsg block;
+        block.m_type = NetMsgType::BLOCK;
+        block.data.resize(MAX_BLOCK_MESSAGE_LENGTH);
+        connman.PushMessage(&node, std::move(block));
+        BOOST_CHECK(!node.fDisconnect);
+        CSerializedNetMsg oversized;
+        oversized.m_type = NetMsgType::BLOCK;
+        oversized.data.resize(MAX_BLOCK_MESSAGE_LENGTH + 1);
+        connman.PushMessage(&node, std::move(oversized));
+        BOOST_CHECK(node.fDisconnect);
     }
 }
 
@@ -1705,6 +1750,27 @@ BOOST_AUTO_TEST_CASE(v2transport_test)
         tester.SendMessage(uint8_t(11), msg_data_3); // getdata short id
         ret = tester.Interact();
         BOOST_CHECK(!ret);
+    }
+
+    // QQuid: a block message may be larger than the general limit.
+    {
+        V2TransportTester tester(m_rng, false);
+        tester.SendKey();
+        tester.SendGarbage();
+        auto ret = tester.Interact();
+        BOOST_REQUIRE(ret && ret->empty());
+        tester.ReceiveKey();
+        tester.SendGarbageTerm();
+        tester.SendVersion();
+        ret = tester.Interact();
+        BOOST_REQUIRE(ret && ret->empty());
+        tester.ReceiveGarbage();
+        tester.ReceiveVersion();
+        auto block_data = m_rng.randbytes<uint8_t>(MAX_PROTOCOL_MESSAGE_LENGTH + 1);
+        tester.SendMessage(uint8_t(2), block_data); // block short id
+        ret = tester.Interact();
+        BOOST_REQUIRE(ret && ret->size() == 1);
+        BOOST_CHECK((*ret)[0] && (*ret)[0]->m_type == "block" && (*ret)[0]->m_recv.size() == MAX_PROTOCOL_MESSAGE_LENGTH + 1);
     }
 
     // Various valid but unusual scenarios.

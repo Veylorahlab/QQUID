@@ -1027,10 +1027,6 @@ RPCHelpMan walletpassphrasechange();
 RPCHelpMan walletlock();
 RPCHelpMan encryptwallet();
 
-// QQuid stealth addresses
-RPCHelpMan getstealthaddress();
-RPCHelpMan sendtostealthaddress();
-RPCHelpMan scanstealth();
 
 // spend
 RPCHelpMan sendtoaddress();
@@ -1106,9 +1102,6 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
         {"wallet", &send},
         {"wallet", &sendmany},
         {"wallet", &sendtoaddress},
-        {"wallet", &getstealthaddress},
-        {"wallet", &sendtostealthaddress},
-        {"wallet", &scanstealth},
         {"wallet", &setlabel},
         {"wallet", &listpqhdseeds},
         {"wallet", &importpqhdseed},

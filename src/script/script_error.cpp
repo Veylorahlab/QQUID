@@ -57,6 +57,8 @@ std::string ScriptErrorString(const ScriptError serror)
             return "Signature hash type missing or not understood";
         case SCRIPT_ERR_SIG_FALCON_ENCODING:
             return "Non-canonical Falcon-512 signature encoding";
+        case SCRIPT_ERR_SLHDSA_CHECK_LIMIT:
+            return "Too many SLH-DSA signature checks for the size of this input";
         case SCRIPT_ERR_MINIMALDATA:
             return "Data push larger than necessary";
         case SCRIPT_ERR_SIG_PUSHONLY:

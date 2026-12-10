@@ -2455,6 +2455,18 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
         return true;
     }
 
+    // QQuid adaptive block weight: enforce the hard limit 2N before spending any
+    // time on the block's inputs and scripts. ContextualCheckBlock() already
+    // rejects most oversized blocks on arrival; this covers blocks that arrived
+    // before their ancestors' data.
+    const uint64_t block_weight{AdaptiveBlockWeight(block)};
+    const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindex->pprev, params.GetConsensus())};
+    if (block_weight > MaxBlockWeightFor(penalty_free_weight)) {
+        LogDebug(BCLog::VALIDATION, "%s: block weight %u exceeds adaptive limit %u\n", __func__, block_weight, MaxBlockWeightFor(penalty_free_weight));
+        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-blk-weight-adaptive",
+                             strprintf("block weight %u exceeds adaptive limit %u", block_weight, MaxBlockWeightFor(penalty_free_weight)));
+    }
+
     bool fScriptChecks = true;
     if (!m_chainman.AssumedValidBlock().IsNull()) {
         // We've been configured with the hash of a block which has been externally verified to have a valid history.
@@ -2702,14 +2714,8 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
              Ticks<SecondsDouble>(m_chainman.time_connect),
              Ticks<MillisecondsDouble>(m_chainman.time_connect) / m_chainman.num_blocks_total);
 
-    // QQuid adaptive block weight: hard limit 2N and a subsidy penalty above N.
-    const uint64_t block_weight{AdaptiveBlockWeight(block)};
-    const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindex->pprev, params.GetConsensus())};
-    if (block_weight > MaxBlockWeightFor(penalty_free_weight)) {
-        LogDebug(BCLog::VALIDATION, "%s: block weight %u exceeds adaptive limit %u\n", __func__, block_weight, MaxBlockWeightFor(penalty_free_weight));
-        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-blk-weight-adaptive",
-                             strprintf("block weight %u exceeds adaptive limit %u", block_weight, MaxBlockWeightFor(penalty_free_weight)));
-    }
+    // QQuid adaptive block weight: the subsidy penalty above N (the 2N hard
+    // limit was checked before any transaction was validated).
     CAmount blockReward = nFees + PenalizedSubsidy(GetBlockSubsidy(pindex->nHeight, params.GetConsensus()), block_weight, penalty_free_weight);
     if (block.vtx[0]->GetValueOut() > blockReward && state.IsValid()) {
         state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-cb-amount",
@@ -3914,25 +3920,20 @@ void Chainstate::TryAddBlockIndexCandidate(CBlockIndex* pindex)
 
 /** Mark a block as having its data received and checked (up to BLOCK_VALID_TRANSACTIONS). */
 namespace {
+//! QQuid: penalty-free weights already worked out, keyed by the hash of the last
+//! block of the period before. An entry depends only on that block's ancestors,
+//! but the map is bounded (cleared when full) and cleared with the chainstate
+//! manager, so it cannot grow without limit or outlive the chain it describes.
+constexpr size_t MAX_BLOCK_WEIGHT_CACHE_ENTRIES{10'000};
 Mutex g_block_weight_cache_mutex;
 std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
-} // namespace
 
-uint64_t AdaptiveBlockWeight(const CBlock& block)
+/** Work out N for the block after pindex_prev. `complete` is false when an
+ *  ancestor's weight is not known yet (its block has not been received). Only
+ *  complete results are cached. */
+uint64_t ComputePenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params, bool& complete)
 {
-    // An AuxPoW proof is outside the block hash, so anyone relaying a valid
-    // block could pad its proof. Leave the proof out of the adaptive weight
-    // (it stays bounded by MAX_BLOCK_HEADER_SIZE and the MAX_BLOCK_WEIGHT check)
-    // so padding can never make a valid block's hash fail.
-    uint64_t weight{static_cast<uint64_t>(GetBlockWeight(block))};
-    if (block.IsAuxpow() && block.auxpow) {
-        weight -= WITNESS_SCALE_FACTOR * ::GetSerializeSize(*block.auxpow);
-    }
-    return weight;
-}
-
-uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params)
-{
+    complete = true;
     const int period{params.nBlockWeightPeriod};
     const int window{params.nBlockWeightWindow};
     if (pindex_prev == nullptr || period <= 0) return BLOCK_WEIGHT_PENALTY_FREE_FLOOR;
@@ -3962,13 +3963,58 @@ uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consens
         weights.clear();
         weights.reserve(window);
         for (const CBlockIndex* b{*it}; b != nullptr && static_cast<int>(weights.size()) < window; b = b->pprev) {
+            // Every block, even an empty one, has a non-zero weight once received.
+            if (b->nBlockWeight == 0) complete = false;
             weights.push_back(b->nBlockWeight);
         }
         penalty_free = NextPenaltyFreeWeight(penalty_free, BlockWeightMedian(weights));
-        LOCK(g_block_weight_cache_mutex);
-        g_block_weight_cache.emplace((*it)->GetBlockHash(), penalty_free);
+        if (complete) {
+            LOCK(g_block_weight_cache_mutex);
+            if (g_block_weight_cache.size() >= MAX_BLOCK_WEIGHT_CACHE_ENTRIES) g_block_weight_cache.clear();
+            g_block_weight_cache.emplace((*it)->GetBlockHash(), penalty_free);
+        }
     }
     return penalty_free;
+}
+} // namespace
+
+uint64_t AdaptiveBlockWeight(const CBlock& block)
+{
+    // An AuxPoW proof is outside the block hash, so anyone relaying a valid
+    // block could pad its proof. Leave the proof out of the adaptive weight
+    // (it stays bounded by MAX_BLOCK_HEADER_SIZE and the MAX_BLOCK_WEIGHT check)
+    // so padding can never make a valid block's hash fail.
+    uint64_t weight{static_cast<uint64_t>(GetBlockWeight(block))};
+    if (block.IsAuxpow() && block.auxpow) {
+        weight -= WITNESS_SCALE_FACTOR * ::GetSerializeSize(*block.auxpow);
+    }
+    return weight;
+}
+
+uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params)
+{
+    bool complete;
+    return ComputePenaltyFreeBlockWeight(pindex_prev, params, complete);
+}
+
+std::optional<uint64_t> TryGetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params)
+{
+    bool complete;
+    const uint64_t penalty_free{ComputePenaltyFreeBlockWeight(pindex_prev, params, complete)};
+    if (!complete) return std::nullopt;
+    return penalty_free;
+}
+
+void ResetPenaltyFreeBlockWeightCache()
+{
+    LOCK(g_block_weight_cache_mutex);
+    g_block_weight_cache.clear();
+}
+
+size_t PenaltyFreeBlockWeightCacheSize()
+{
+    LOCK(g_block_weight_cache_mutex);
+    return g_block_weight_cache.size();
 }
 
 void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockIndex* pindexNew, const FlatFilePos& pos)
@@ -4566,6 +4612,18 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
         const auto result = block.IsAuxpow() ? BlockValidationResult::BLOCK_MUTATED
                                               : BlockValidationResult::BLOCK_CONSENSUS;
         return state.Invalid(result, "bad-blk-weight", strprintf("%s : weight limit failed", __func__));
+    }
+
+    // QQuid adaptive block weight: reject a block over its hard limit 2N as soon
+    // as it arrives, before it is stored or its transactions are checked. N needs
+    // the weights of earlier blocks, so this only runs when they are all known;
+    // otherwise ConnectBlock() checks it, still before any script is run.
+    if (const auto penalty_free{TryGetPenaltyFreeBlockWeight(pindexPrev, chainman.GetConsensus())}) {
+        const uint64_t block_weight{AdaptiveBlockWeight(block)};
+        if (block_weight > MaxBlockWeightFor(*penalty_free)) {
+            return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-blk-weight-adaptive",
+                                 strprintf("block weight %u exceeds adaptive limit %u", block_weight, MaxBlockWeightFor(*penalty_free)));
+        }
     }
 
     return true;
@@ -6611,6 +6669,7 @@ ChainstateManager::~ChainstateManager()
     LOCK(::cs_main);
 
     m_versionbitscache.Clear();
+    ResetPenaltyFreeBlockWeightCache();
 }
 
 bool ChainstateManager::HasValidHeadersProofOfWork(const std::vector<CBlockHeader>& headers, std::optional<int> start_height)

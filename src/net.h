@@ -11,6 +11,7 @@
 #include <common/bloom.h>
 #include <compat/compat.h>
 #include <consensus/amount.h>
+#include <consensus/consensus.h>
 #include <crypto/siphash.h>
 #include <hash.h>
 #include <i2p.h>
@@ -44,6 +45,8 @@
 #include <memory>
 #include <optional>
 #include <queue>
+#include <string>
+#include <string_view>
 #include <thread>
 #include <unordered_set>
 #include <vector>
@@ -61,8 +64,14 @@ static constexpr std::chrono::minutes TIMEOUT_INTERVAL{20};
 static constexpr auto FEELER_INTERVAL = 2min;
 /** Run the extra block-relay-only connection loop once every 5 minutes. **/
 static constexpr auto EXTRA_BLOCK_RELAY_ONLY_PEER_INTERVAL = 5min;
-/** Maximum length of incoming protocol messages (no message over 8 MB is currently acceptable). */
-static const unsigned int MAX_PROTOCOL_MESSAGE_LENGTH = 16 * 1000 * 1000; // QQuid: fits MAX_BLOCK_SERIALIZED_SIZE (16M adaptive ceiling) and the 3-byte v2 length field
+/** Maximum length of protocol messages, other than the block-carrying ones below. */
+static const unsigned int MAX_PROTOCOL_MESSAGE_LENGTH = 4 * 1000 * 1000;
+/** QQuid: maximum length of block, cmpctblock, blocktxn and headers messages. Fits
+ *  MAX_BLOCK_SERIALIZED_SIZE (the 16M adaptive ceiling) and the 3-byte v2 length field. */
+static const unsigned int MAX_BLOCK_MESSAGE_LENGTH = 16 * 1000 * 1000;
+static_assert(MAX_BLOCK_MESSAGE_LENGTH >= MAX_BLOCK_SERIALIZED_SIZE);
+/** QQuid: the largest payload allowed for a message of this type, in either direction. */
+unsigned int MaxMessageLength(std::string_view msg_type);
 /** Maximum length of the user agent string in `version` message */
 static const unsigned int MAX_SUBVERSION_LENGTH = 256;
 /** Maximum number of automatic outgoing nodes over which we'll relay everything (blocks, tx, addrs, etc) */

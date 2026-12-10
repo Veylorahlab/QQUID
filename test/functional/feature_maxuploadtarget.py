@@ -29,10 +29,14 @@ from test_framework.util import (
 from test_framework.wallet import MiniWallet
 
 
-# Must be larger than the historical relay buffer:
-# 144 * BLOCK_WEIGHT_PENALTY_FREE_FLOOR bytes over a 24h cycle.
-# QQuid reserves 144 penalty-free floor blocks (4 MB each).
+# QQuid reserves one penalty-free floor block (4 MB) for every 60-second block
+# interval left in the 24h cycle (1440 blocks, 5.76 GB, at the start of a cycle).
+# The test moves the clock to CYCLE_TIME_LEFT before the end of the cycle, so the
+# buffer is 150 blocks (600 MB), and the target must be larger than that.
 UPLOAD_TARGET_MB = 900
+BLOCK_INTERVAL = 60
+PENALTY_FREE_FLOOR = 4_000_000
+CYCLE_TIME_LEFT = 150 * BLOCK_INTERVAL
 
 
 class TestP2PConn(P2PInterface):
@@ -62,8 +66,10 @@ class MaxUploadTest(BitcoinTestFramework):
         assert_equal(uploadtarget["serve_historical_blocks"], serve_historical_blocks)
 
     def run_test(self):
-        # Initially, neither historical blocks serving limit nor total limit are reached
-        self.assert_uploadtarget_state(target_reached=False, serve_historical_blocks=True)
+        # Initially the total limit is not reached. With a whole 24h cycle left, the
+        # buffer for new blocks (1440 x 4 MB) is larger than the target, so
+        # historical blocks are not served until later in the cycle.
+        self.assert_uploadtarget_state(target_reached=False, serve_historical_blocks=False)
 
         # Before we connect anything, we first set the time on the node
         # to be in the past, otherwise things break because the CNode
@@ -93,10 +99,17 @@ class MaxUploadTest(BitcoinTestFramework):
         big_old_block = int(big_old_block, 16)
 
         # Advance to two days ago
-        self.nodes[0].setmocktime(int(time.time()) - 2*60*60*24)
+        cycle_start = int(time.time()) - 2*60*60*24
+        self.nodes[0].setmocktime(cycle_start)
 
         # Mine one more block, so that the prior block looks old
         mine_large_block(self, self.wallet, self.nodes[0])
+        # Announcing it starts a new upload cycle at cycle_start
+        for conn in p2p_conns:
+            conn.sync_with_ping()
+        # Move to near the end of that cycle, so the buffer for new blocks
+        # (blocks left in the cycle at the 60-second interval) is small
+        self.nodes[0].setmocktime(cycle_start + 24*60*60 - CYCLE_TIME_LEFT)
 
         # We'll be requesting this new block too
         big_new_block = self.nodes[0].getbestblockhash()
@@ -110,13 +123,12 @@ class MaxUploadTest(BitcoinTestFramework):
         getdata_request.inv.append(CInv(MSG_BLOCK, big_old_block))
 
         max_bytes_per_day = UPLOAD_TARGET_MB * 1024 *1024
-        block_size_limit = self.nodes[0].getblocktemplate({"rules": ["segwit"]})["sizelimit"]
-        daily_buffer = 144 * block_size_limit
+        daily_buffer = CYCLE_TIME_LEFT // BLOCK_INTERVAL * PENALTY_FREE_FLOOR
         max_bytes_available = max_bytes_per_day - daily_buffer
         success_count = max_bytes_available // old_block_size
 
-        # 576MB will be reserved for relaying new blocks, so expect this to
-        # succeed for ~235 tries.
+        # 600MB will be reserved for relaying new blocks (150 blocks of 4MB),
+        # so expect this to succeed for ~340 tries.
         for i in range(success_count):
             p2p_conns[0].send_and_ping(getdata_request)
             assert_equal(p2p_conns[0].block_receive_map[big_old_block], i+1)
@@ -163,8 +175,11 @@ class MaxUploadTest(BitcoinTestFramework):
 
         # If we advance the time by 24 hours, then the counters should reset,
         # and p2p_conns[2] should be able to retrieve the old block.
-        self.nodes[0].setmocktime(int(time.time()))
+        new_cycle_start = int(time.time())
+        self.nodes[0].setmocktime(new_cycle_start)
         p2p_conns[2].sync_with_ping()
+        # Late in the new cycle the buffer is small again
+        self.nodes[0].setmocktime(new_cycle_start + 24*60*60 - CYCLE_TIME_LEFT)
         p2p_conns[2].send_and_ping(getdata_request)
         assert_equal(p2p_conns[2].block_receive_map[big_old_block], 1)
         self.assert_uploadtarget_state(target_reached=False, serve_historical_blocks=True)

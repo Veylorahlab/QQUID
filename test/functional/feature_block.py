@@ -352,7 +352,7 @@ class FullBlockTest(BitcoinTestFramework):
         # Create a block on either side of MAX_BLOCK_WEIGHT and make sure its accepted/rejected
         #     genesis -> b1 (0) -> b2 (1) -> b5 (2) -> b6  (3)
         #                                          \-> b12 (3) -> b13 (4) -> b15 (5) -> b23 (6)
-        #                                                                           \-> b24 (6) -> b25 (7)
+        #                                                                           \-> b24 (6)
         #                      \-> b3 (1) -> b4 (2)
         self.log.info("Accept a block of weight MAX_BLOCK_WEIGHT")
         self.move_tip(15)
@@ -368,10 +368,9 @@ class FullBlockTest(BitcoinTestFramework):
         self.send_blocks([b23], True)
         self.save_spendable_output()
 
-        # QQuid: the weight limit is adaptive and checked when the block is
-        # connected. The hard limit is twice the penalty-free weight, so build
-        # a block of MAX_BLOCK_WEIGHT_HARD + 4 on the side branch, then extend
-        # it so the node tries to connect it.
+        # QQuid: the weight limit is adaptive. The hard limit is twice the
+        # penalty-free weight, and a block over it is rejected as soon as it
+        # arrives, before it is stored or connected.
         self.log.info("Reject a block of weight MAX_BLOCK_WEIGHT_HARD + 4")
         self.move_tip(15)
         b24 = self.next_block(24, spend=out[6])
@@ -380,10 +379,7 @@ class FullBlockTest(BitcoinTestFramework):
         tx.vout = [CTxOut(0, script_output)]
         b24 = self.update_block(24, [tx])
         assert_equal(b24.get_weight(), MAX_BLOCK_WEIGHT_HARD + 1 * 4)
-        self.send_blocks([b24], False)
-
-        b25 = self.next_block(25, spend=out[7])
-        self.send_blocks([b25], success=False, reject_reason='bad-blk-weight-adaptive', reconnect=True)
+        self.send_blocks([b24], success=False, reject_reason='bad-blk-weight-adaptive', reconnect=True)
 
         # Create blocks with a coinbase input script size out of range
         #     genesis -> b1 (0) -> b2 (1) -> b5 (2) -> b6  (3)

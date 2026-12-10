@@ -31,8 +31,9 @@ from test_framework.util import (
     assert_equal,
 )
 
-# Tidecoin core accepts up to 8 MB protocol messages (src/net.h).
-QQUID_MAX_PROTOCOL_MESSAGE_LENGTH = 16 * 1000 * 1000
+# QQuid accepts up to 4 MB for most messages; only block-carrying messages
+# (block, cmpctblock, blocktxn, headers) may be up to 16 MB (src/net.h).
+QQUID_MAX_PROTOCOL_MESSAGE_LENGTH = 4 * 1000 * 1000
 VALID_DATA_LIMIT = QQUID_MAX_PROTOCOL_MESSAGE_LENGTH - 5  # Account for the 5-byte length prefix
 
 
@@ -148,7 +149,7 @@ class InvalidMessagesTest(BitcoinTestFramework):
         msg = msg_unrecognized(str_data="d" * oversized_payload_size)
         oversized_msg_size = len(msg.serialize())
         error_msg = (
-            [f'V2 transport error: packet too large ({oversized_msg_size + 13} bytes)'] if self.options.v2transport
+            [f'V2 transport error: badmsg message too large ({oversized_msg_size} bytes)'] if self.options.v2transport
             else [f'Header error: Size too large (badmsg, {oversized_msg_size} bytes)']
         )
         with self.nodes[0].assert_debug_log(error_msg):

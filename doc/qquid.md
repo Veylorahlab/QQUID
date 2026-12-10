@@ -20,7 +20,7 @@ quantum attacks. No part of QQuid has had an independent audit yet.
 | Default wallet signature | ML-DSA-87 (FIPS 204, category 5) | Falcon-512 |
 | Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
 | P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
-| Stealth addresses | Yes (see below) | No |
+| Stealth addresses | No (removed before launch, see below) | No |
 | Max block weight | Adaptive: 4,000,000 penalty-free at launch, hard ceiling 16,000,000 (see below) | 6,000,000 fixed |
 | Max standard witness item | 8,192 bytes | 5,000 bytes |
 
@@ -51,7 +51,13 @@ grow. It works like Monero's, with stricter bounds. Code:
   ceiling takes at least 8 days of sustained full blocks.
 - **Hard ceiling.** N never exceeds 8,000,000, so no block can ever exceed
   16,000,000 weight. The ceiling is bounded by the 3-byte length field of the
-  encrypted v2 P2P transport (16 MiB). The P2P message limit is 16 MB to match.
+  encrypted v2 P2P transport (16 MiB). Only messages that carry blocks
+  (`block`, `cmpctblock`, `blocktxn`, `headers`) may be up to 16 MB; every other
+  P2P message is limited to 4 MB, as in Bitcoin.
+- **Checked early.** A block over 2N is rejected when it arrives, before it is
+  stored or any of its transactions are checked, whenever the weights of the
+  blocks before it are known. Otherwise it is rejected at the start of
+  connecting it, still before any script runs.
 - **Penalty.** A block of weight W above N may claim only
   `subsidy × (1 − ((W − N) / N)²)` of the block subsidy. Fees are not reduced.
   For example, a block 50% over N loses 25% of its subsidy. Puffing up blocks to
@@ -70,6 +76,12 @@ Limits to know:
 - Each node stores the weight of every block in its block index to compute the
   median. Nodes that skip validating history (for example from a UTXO snapshot)
   would not have these weights. QQuid ships no snapshot parameters.
+- N values are cached per period in memory. The cache only keeps results whose
+  block weights were all known, holds at most 10,000 entries, and is emptied
+  when the chainstate is unloaded.
+- `-maxuploadtarget` keeps back enough of the daily target to relay every new
+  block once, counted at the real 60-second block interval (1,440 blocks of
+  4 MB, about 5.8 GB at the start of a 24-hour cycle).
 - At the 8M launch limit, sustained full blocks grow the chain by about 11.5 GB
   a day. Most of that budget would cost the block subsidy, so it only happens if
   fees pay for it.
@@ -81,7 +93,6 @@ Limits to know:
 | P2P port | 41410 | 41420 |
 | Message start | `d1 9a 41 c7` | `d1 9a 42 7e` |
 | Bech32 HRP / PQ HRP | `qqd` / `qq` | `tqqd` / `tqq` |
-| Stealth address HRP | `qqs` | `tqqs` (regtest `rqqs`) |
 | Base58 P2PKH / P2SH / P2SH2 / WIF | 58 / 50 / 52 / 190 | 111 / 196 / 198 / 239 |
 | Genesis hash | `ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86` | `0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22` |
 
@@ -107,39 +118,32 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
   `sendmany` with `verbose=true` return a `warnings` entry for these spends. Keep
   SLH-DSA as a backup for savings, not for receiving many small payouts.
+- **Verification cost limit.** SLH-DSA verification takes about 0.9 ms, much
+  longer than the other schemes. Within one input, a check repeated with the
+  same signature, key and script reuses the first result, and every SLH-DSA
+  check that does run uses 4,000 units from a budget of 8,000 plus the input's
+  witness and scriptSig size in bytes. Running out makes the input invalid. An
+  honest spend never comes close: one signature leaves room for three checks,
+  and an m-of-n SLH-DSA multisig for at least 2m+1. Before this limit one input
+  could check the same signature 101 times; the worst block now takes a few
+  seconds on one CPU core instead of more than a minute. Code:
+  `CheckPQSignatureLimited` in `src/script/interpreter.cpp`. Tests:
+  `src/test/slhdsa_check_limit_tests.cpp`. Benchmark: `bench_tidecoin
+  -filter='SLHDSA.*'`.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
 
-## Stealth addresses
+## No stealth addresses
 
-**QQuid is not a privacy coin.** Amounts are public. Stealth payments are easy
-to spot on chain, because each one carries a 1,572-byte `QQS1` data output. Once
-a recipient spends their stealth outputs, those spent outputs can be linked to
-each other. Stealth addresses only hide which public address was paid. Always
-describe QQuid as a quantum-resistant coin, never as a private one.
+**QQuid is not a privacy coin.** Amounts, addresses and payments are all public.
+Always describe QQuid as a quantum-resistant coin, never as a private one.
 
-A stealth address is a reusable public address (for example, a donation
-address). Every payment to it lands in a fresh output that an outside observer
-cannot tie to the address, and only the recipient can find it. The payment
-itself is still visible as a stealth payment (see above).
-
-```
-address  = bech32m(qqs, 0x01 || ML-KEM-1024 ek || SLH-DSA spend pubkey)    ~2,575 characters
-sender:    (ct, ss) = Encaps(ek)
-           D = 0x0C || SHA512("QQuid/stealth/v1/tag" || ss || ct)[0:32]
-           pay to   wsh512(multi(1, spend_pubkey, D))
-           announce OP_RETURN "QQS1" || ct              (1,572 bytes)
-receiver:  ss = Decaps(ct); rebuild D; match outputs; import descriptor
-```
-
-RPCs: `getstealthaddress [index]`, `sendtostealthaddress "address" amount`,
-`scanstealth [index] [start_height] [import]`. Keys derive from the wallet's PQHD
-seed, so the normal wallet backup also recovers stealth funds (run `scanstealth`
-after restoring).
-
-What it does not hide: amounts, and the fact that a transaction is a stealth
-payment. When the recipient spends, the SLH-DSA spend key is revealed, so that
-recipient's *spent* stealth outputs become linkable to each other (still not to
-the address). Use a new `index` to start a fresh, unrelated stealth address.
+An earlier pre-launch build had stealth addresses (an ML-KEM-1024 key plus an
+SLH-DSA spend key in one reusable address). They were removed before launch.
+The spend key sat inside the public address and was revealed on chain whenever a
+payment was spent, so anyone who knew the address could link every spent payment
+to it. The standard post-quantum signature schemes have no way to derive a fresh,
+unrelated public key for each payment, which a real fix needs. Use a fresh normal
+address (`getnewaddress`) for each payment instead.
 
 ## Quantum resistance checklist
 
@@ -157,7 +161,6 @@ do against known quantum attacks. None of it has been independently audited yet
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
 | Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
 | P2P encryption | Designed to resist known quantum attacks; independent audit pending | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
-| Stealth addresses | Designed to resist known quantum attacks; independent audit pending | ML-KEM-1024 key exchange (no ECDH) and SLH-DSA spend keys. |
 | Wallet encryption | Designed to resist known quantum attacks; independent audit pending | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
 | Block and transaction hashes | Designed to resist known quantum attacks; independent audit pending | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
 | Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |
