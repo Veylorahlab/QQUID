@@ -91,6 +91,17 @@ uint32_t BIP324PQCipher::DecryptLength(std::span<const std::byte> input) noexcep
     return uint32_t(buf[0]) + (uint32_t(buf[1]) << 8) + (uint32_t(buf[2]) << 16);
 }
 
+void BIP324PQCipher::PeekContents(std::span<const std::byte> input, bool& ignore, std::span<std::byte> contents) noexcept
+{
+    assert(input.size() == HEADER_LEN + contents.size());
+    std::array<std::byte, HEADER_LEN + 32> plain;
+    assert(input.size() <= plain.size());
+    m_recv_p_cipher->PeekDecrypt(input, std::span{plain}.first(input.size()));
+    ignore = (plain[0] & IGNORE_BIT) == IGNORE_BIT;
+    std::copy_n(plain.begin() + HEADER_LEN, contents.size(), contents.begin());
+    memory_cleanse(plain.data(), plain.size());
+}
+
 bool BIP324PQCipher::Decrypt(std::span<const std::byte> input,
                              std::span<const std::byte> aad,
                              bool& ignore,

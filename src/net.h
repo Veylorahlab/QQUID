@@ -614,6 +614,9 @@ private:
     /** In {VERSION, APP}, the decrypted packet length, if m_recv_buffer.size() >=
      *  BIP324PQCipher::LENGTH_LEN. Unspecified otherwise. */
     uint32_t m_recv_len GUARDED_BY(m_recv_mutex) {0};
+    /** QQuid: whether the message type of a packet longer than the general limit
+     *  has been checked (from its first bytes, before the rest is received). */
+    bool m_recv_type_checked GUARDED_BY(m_recv_mutex) {false};
     /** Receive buffer; meaning is determined by m_recv_state. */
     std::vector<uint8_t> m_recv_buffer GUARDED_BY(m_recv_mutex);
     /** AAD expected in next received packet (currently used only for garbage). */
@@ -659,6 +662,8 @@ private:
     bool ProcessReceivedGarbageBytes() noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
     /** Process bytes in m_recv_buffer, while in VERSION/APP state. */
     bool ProcessReceivedPacketBytes() noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
+    /** QQuid: whether the current packet is long enough that its message type must be checked first. */
+    bool NeedsV2TypeCheck() const noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
 
 public:
     static constexpr uint32_t MAX_GARBAGE_LEN = 4095;

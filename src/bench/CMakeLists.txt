@@ -51,7 +51,7 @@ add_executable(bench_tidecoin
   txgraph.cpp
   txorphanage.cpp
   util_time.cpp
-  slhdsa_checks.cpp
+  sig_check_limit.cpp
   verify_script.cpp
 )
 set_target_properties(bench_tidecoin PROPERTIES OUTPUT_NAME bench_tidecoin)

@@ -143,6 +143,14 @@ public:
      * Requires cipher.size() = plain1.size() + plain2.size() + EXPANSION.
      */
     bool Decrypt(std::span<const std::byte> cipher, std::span<const std::byte> aad, std::span<std::byte> plain1, std::span<std::byte> plain2) noexcept;
+
+    /** Decrypt the start of the next message without checking its tag, and without
+     *  moving on to the next message. The result is not authenticated: use it only
+     *  to refuse a message early, never to accept one.
+     *
+     * Requires plain.size() == cipher_prefix.size().
+     */
+    void PeekDecrypt(std::span<const std::byte> cipher_prefix, std::span<std::byte> plain) noexcept;
 };
 
 #endif // BITCOIN_CRYPTO_CHACHA20POLY1305_H

@@ -70,8 +70,8 @@ typedef enum ScriptError_t
 
     SCRIPT_ERR_SIG_FALCON_ENCODING,
 
-    /* QQuid: too many SLH-DSA signature checks for the input's size */
-    SCRIPT_ERR_SLHDSA_CHECK_LIMIT,
+    /* QQuid: too many signature checks for the input's size */
+    SCRIPT_ERR_SIG_CHECK_LIMIT,
 
     SCRIPT_ERR_ERROR_COUNT
 } ScriptError;

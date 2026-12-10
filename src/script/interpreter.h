@@ -183,40 +183,51 @@ enum class SigVersion
 };
 
 /**
- * QQuid: cost limit on SLH-DSA signature checks.
+ * QQuid: cost limit on signature checks.
  *
- * SLH-DSA verification is much slower than the other schemes, and a script can
- * repeat OP_CHECKSIG on the same signature, so a block of such inputs could take
- * longer to verify than the block interval. Within one input:
- *  - a check repeated with the same signature, key and script code reuses the
- *    first result and does not verify again;
- *  - every SLH-DSA check that does run uses SLHDSA_CHECK_WEIGHT from a budget of
- *    SLHDSA_BUDGET_OFFSET plus the input's scriptSig and witness size in bytes.
- *    Running out fails the script (SCRIPT_ERR_SLHDSA_CHECK_LIMIT).
- * A check only counts when it would really run SLH-DSA: a prefixed SLH-DSA key and
- * a full-size signature plus its hash type byte. Each SLH-DSA signature adds 7,857
- * witness bytes, so an honest spend never comes close: one signature leaves room
- * for three checks, and an m-of-n SLH-DSA multisig for at least 2m+1.
+ * Post-quantum signatures are slow to verify, and a script can repeat
+ * OP_CHECKSIG, so without a limit a block of such inputs could take longer to
+ * verify than the block interval. Within one input, for every signature scheme:
+ *  - a check repeated with the same signature, key, script code and signature
+ *    version reuses the first result and does not verify again;
+ *  - every check that does run (a valid public key of a known scheme and a
+ *    non-empty signature) uses SigCheckWeight() of the key's scheme from the
+ *    input's budget. Running out fails the script (SCRIPT_ERR_SIG_CHECK_LIMIT).
+ * The budget is S + SIG_CHECK_BUDGET_OFFSET, where S is the input's scriptSig
+ * size plus its serialized witness size in bytes.
+ *
+ * A check costs the size of the scheme's public key (SLH-DSA: SLHDSA_CHECK_WEIGHT,
+ * since its 32-byte key is far cheaper than its verification). In a P2WSH or P2SH
+ * spend every key checked is in the input, so the spend can always try every key.
+ * In a bare script the offset covers the keys held in the output: a standard bare
+ * multisig (up to 3 keys) can try every key. One SLH-DSA signature leaves room
+ * for three checks.
+ * Extra checks need extra input bytes one-for-one, so verification time stays
+ * bounded per byte of block space for every scheme.
  */
 static constexpr int64_t SLHDSA_CHECK_WEIGHT{4000};
-static constexpr int64_t SLHDSA_BUDGET_OFFSET{8000};
+static constexpr int64_t SIG_CHECK_BUDGET_OFFSET{8000};
+
+/** QQuid: the budget a signature check with this public key uses, or 0 when the
+ *  key is not a valid key of a known scheme (such a check fails without work). */
+int64_t SigCheckWeight(std::span<const unsigned char> pubkey);
 
 struct ScriptExecutionData
 {
-    //! QQuid: SLH-DSA budget left for this input. Unset only when a single script is
-    //! evaluated outside VerifyScript (no transaction input to size it from).
-    std::optional<int64_t> m_slhdsa_budget;
-    //! QQuid: an SLH-DSA check already run in this input, and its result.
-    struct SLHDSACheck {
+    //! QQuid: signature check budget left for this input. Unset only when a single
+    //! script is evaluated outside VerifyScript (no transaction input to size it from).
+    std::optional<int64_t> m_sig_check_budget;
+    //! QQuid: a signature check already run in this input, and its result.
+    struct SigCheck {
         SigVersion sigversion;
         std::vector<unsigned char> sig;
         std::vector<unsigned char> pubkey;
         CScript script_code;
         bool result;
     };
-    //! QQuid: the SLH-DSA checks already run in this input. At most one entry per
-    //! check that used budget (or per check run in a script evaluated alone).
-    std::vector<SLHDSACheck> m_slhdsa_results;
+    //! QQuid: the signature checks already run in this input. At most one entry
+    //! per check that used budget, so at most a few hundred (the opcode limit).
+    std::vector<SigCheck> m_sig_checks;
 };
 
 /** Signature hash sizes */

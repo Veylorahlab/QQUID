@@ -1293,6 +1293,22 @@ bool V2Transport::ProcessReceivedGarbageBytes() noexcept
     return true;
 }
 
+namespace {
+//! QQuid: bytes of message type encoding read before a long v2 packet is received.
+constexpr size_t V2_TYPE_PEEK_LEN{1 + CMessageHeader::MESSAGE_TYPE_SIZE};
+//! QQuid: receive buffer size at which that check is made (length, header, type).
+constexpr size_t V2_TYPE_CHECK_BYTES{BIP324PQCipher::LENGTH_LEN + BIP324PQCipher::HEADER_LEN + V2_TYPE_PEEK_LEN};
+//! QQuid: the longest v2 packet contents allowed without that check.
+constexpr size_t V2_GENERAL_CONTENTS_LEN{1 + CMessageHeader::MESSAGE_TYPE_SIZE + MAX_PROTOCOL_MESSAGE_LENGTH};
+} // namespace
+
+bool V2Transport::NeedsV2TypeCheck() const noexcept
+{
+    AssertLockHeld(m_recv_mutex);
+    return (m_recv_state == RecvState::VERSION || m_recv_state == RecvState::APP) &&
+           m_recv_buffer.size() >= BIP324PQCipher::LENGTH_LEN && m_recv_len > V2_GENERAL_CONTENTS_LEN && !m_recv_type_checked;
+}
+
 bool V2Transport::ProcessReceivedPacketBytes() noexcept
 {
     AssertLockHeld(m_recv_mutex);
@@ -1309,10 +1325,31 @@ bool V2Transport::ProcessReceivedPacketBytes() noexcept
     if (m_recv_buffer.size() == BIP324PQCipher::LENGTH_LEN) {
         // Length descriptor received.
         m_recv_len = m_cipher.DecryptLength(MakeByteSpan(m_recv_buffer));
+        m_recv_type_checked = false;
         if (m_recv_len > MAX_CONTENTS_LEN) {
             LogDebug(BCLog::NET, "V2 transport error: packet too large (%u bytes), peer=%d\n", m_recv_len, m_nodeid);
             return false;
         }
+    } else if (NeedsV2TypeCheck() && m_recv_buffer.size() == V2_TYPE_CHECK_BYTES) {
+        // QQuid: a packet longer than the general limit must be an application
+        // message of a block-carrying type. Read its header and message type from
+        // the first bytes and refuse it now, rather than after receiving and
+        // holding up to 16 MB. These bytes are not authenticated yet; that is
+        // fine for refusing (anyone able to change them can cut the connection
+        // anyway), and an accepted packet is still fully authenticated below.
+        bool ignore{false};
+        std::array<std::byte, V2_TYPE_PEEK_LEN> peek;
+        m_cipher.PeekContents(MakeByteSpan(m_recv_buffer).subspan(BIP324PQCipher::LENGTH_LEN), ignore, peek);
+        std::span<const uint8_t> contents{UCharCast(peek.data()), peek.size()};
+        const auto msg_type{GetMessageType(contents)};
+        const size_t type_len{peek.size() - contents.size()};
+        if (ignore || m_recv_state != RecvState::APP || !msg_type || m_recv_len - type_len > MaxMessageLength(*msg_type)) {
+            LogDebug(BCLog::NET, "V2 transport error: %s packet too large (%u bytes), peer=%d\n",
+                     ignore ? "decoy" : m_recv_state != RecvState::APP ? "version" : msg_type ? SanitizeString(*msg_type) : "unknown",
+                     m_recv_len, m_nodeid);
+            return false;
+        }
+        m_recv_type_checked = true;
     } else if (m_recv_buffer.size() > BIP324PQCipher::LENGTH_LEN && m_recv_buffer.size() == m_recv_len + BIP324PQCipher::EXPANSION) {
         // Ciphertext received, decrypt it into m_recv_decode_buffer.
         // Note that it is impossible to reach this branch without hitting the branch above first,
@@ -1411,6 +1448,9 @@ size_t V2Transport::GetMaxBytesToProcess() noexcept
             // and encoded packet size, which includes the 3 bytes due to the packet length.
             // When transitioning from receiving the packet length to receiving its ciphertext,
             // the encrypted packet length is left in the receive buffer.
+            // QQuid: for a packet longer than the general limit, stop after its
+            // message type, which is checked before the rest is received.
+            if (NeedsV2TypeCheck()) return V2_TYPE_CHECK_BYTES - m_recv_buffer.size();
             return BIP324PQCipher::EXPANSION + m_recv_len - m_recv_buffer.size();
         }
     case RecvState::APP_READY:
