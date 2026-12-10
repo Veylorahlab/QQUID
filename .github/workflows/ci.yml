@@ -571,6 +571,15 @@ jobs:
           fi
           echo "::warning::Cannot set vm.mmap_rnd_bits; continuing with runner defaults"
 
+      - name: Register qemu for 32-bit ARM binaries
+        if: ${{ matrix.file-env == './ci/test/00_setup_env_arm.sh' }}
+        # The arm64 runner cannot run 32-bit ARM code natively. Tests that start
+        # helper processes need the kernel to hand those binaries to qemu.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
+          ls /proc/sys/fs/binfmt_misc/ | grep -i arm || true
+
       - name: CI script
         run: ./ci/test_run_all.sh
 
