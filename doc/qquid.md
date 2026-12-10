@@ -276,7 +276,9 @@ scriptSigs; `-scriptsigrulesheight=0` turns it on
 (`test/functional/feature_qquid_scriptsig_rules.py`). Witness spends were
 already fixed this way. Post-quantum signatures cannot be changed without the
 private key. The mempool applies the same rules, even with `-acceptnonstdtxn`, and drops
-entries that break them when the rules switch on.
+entries that break them when the rules switch on. Blocks already stored are not
+checked again, so changing `-scriptsigrulesheight` on a regtest node that already
+has blocks above the new height needs a fresh data directory or `-reindex`.
 
 The stack rule applies to the final stack only. A normal P2PKH scriptSig
 still pushes a signature and a public key, and the locking script uses both.
