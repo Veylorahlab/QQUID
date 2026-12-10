@@ -3,15 +3,15 @@
 .SH NAME
 qquid \- manual page for qquid v1.0.0
 .SH SYNOPSIS
-.B tidecoin
+.B qquid
 [\fI\,OPTIONS\/\fR] \fI\,COMMAND\/\fR...
 .SH OPTIONS
 .TP
 \fB\-m\fR, \fB\-\-multiprocess\fR
-Run multiprocess binaries tidecoin\-node, tidecoin\-gui.
+Run multiprocess binaries qquid\-node, qquid\-gui.
 .TP
 \fB\-M\fR, \fB\-\-monolithic\fR
-Run monolithic binaries qquidd, tidecoin\-qt. (Default behavior)
+Run monolithic binaries qquidd, qquid\-qt. (Default behavior)
 .TP
 \fB\-v\fR, \fB\-\-version\fR
 Show version information
@@ -21,19 +21,19 @@ Show full help message
 .SS "Commands:"
 .TP
 gui [ARGS]
-Start GUI, equivalent to running 'tidecoin\-qt [ARGS]' or 'tidecoin\-gui [ARGS]'.
+Start GUI, equivalent to running 'qquid\-qt [ARGS]' or 'qquid\-gui [ARGS]'.
 .TP
 node [ARGS]
-Start node, equivalent to running 'qquidd [ARGS]' or 'tidecoin\-node [ARGS]'.
+Start node, equivalent to running 'qquidd [ARGS]' or 'qquid\-node [ARGS]'.
 .TP
 rpc [ARGS]
-Call RPC method, equivalent to running 'tidecoin\-cli \fB\-named\fR [ARGS]'.
+Call RPC method, equivalent to running 'qquid\-cli \fB\-named\fR [ARGS]'.
 .TP
 wallet [ARGS]
-Call wallet command, equivalent to running 'tidecoin\-wallet [ARGS]'.
+Call wallet command, equivalent to running 'qquid\-wallet [ARGS]'.
 .TP
 tx [ARGS]
-Manipulate hex\-encoded transactions, equivalent to running 'tidecoin\-tx [ARGS]'.
+Manipulate hex\-encoded transactions, equivalent to running 'qquid\-tx [ARGS]'.
 .TP
 help
 Show full help message.
@@ -42,7 +42,7 @@ Show full help message.
 bench [ARGS]
 Run bench command, equivalent to running 'bench_tidecoin [ARGS]'.
 .IP
-chainstate [ARGS] Run tidecoin kernel chainstate util, equivalent to running 'tidecoin\-chainstate [ARGS]'.
+chainstate [ARGS] Run tidecoin kernel chainstate util, equivalent to running 'qquid\-chainstate [ARGS]'.
 test [ARGS]       Run unit tests, equivalent to running 'test_tidecoin [ARGS]'.
 test\-gui [ARGS]   Run GUI unit tests, equivalent to running 'test_tidecoin\-qt [ARGS]'.
 .SH COPYRIGHT

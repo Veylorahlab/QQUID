@@ -242,9 +242,10 @@ difficulty is low, so difficulty jumped thousands of times at the first
 retarget and could not fall again; whoever mined first could take the first
 7,200 blocks (288,000 QQD) in minutes; and a miner who joined, raised
 difficulty and left could stall the chain for weeks. The per-block rule
-never multiplies a target large enough to overflow, and the header-sync
-precheck of these bounds (`PermittedDifficultyTransition`) divides before it
-multiplies so it also works at the minimum difficulty.
+never multiplies a target large enough to overflow. During initial header
+sync, `HeadersSyncState` checks each header against the same 17-block moving
+average from block 1, and its fallback bound (`PermittedDifficultyTransition`)
+divides before it multiplies so it also works at the minimum difficulty.
 
 Simulated on the same formula:
 
@@ -263,21 +264,26 @@ A transaction's id covers its scriptSig. Bitcoin only blocks scriptSig
 changes in relay policy, so a miner can still change the id of a legacy
 (non-witness) spend, for example by re-encoding a push or adding an extra item.
 In QQuid, from genesis, consensus requires every scriptSig to be push-only, every
-push to use its shortest encoding, and every script to end with exactly one
-item on the stack (`SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA |
+push to use its shortest encoding, and the stack to hold exactly one item once
+the whole script check has finished (`SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA |
 SCRIPT_VERIFY_CLEANSTACK`, added in `GetBlockScriptFlags` from
 `nScriptSigRulesHeight`, which is 0 on mainnet and testnet). Regtest leaves the
 rule off by default so the inherited test suite can still build unusual
 scriptSigs; `-scriptsigrulesheight=0` turns it on
 (`test/functional/feature_qquid_scriptsig_rules.py`). Witness spends were
 already fixed this way. Post-quantum signatures cannot be changed without the
-private key. The mempool applies the same rules, even with `-acceptnonstdtxn`.
+private key. The mempool applies the same rules, even with `-acceptnonstdtxn`, and drops
+entries that break them when the rules switch on.
 
-These rules stop the common rewrites: adding opcodes, re-encoding a push, or
-adding extra stack items. They do not stop every rewrite. If a legacy or P2SH
-script discards one of its inputs (for example `<x> OP_DROP <pubkey>
-OP_CHECKSIG`), anyone can swap that input for another value and change the
-txid. The standard wallet outputs are witness outputs, whose txids cannot be
+The stack rule applies to the final stack only. A normal P2PKH scriptSig
+still pushes a signature and a public key, and the locking script uses both.
+
+These rules stop the common rewrites for standard scripts: adding opcodes,
+re-encoding a push, or adding stack items that the script does not use. They
+do not stop every rewrite. If a legacy or P2SH script discards an input (for
+example `<x> OP_DROP <pubkey> OP_CHECKSIG`) or accepts a different number of
+inputs (for example by checking `OP_DEPTH`), anyone can swap or add that input
+and change the txid. The standard wallet outputs are witness outputs, whose txids cannot be
 changed this way; applications that need fixed txids should use them.
 Exchanges should still track withdrawals by the outpoints they spend, not only
 by txid.

@@ -304,10 +304,14 @@ static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const Chainsta
     return flags;
 }
 
-static bool AuxpowScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
+static bool MempoolScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
 {
-    return GetAuxpowScriptFlags(old_tip ? old_tip->nHeight + 1 : 0, params) !=
-           GetAuxpowScriptFlags(new_tip ? new_tip->nHeight + 1 : 0, params);
+    // Height-activated script rules (PQ rules, QQuid scriptSig rules) can
+    // invalidate mempool entries when they switch on or off.
+    const int old_height{old_tip ? old_tip->nHeight + 1 : 0};
+    const int new_height{new_tip ? new_tip->nHeight + 1 : 0};
+    return GetAuxpowScriptFlags(old_height, params) != GetAuxpowScriptFlags(new_height, params) ||
+           GetScriptSigRuleFlags(old_height, params) != GetScriptSigRuleFlags(new_height, params);
 }
 
 static void LimitMempoolSize(CTxMemPool& pool, CCoinsViewCache& coins_cache)
@@ -3401,7 +3405,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
         if (!DisconnectTip(state, &disconnectpool)) {
             // This is likely a fatal error, but keep the mempool consistent,
             // just in case. Only remove from the mempool in this case.
-            MaybeUpdateMempoolForReorg(disconnectpool, false, AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
+            MaybeUpdateMempoolForReorg(disconnectpool, false, MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
 
             // If we're unable to disconnect a block during normal operation,
             // then that is a failure of our local system -- we should abort
@@ -3445,7 +3449,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
                     // A system error occurred (disk space, database error, ...).
                     // Make the mempool consistent with the current tip, just in case
                     // any observers try to use it before shutdown.
-                    MaybeUpdateMempoolForReorg(disconnectpool, false, AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
+                    MaybeUpdateMempoolForReorg(disconnectpool, false, MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
                     return false;
                 }
             } else {
@@ -3459,7 +3463,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
         }
     }
 
-    const bool recheck_scripts{AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus())};
+    const bool recheck_scripts{MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus())};
     if (fBlocksDisconnected || recheck_scripts) {
         // If any blocks were disconnected, disconnectpool may be non empty.  Add
         // any disconnected transactions back to the mempool.
@@ -3779,7 +3783,7 @@ bool Chainstate::InvalidateBlock(BlockValidationState& state, CBlockIndex* pinde
         // and we're not doing a very deep invalidation (in which case
         // keeping the mempool up to date is probably futile anyway).
         MaybeUpdateMempoolForReorg(disconnectpool, /*fAddToMempool=*/(++disconnected <= 10) && ret,
-                                  AuxpowScriptFlagsChanged(disconnected_tip, m_chain.Tip(), m_chainman.GetConsensus()));
+                                  MempoolScriptFlagsChanged(disconnected_tip, m_chain.Tip(), m_chainman.GetConsensus()));
         if (!ret) return false;
         CBlockIndex* new_tip{m_chain.Tip()};
         assert(disconnected_tip->pprev == new_tip);

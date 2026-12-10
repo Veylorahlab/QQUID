@@ -311,6 +311,64 @@ BOOST_AUTO_TEST_CASE(headers_sync_window_retarget_post_auxpow)
     BOOST_CHECK(!result.success);
 }
 
+BOOST_AUTO_TEST_CASE(headers_sync_mainnet_moving_average_targets)
+{
+    // Regression: with per-block retargeting from genesis, presync must check
+    // the moving-average rule, not only a bound against the previous target.
+    // Fast blocks, then slow blocks, then fast blocks again produce a valid
+    // step larger than 16% relative to the previous block.
+    const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const Consensus::Params& params{chain_params->GetConsensus()};
+    BOOST_REQUIRE(UsePerBlockRetarget(params, 1));
+
+    constexpr int LENGTH{160};
+    std::vector<CBlockIndex> index(LENGTH);
+    std::vector<uint256> hashes(LENGTH);
+    std::vector<CBlockHeader> headers;
+    uint32_t time{1'800'000'000};
+    for (int height = 0; height < LENGTH; ++height) {
+        CBlockHeader header;
+        header.nVersion = 4;
+        if (height > 0) {
+            time += (height > 100 && height <= 117) ? 3600 : 1;
+            header.hashPrevBlock = hashes[height - 1];
+        }
+        header.nTime = time;
+        header.nBits = height == 0 ? chain_params->GenesisBlock().nBits : GetNextWorkRequired(&index[height - 1], &header, params);
+        hashes[height] = header.GetHash();
+        index[height].nVersion = header.nVersion;
+        index[height].nTime = header.nTime;
+        index[height].nBits = header.nBits;
+        index[height].phashBlock = &hashes[height];
+        index[height].nHeight = height;
+        if (height > 0) {
+            index[height].pprev = &index[height - 1];
+            headers.push_back(header);
+        }
+    }
+
+    // The sequence must contain a step that the previous-target bound rejects.
+    bool has_large_step{false};
+    for (int height = 1; height < LENGTH; ++height) {
+        if (!PermittedDifficultyTransition(params, height, index[height - 1].nBits, index[height].nBits)) has_large_step = true;
+    }
+    BOOST_REQUIRE(has_large_step);
+
+    HeadersSyncState sync{0, params, &index[0], ~arith_uint256{0}};
+    const auto result{sync.ProcessNextHeaders(headers, true)};
+    BOOST_CHECK(result.success);
+    BOOST_CHECK(sync.GetState() == HeadersSyncState::State::PRESYNC);
+
+    // A header that does not follow the moving average is still rejected.
+    std::vector<CBlockHeader> bad{headers.begin(), headers.begin() + 130};
+    arith_uint256 target;
+    target.SetCompact(bad.back().nBits);
+    target /= 4;
+    bad.back().nBits = target.GetCompact();
+    HeadersSyncState bad_sync{0, params, &index[0], ~arith_uint256{0}};
+    BOOST_CHECK(!bad_sync.ProcessNextHeaders(bad, true).success);
+}
+
 BOOST_AUTO_TEST_CASE(headers_sync_mainnet_launch_headers)
 {
     // Regression: presync must accept mainnet launch headers that keep the
@@ -325,8 +383,10 @@ BOOST_AUTO_TEST_CASE(headers_sync_mainnet_launch_headers)
     for (size_t history : {1U, 30U}) {
         CheckRetargetBothPhases(params, 1, genesis_bits, genesis_bits, true, 1);
         CheckRetargetBothPhases(params, 40, genesis_bits, arith_uint256{target / 10 * 9}.GetCompact(), true, history);
-        CheckRetargetBothPhases(params, 40, genesis_bits, arith_uint256{target / 4}.GetCompact(), false, history);
     }
+    // With a full averaging window of history, a target far from the moving
+    // average is rejected. (With less history presync cannot judge it yet.)
+    CheckRetargetBothPhases(params, 40, genesis_bits, arith_uint256{target / 4}.GetCompact(), false, 30);
 }
 
 BOOST_AUTO_TEST_CASE(headers_sync_legacy_retarget)

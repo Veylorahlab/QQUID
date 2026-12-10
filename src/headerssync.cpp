@@ -438,17 +438,20 @@ void HeadersSyncState::PushRetargetSample(uint32_t nbits, int64_t mtp)
 
 bool HeadersSyncState::CheckWindowAwareRetarget(uint32_t prev_nbits, uint32_t next_nbits, int64_t next_time, int64_t prev_time, int64_t next_height) const
 {
-    // Legacy transitions do not need averaging samples. This also covers
-    // normal heights when AuxPoW activation is disabled.
-    if (next_height < m_consensus_params.nAuxpowStartHeight) {
+    // Legacy transitions do not need averaging samples.
+    if (!UsePerBlockRetarget(m_consensus_params, next_height)) {
         return PermittedDifficultyTransition(m_consensus_params, next_height, prev_nbits, next_nbits);
     }
 
     const int64_t win = m_consensus_params.nPowAveragingWindow;
     if (static_cast<int64_t>(m_recent_nbits.size()) < win || static_cast<int64_t>(m_recent_mtp.size()) < win + 1) return true;
 
-    // During the first averaging window after AuxPoW activation, tolerate legacy-era difficulty samples.
-    if (next_height <= static_cast<int64_t>(m_consensus_params.nAuxpowStartHeight) + win) {
+    // During the first averaging window after per-block retargeting starts
+    // (from QQuid's nPerBlockRetargetHeight or AuxPoW activation), tolerate
+    // legacy-era difficulty samples.
+    const int64_t per_block_start{std::min<int64_t>(m_consensus_params.nPerBlockRetargetHeight,
+                                                    m_consensus_params.nAuxpowStartHeight)};
+    if (next_height <= per_block_start + win) {
         return true;
     }
 

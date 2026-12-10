@@ -36,14 +36,23 @@ from test_framework.wallet import (
 )
 
 
+ACTIVATION = 115
+
+
 class QQuidScriptSigRulesTest(BitcoinTestFramework):
     def set_test_params(self):
-        self.num_nodes = 2
+        self.num_nodes = 3
         self.setup_clean_chain = True
         # node0 enforces the rules from genesis, node1 uses the regtest default (off).
         # node0 also relays non-standard transactions, so only the scriptSig
         # rules can reject them from its mempool.
-        self.extra_args = [["-scriptsigrulesheight=0", "-acceptnonstdtxn=1"], []]
+        # node2 turns the rules on at height ACTIVATION, to test the mempool
+        # at activation.
+        self.extra_args = [
+            ["-scriptsigrulesheight=0", "-acceptnonstdtxn=1"],
+            [],
+            [f"-scriptsigrulesheight={ACTIVATION}", "-acceptnonstdtxn=1"],
+        ]
 
     def setup_network(self):
         self.setup_nodes()
@@ -59,7 +68,7 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
         })
 
     def run_test(self):
-        for node in self.nodes:
+        for node in self.nodes[:2]:
             wallet = MiniWallet(node, mode=MiniWalletMode.RAW_OP_TRUE)
             self.generate(wallet, 110, sync_fun=self.no_op)
             base = wallet.create_self_transfer()["tx"]
@@ -93,6 +102,30 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
                     assert_raises_rpc_error(-26, None, node.sendrawtransaction, tx.serialize().hex())
                 else:
                     assert_equal(result, None)
+
+        self.test_mempool_at_activation()
+
+    def test_mempool_at_activation(self):
+        node = self.nodes[2]
+        wallet = MiniWallet(node, mode=MiniWalletMode.RAW_OP_TRUE)
+        self.generate(wallet, ACTIVATION - 2, sync_fun=self.no_op)
+        assert_equal(node.getblockcount(), ACTIVATION - 2)
+
+        self.log.info("node2: a non-push scriptSig is accepted before activation")
+        tx = wallet.create_self_transfer()["tx"]
+        tx.vin[0].scriptSig = CScript([OP_NOP])
+        tx.vout.append(CTxOut(0, CScript([OP_RETURN, b"\x00" * 40])))
+        txid = node.sendrawtransaction(tx.serialize().hex())
+        assert txid in node.getrawmempool()
+
+        self.log.info("node2: it leaves the mempool when the next block activates the rules")
+        self.generateblock(node, "raw(51)", [], sync_fun=self.no_op)
+        assert_equal(node.getblockcount(), ACTIVATION - 1)
+        assert txid not in node.getrawmempool()
+        # Block templates no longer include it.
+        tmpl = node.getblocktemplate(NORMAL_GBT_REQUEST_PARAMS)
+        assert txid not in [t["txid"] for t in tmpl["transactions"]]
+        self.generate(node, 1, sync_fun=self.no_op)
 
 
 if __name__ == '__main__':
