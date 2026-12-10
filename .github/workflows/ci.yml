@@ -276,7 +276,7 @@ jobs:
         run: |
           if [[ "${{ matrix.job-type }}" == "standard" ]]; then
             expected=(
-              tidecoin.exe
+              qquid.exe
               qquidd.exe
               qquid-cli.exe
               qquid-tx.exe
@@ -309,7 +309,7 @@ jobs:
         if: matrix.job-type == 'standard'
         working-directory: build
         env:
-          TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\tidecoin.exe'
+          TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\qquid.exe'
           TIDECOIND: '${{ github.workspace }}\build\bin\Release\qquidd.exe'
           TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\qquid-cli.exe'
           TIDECOINTX: '${{ github.workspace }}\build\bin\Release\qquid-tx.exe'
@@ -405,7 +405,7 @@ jobs:
       - name: Verify expected cross-built binary names
         run: |
           expected=(
-            tidecoin.exe
+            qquid.exe
             qquidd.exe
             qquid-cli.exe
             qquid-tx.exe
