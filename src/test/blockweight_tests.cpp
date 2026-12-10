@@ -162,7 +162,6 @@ BOOST_AUTO_TEST_CASE(limit_cache_reset_and_missing_weights)
     Consensus::Params params;
     params.nBlockWeightPeriod = 10;
     params.nBlockWeightWindow = 10;
-    constexpr uint64_t F{BLOCK_WEIGHT_PENALTY_FREE_FLOOR};
 
     ResetPenaltyFreeBlockWeightCache();
     BOOST_CHECK_EQUAL(PenaltyFreeBlockWeightCacheSize(), 0U);
