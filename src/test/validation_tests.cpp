@@ -24,9 +24,10 @@ BOOST_FIXTURE_TEST_SUITE(validation_tests, TestingSetup)
 
 static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
 {
-    // Tidecoin subsidy schedule:
+    // Subsidy schedule:
     // - Initial subsidy is 40 * COIN.
-    // - At each step, the subsidy quarters (right shift by 2).
+    // - At each of the first three steps, the subsidy quarters (right shift by 2).
+    // - After that it stays at TAIL_EMISSION (0.625 * COIN) forever.
     // - The distance between steps doubles each time (cumulative height schedule).
     //
     // This test checks behavior at each subsidy transition boundary.
@@ -40,12 +41,13 @@ static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
     int64_t interval{interval0};
     int64_t boundary_height{interval0};
 
-    // Iterate transitions until we either hit the int height limit or subsidy reaches 0.
+    // Iterate transitions until we hit the int height limit.
     for (int step = 0; step <= 64; ++step) {
         if (boundary_height > std::numeric_limits<int>::max()) break;
 
         const int boundary{static_cast<int>(boundary_height)};
-        const CAmount expected{prev_subsidy >> 2};
+        // After three quarterings the subsidy stays at the tail emission.
+        const CAmount expected{step < TAIL_EMISSION_STEP ? prev_subsidy >> 2 : TAIL_EMISSION};
         BOOST_TEST_CONTEXT("step=" << step << " boundary=" << boundary_height << " interval0=" << interval0) {
             if (boundary > 0) {
                 BOOST_CHECK_EQUAL(GetBlockSubsidy(boundary - 1, consensusParams), prev_subsidy);
@@ -54,8 +56,8 @@ static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
             BOOST_CHECK_EQUAL(GetBlockSubsidy(boundary, consensusParams), expected);
         }
 
+        BOOST_CHECK(expected > 0);
         prev_subsidy = expected;
-        if (prev_subsidy == 0) break;
 
         // Next boundary increases by a doubled interval.
         if (interval > (std::numeric_limits<int64_t>::max() / 2)) break;
@@ -83,10 +85,10 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
 BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    // Exact total subsidy up to a fixed height, based on the Quidpay subsidy schedule.
+    // Exact total subsidy up to a fixed height, based on the subsidy schedule with tail emission.
     // Keeping this as a constant catches accidental changes to emission parameters.
     constexpr int64_t max_height{14'000'000};
-    constexpr CAmount expected_total{CAmount{3942382812500000}};
+    constexpr CAmount expected_total{CAmount{4238281250000000}};
 
     const auto& consensus{chainParams->GetConsensus()};
     BOOST_CHECK(consensus.nSubsidyHalvingInterval > 0);
@@ -110,39 +112,67 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
         height = end;
         if (height >= max_height) break;
 
-        // Move to next step: quarter subsidy and double interval.
-        subsidy >>= 2;
+        // Move to next step: quarter subsidy (down to the tail) and double interval.
+        subsidy = std::max(subsidy >> 2, TAIL_EMISSION);
         interval *= 2;
         next_change += interval;
-
-        if (subsidy == 0) break;
     }
 
     BOOST_CHECK_EQUAL(sum, expected_total);
 }
 
-BOOST_AUTO_TEST_CASE(quidpay_total_supply_test)
+BOOST_AUTO_TEST_CASE(tail_emission_test)
 {
-    // Quidpay: total issuance over the whole schedule must stay within the 41M
-    // cap. Within the first ~4,000 years (12 eras, before heights exceed
-    // INT_MAX) it reaches 40,990,000+ QPAY.
+    // Mainnet schedule: 40, 10 and 2.5 QPAY per block for the first three
+    // stages, then a permanent tail of exactly 0.625 QPAY per block.
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus{chainParams->GetConsensus()};
     BOOST_CHECK_EQUAL(consensus.nSubsidyHalvingInterval, 512500);
+    BOOST_CHECK_EQUAL(TAIL_EMISSION, 5 * COIN / 8);
+
+    // Stage boundaries: 512,500 / 1,537,500 / 3,587,500.
     BOOST_CHECK_EQUAL(GetBlockSubsidy(0, consensus), 40 * COIN);
-    CAmount total{0};
-    int64_t height{0};
-    int64_t interval{consensus.nSubsidyHalvingInterval};
-    while (true) {
-        const CAmount subsidy{GetBlockSubsidy(static_cast<int>(std::min<int64_t>(height, std::numeric_limits<int>::max())), consensus)};
-        if (subsidy == 0 || height > std::numeric_limits<int>::max()) break;
-        total += subsidy * interval;
-        height += interval;
-        interval *= 2;
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(512'499, consensus), 40 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(512'500, consensus), 10 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1'537'499, consensus), 10 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1'537'500, consensus), 5 * COIN / 2);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(3'587'499, consensus), 5 * COIN / 2);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(3'587'500, consensus), TAIL_EMISSION);
+
+    // The tail never changes again, out to the largest representable height.
+    for (const int64_t h : {int64_t{3'587'501}, int64_t{7'687'500}, int64_t{7'687'501}, int64_t{15'887'500},
+                            int64_t{100'000'000}, int64_t{1'000'000'000}, int64_t{std::numeric_limits<int>::max()}}) {
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(static_cast<int>(h), consensus), TAIL_EMISSION);
     }
-    BOOST_CHECK(total <= MAX_MONEY);
-    BOOST_CHECK_EQUAL(MAX_MONEY, 41'000'000 * COIN);
-    BOOST_CHECK(total > 40'990'000 * COIN);
+
+    // The reward is never zero at any height (sampled every stage boundary
+    // and in between, for main, test, regtest and a range of intervals).
+    for (const int interval : {consensus.nSubsidyHalvingInterval, 20, 150, 1000, 1}) {
+        Consensus::Params p{consensus};
+        p.nSubsidyHalvingInterval = interval;
+        for (int64_t h{0}; h <= std::numeric_limits<int>::max(); h = h * 2 + 1) {
+            BOOST_CHECK(GetBlockSubsidy(static_cast<int>(h), p) >= TAIL_EMISSION);
+        }
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(std::numeric_limits<int>::max(), p), TAIL_EMISSION);
+    }
+
+    // Supply when the tail starts (~year 6.8): 35,875,000 QPAY, as planned.
+    const CAmount at_tail{40 * COIN * 512'500 + 10 * COIN * 1'025'000 + 5 * COIN / 2 * 2'050'000};
+    BOOST_CHECK_EQUAL(at_tail, 35'875'000 * COIN);
+    // Long-run issuance: 0.625 QPAY * 1440 blocks/day = 900 QPAY a day.
+    BOOST_CHECK_EQUAL(TAIL_EMISSION * 1440, 900 * COIN);
+
+    // MAX_MONEY is a per-amount sanity bound, not a supply cap. Total supply
+    // at the largest representable height (~4,080 years of blocks) stays far
+    // below int64_t, and passes MAX_MONEY only after about 500 years.
+    BOOST_CHECK_EQUAL(MAX_MONEY, 200'000'000 * COIN);
+    const int64_t tail_blocks_to_max_height{int64_t{std::numeric_limits<int>::max()} - 3'587'500 + 1};
+    const CAmount supply_at_max_height{at_tail + TAIL_EMISSION * tail_blocks_to_max_height};
+    BOOST_CHECK(supply_at_max_height > 0);
+    BOOST_CHECK(supply_at_max_height < std::numeric_limits<CAmount>::max() / 4);
+    const int64_t blocks_per_year{1440 * 365};
+    BOOST_CHECK(at_tail + TAIL_EMISSION * (500 * blocks_per_year - 3'587'500) < MAX_MONEY);
+
     // The genesis block creates no spendable coins: no premine.
     BOOST_CHECK_EQUAL(chainParams->GenesisBlock().vtx[0]->vout[0].nValue, 0);
     BOOST_CHECK(chainParams->GenesisBlock().vtx[0]->vout[0].scriptPubKey.IsUnspendable());

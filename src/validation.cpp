@@ -1976,10 +1976,10 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
         }
         interval *= 2;
     }
-    // Force block reward to zero when right shift is undefined.
-    if ((halvings * 2) >= 64) {
-        return 0;
-    }
+    // Quidpay tail emission: the subsidy quarters three times (40 -> 10 ->
+    // 2.5 -> 0.625 QPAY) and then stays at 0.625 QPAY per block forever, so
+    // miners are always paid. There is no hard supply cap.
+    halvings = std::min(halvings, TAIL_EMISSION_STEP);
 
     CAmount nSubsidy = 40 * COIN;
     // Subsidy quarters each step with a doubling interval schedule.

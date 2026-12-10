@@ -75,6 +75,27 @@ BOOST_AUTO_TEST_CASE(subsidy_penalty)
     BOOST_CHECK_EQUAL(PenalizedSubsidy(0, 2 * N, N), 0);
 }
 
+BOOST_AUTO_TEST_CASE(subsidy_penalty_tail_emission)
+{
+    // The size penalty applies to the 0.625 QPAY tail exactly as to earlier
+    // stages, at the largest penalty-free weight too.
+    constexpr CAmount T{TAIL_EMISSION};
+    for (const uint64_t N : {uint64_t{BLOCK_WEIGHT_PENALTY_FREE_FLOOR}, uint64_t{MAX_BLOCK_WEIGHT / 2}}) {
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N, N), T);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + N / 2, N), T * 3 / 4);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + N / 10, N), T * 99 / 100);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + 1, N), T - 1);
+        BOOST_CHECK(PenalizedSubsidy(T, 2 * N - 1, N) < T / 10000);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, 2 * N, N), 0);
+        CAmount prev{T};
+        for (uint64_t w = N; w <= 2 * N; w += N / 256) {
+            const CAmount cur{PenalizedSubsidy(T, w, N)};
+            BOOST_CHECK(cur >= 0 && cur <= prev);
+            prev = cur;
+        }
+    }
+}
+
 namespace {
 struct FakeChain {
     //! Distinct per chain: the limit cache is keyed by block hash.

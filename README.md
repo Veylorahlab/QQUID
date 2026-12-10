@@ -10,7 +10,7 @@ from Bitcoin Core. No part of Quidpay has had an independent security audit yet.
 | **Smallest unit** | quidlet (0.00000001 QPAY) |
 | **Proof of work** | yespower, CPU-friendly and memory-hard |
 | **Block time** | 60 seconds |
-| **Max supply** | 41,000,000 QPAY |
+| **Emission** | 40 QPAY per block, quartering three times (10, then 2.5), then 0.625 QPAY per block forever. No hard cap |
 | **Premine** | None. The genesis output is unspendable |
 | **Default port** | 41410 |
 | **License** | MIT |
