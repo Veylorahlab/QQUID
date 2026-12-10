@@ -1,5 +1,5 @@
 diff --git a/src/pq/ml-kem-1024/api.h b/src/pq/ml-kem-1024/api.h
-index 44bf7ccddb55562f7f4ef306b56d83a4b43046d6..c577d79fb9a66e518a792cb66d6695a7c4b30b01 100644
+index 3f69c5545167783f7f05a8d9c155cabab7bd6f40..a79f8345bb97a27e428178a6e81210013f60e218 100644
 --- a/src/pq/ml-kem-1024/api.h
 +++ b/src/pq/ml-kem-1024/api.h
 @@ -9,10 +9,22 @@
@@ -26,7 +26,7 @@ index 44bf7ccddb55562f7f4ef306b56d83a4b43046d6..c577d79fb9a66e518a792cb66d6695a7
 +
  #endif
 diff --git a/src/pq/ml-kem-1024/indcpa.c b/src/pq/ml-kem-1024/indcpa.c
-index 3eed8f4e2fcbf53dfc7b54c86849a977078e7b5f..2ed91a5f07a04fd6dd1d565f6cef63b49582405c 100644
+index b6123b070a2cd5f69ab7bbd349566ef3d93adce0..cf34a6c716327de726c85f06b5c8fdda0945b7b2 100644
 --- a/src/pq/ml-kem-1024/indcpa.c
 +++ b/src/pq/ml-kem-1024/indcpa.c
 @@ -1,9 +1,10 @@
@@ -41,7 +41,7 @@ index 3eed8f4e2fcbf53dfc7b54c86849a977078e7b5f..2ed91a5f07a04fd6dd1d565f6cef63b4
  #include "symmetric.h"
  #include <stddef.h>
  #include <stdint.h>
-@@ -232,6 +233,10 @@ void PQCLEAN_MLKEM1024_CLEAN_indcpa_keypair_derand(uint8_t pk[KYBER_INDCPA_PUBLIC
+@@ -232,6 +233,10 @@ void PQCLEAN_MLKEM1024_CLEAN_indcpa_keypair_derand(uint8_t pk[KYBER_INDCPA_PUBLI
 
      pack_sk(sk, &skpv);
      pack_pk(pk, &pkpv, publicseed);
@@ -73,7 +73,7 @@ index 3eed8f4e2fcbf53dfc7b54c86849a977078e7b5f..2ed91a5f07a04fd6dd1d565f6cef63b4
 +    pq_cleanse(&mp, sizeof mp);
  }
 diff --git a/src/pq/ml-kem-1024/kem.c b/src/pq/ml-kem-1024/kem.c
-index 3d3eae32889c4b01cedd661bca52f28be4b97218..e7c9fd49cf5145a549ef7b2bbfe89e9326645d32 100644
+index a0a25b672e615a01f1187a9a153ee59a60a4a0ff..7b2a6c2541483cc6ac14ad2518b29627e2571bf1 100644
 --- a/src/pq/ml-kem-1024/kem.c
 +++ b/src/pq/ml-kem-1024/kem.c
 @@ -1,7 +1,8 @@
@@ -121,7 +121,7 @@ index 3d3eae32889c4b01cedd661bca52f28be4b97218..e7c9fd49cf5145a549ef7b2bbfe89e93
      return 0;
  }
 diff --git a/src/pq/ml-kem-1024/kem.h b/src/pq/ml-kem-1024/kem.h
-index ed79efd15986a4ba56b2d28823b6074e5445532a..771cca189d0e915346eb79cf1b7d51aea2594e22 100644
+index 042ad0be6c899b40f72f80565e820cb841c87add..1132b9d2d98ce648034a59efd711d7188d1147e0 100644
 --- a/src/pq/ml-kem-1024/kem.h
 +++ b/src/pq/ml-kem-1024/kem.h
 @@ -10,6 +10,10 @@
@@ -135,7 +135,7 @@ index ed79efd15986a4ba56b2d28823b6074e5445532a..771cca189d0e915346eb79cf1b7d51ae
  int PQCLEAN_MLKEM1024_CLEAN_crypto_kem_keypair_derand(uint8_t *pk, uint8_t *sk, const uint8_t *coins);
 
  int PQCLEAN_MLKEM1024_CLEAN_crypto_kem_keypair(uint8_t *pk, uint8_t *sk);
-@@ -20,4 +24,8 @@ int PQCLEAN_MLKEM1024_CLEAN_crypto_kem_enc(uint8_t *ct, uint8_t *ss, const uint8_
+@@ -20,4 +24,8 @@ int PQCLEAN_MLKEM1024_CLEAN_crypto_kem_enc(uint8_t *ct, uint8_t *ss, const uint8
 
  int PQCLEAN_MLKEM1024_CLEAN_crypto_kem_dec(uint8_t *ss, const uint8_t *ct, const uint8_t *sk);
 
@@ -145,7 +145,7 @@ index ed79efd15986a4ba56b2d28823b6074e5445532a..771cca189d0e915346eb79cf1b7d51ae
 +
  #endif
 diff --git a/src/pq/ml-kem-1024/poly.c b/src/pq/ml-kem-1024/poly.c
-index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0dd6fa442e 100644
+index 0012d08ea5fd9869d2208daf7554f08f6ca3d853..52321b646519ea11e62dd40feb835fa9fc41fef8 100644
 --- a/src/pq/ml-kem-1024/poly.c
 +++ b/src/pq/ml-kem-1024/poly.c
 @@ -1,3 +1,4 @@
@@ -153,7 +153,7 @@ index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0d
  #include "cbd.h"
  #include "ntt.h"
  #include "params.h"
-@@ -79,10 +80,10 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_tobytes(uint8_t r[KYBER_POLYBYTES], const poly
+@@ -91,10 +92,10 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_tobytes(uint8_t r[KYBER_POLYBYTES], const poly
 
      for (i = 0; i < KYBER_N / 2; i++) {
          // map to positive standard representatives
@@ -168,7 +168,7 @@ index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0d
          r[3 * i + 0] = (uint8_t)(t0 >> 0);
          r[3 * i + 1] = (uint8_t)((t0 >> 8) | (t1 << 4));
          r[3 * i + 2] = (uint8_t)(t1 >> 4);
-@@ -141,7 +142,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], const
+@@ -153,7 +154,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_tomsg(uint8_t msg[KYBER_INDCPA_MSGBYTES], cons
      for (i = 0; i < KYBER_N / 8; i++) {
          msg[i] = 0;
          for (j = 0; j < 8; j++) {
@@ -177,7 +177,7 @@ index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0d
              // t += ((int16_t)t >> 15) & KYBER_Q;
              // t  = (((t << 1) + KYBER_Q/2)/KYBER_Q) & 1;
              t <<= 1;
-@@ -170,6 +171,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_getnoise_eta1(poly *r, const uint8_t seed[KYBER
+@@ -182,6 +183,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_getnoise_eta1(poly *r, const uint8_t seed[KYBE
      uint8_t buf[KYBER_ETA1 * KYBER_N / 4];
      prf(buf, sizeof(buf), seed, nonce);
      PQCLEAN_MLKEM1024_CLEAN_poly_cbd_eta1(r, buf);
@@ -185,7 +185,7 @@ index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0d
  }
 
  /*************************************************
-@@ -188,6 +190,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_getnoise_eta2(poly *r, const uint8_t seed[KYBER
+@@ -200,6 +202,7 @@ void PQCLEAN_MLKEM1024_CLEAN_poly_getnoise_eta2(poly *r, const uint8_t seed[KYBE
      uint8_t buf[KYBER_ETA2 * KYBER_N / 4];
      prf(buf, sizeof(buf), seed, nonce);
      PQCLEAN_MLKEM1024_CLEAN_poly_cbd_eta2(r, buf);
@@ -194,7 +194,7 @@ index e179de8830df7ff1a00dbb9b03a9bf48967c7e7f..b38fafc7b9a054a69740e39e52682b0d
 
 
 diff --git a/src/pq/ml-kem-1024/polyvec.c b/src/pq/ml-kem-1024/polyvec.c
-index 5111056df2d5f7b917a1bd06a5931326ac13a582..a67b4f2aa71fae98f8fbae889fcdd11aef77b0dd 100644
+index db51e5eb5c04dc91b6c7bbd62faae0156cc54d4e..0c66ebd0b3b2496a95c17a1456ed6be9ef950182 100644
 --- a/src/pq/ml-kem-1024/polyvec.c
 +++ b/src/pq/ml-kem-1024/polyvec.c
 @@ -1,3 +1,4 @@
@@ -202,18 +202,18 @@ index 5111056df2d5f7b917a1bd06a5931326ac13a582..a67b4f2aa71fae98f8fbae889fcdd11a
  #include "params.h"
  #include "poly.h"
  #include "polyvec.h"
-@@ -20,8 +21,8 @@ void PQCLEAN_MLKEM1024_CLEAN_polyvec_compress(uint8_t r[KYBER_POLYVECCOMPRESSEDBY
+@@ -20,8 +21,8 @@ void PQCLEAN_MLKEM1024_CLEAN_polyvec_compress(uint8_t r[KYBER_POLYVECCOMPRESSEDB
      for (i = 0; i < KYBER_K; i++) {
-         for (j = 0; j < KYBER_N / 4; j++) {
-             for (k = 0; k < 4; k++) {
--                t[k]  = a->vec[i].coeffs[4 * j + k];
+         for (j = 0; j < KYBER_N / 8; j++) {
+             for (k = 0; k < 8; k++) {
+-                t[k]  = a->vec[i].coeffs[8 * j + k];
 -                t[k] += ((int16_t)t[k] >> 15) & KYBER_Q;
-+                t[k]  = (uint16_t)a->vec[i].coeffs[4 * j + k];
++                t[k]  = (uint16_t)a->vec[i].coeffs[8 * j + k];
 +                t[k] = (uint16_t)(t[k] + (((int16_t)t[k] >> 15) & KYBER_Q));
-                 /*      t[k]  = ((((uint32_t)t[k] << 10) + KYBER_Q/2)/ KYBER_Q) & 0x3ff; */
+                 /*      t[k]  = ((((uint32_t)t[k] << 11) + KYBER_Q/2)/KYBER_Q) & 0x7ff; */
                  d0 = t[k];
-                 d0 <<= 10;
-@@ -153,6 +154,7 @@ void PQCLEAN_MLKEM1024_CLEAN_polyvec_basemul_acc_montgomery(poly *r, const polyve
+                 d0 <<= 11;
+@@ -163,6 +164,7 @@ void PQCLEAN_MLKEM1024_CLEAN_polyvec_basemul_acc_montgomery(poly *r, const polyv
      }
 
      PQCLEAN_MLKEM1024_CLEAN_poly_reduce(r);
@@ -222,7 +222,7 @@ index 5111056df2d5f7b917a1bd06a5931326ac13a582..a67b4f2aa71fae98f8fbae889fcdd11a
 
  /*************************************************
 diff --git a/src/pq/ml-kem-1024/reduce.c b/src/pq/ml-kem-1024/reduce.c
-index c3bbc145eaccebb4c110525fb2772d92fe0cb973..532e4bee648ff1c4a9b782111fe91b0740dccf9d 100644
+index 7d28ce2c31d8f93a983b4eeb4c15f9c2e9d634d8..9bb1b1d05491290899edae689f18a699f7e0fd1b 100644
 --- a/src/pq/ml-kem-1024/reduce.c
 +++ b/src/pq/ml-kem-1024/reduce.c
 @@ -16,7 +16,7 @@
@@ -235,7 +235,7 @@ index c3bbc145eaccebb4c110525fb2772d92fe0cb973..532e4bee648ff1c4a9b782111fe91b07
      return t;
  }
 diff --git a/src/pq/ml-kem-1024/symmetric-shake.c b/src/pq/ml-kem-1024/symmetric-shake.c
-index 5c788e406cf774b9b302f536147f1f5af3df1f92..6443be1d721946f861df6eff6617edd29632c9f5 100644
+index aff4b66fb4554f61d9f3678fea6469a0b4a993d0..f9b43c47446389c2b5336465bb858d690cf8b628 100644
 --- a/src/pq/ml-kem-1024/symmetric-shake.c
 +++ b/src/pq/ml-kem-1024/symmetric-shake.c
 @@ -1,3 +1,4 @@
@@ -243,7 +243,7 @@ index 5c788e406cf774b9b302f536147f1f5af3df1f92..6443be1d721946f861df6eff6617edd2
  #include "fips202.h"
  #include "params.h"
  #include "symmetric.h"
-@@ -46,6 +47,7 @@ void PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, cons
+@@ -46,6 +47,7 @@ void PQCLEAN_MLKEM1024_CLEAN_kyber_shake256_prf(uint8_t *out, size_t outlen, con
      extkey[KYBER_SYMBYTES] = nonce;
 
      shake256(out, outlen, extkey, sizeof(extkey));
@@ -252,7 +252,7 @@ index 5c788e406cf774b9b302f536147f1f5af3df1f92..6443be1d721946f861df6eff6617edd2
 
  /*************************************************
 diff --git a/src/pq/ml-kem-1024/verify.c b/src/pq/ml-kem-1024/verify.c
-index b913890413191884db6dfd823e80f3c5418bf234..9f660d40c2271c8a91c489378165d490abdf1910 100644
+index 08accb993fcc6359b5a44944b033f6f5e7d581d2..a847dfd9330ffda4b09be0520bdc5c02c3d1b664 100644
 --- a/src/pq/ml-kem-1024/verify.c
 +++ b/src/pq/ml-kem-1024/verify.c
 @@ -1,4 +1,4 @@
@@ -261,7 +261,7 @@ index b913890413191884db6dfd823e80f3c5418bf234..9f660d40c2271c8a91c489378165d490
  #include "verify.h"
  #include <stddef.h>
  #include <stdint.h>
-@@ -43,7 +43,7 @@ void PQCLEAN_MLKEM1024_CLEAN_cmov(uint8_t *r, const uint8_t *x, size_t len, uint8
+@@ -43,7 +43,7 @@ void PQCLEAN_MLKEM1024_CLEAN_cmov(uint8_t *r, const uint8_t *x, size_t len, uint
 
      PQCLEAN_PREVENT_BRANCH_HACK(b);
 
@@ -270,7 +270,7 @@ index b913890413191884db6dfd823e80f3c5418bf234..9f660d40c2271c8a91c489378165d490
      for (i = 0; i < len; i++) {
          r[i] ^= b & (r[i] ^ x[i]);
      }
-@@ -62,6 +62,6 @@ void PQCLEAN_MLKEM1024_CLEAN_cmov(uint8_t *r, const uint8_t *x, size_t len, uint8
+@@ -62,6 +62,6 @@ void PQCLEAN_MLKEM1024_CLEAN_cmov(uint8_t *r, const uint8_t *x, size_t len, uint
  *              uint8_t b:        Condition bit; has to be in {0,1}
  **************************************************/
  void PQCLEAN_MLKEM1024_CLEAN_cmov_int16(int16_t *r, int16_t v, uint16_t b) {

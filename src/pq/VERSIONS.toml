@@ -27,6 +27,14 @@ paths = [
   "crypto_sign/ml-dsa-87/clean",
 ]
 
+[[snapshots]]
+upstream_commit = "0586a824fc0d49df0b6b6e9179d8d15d06d0974f"
+archive_file = "src/pq/upstream/pqclean-0586a824fc0d49df0b6b6e9179d8d15d06d0974f.tar.gz"
+sha256 = "35bc2f021c85a54380e978fdbd3a8e5ef6f0705b4549c2fbf999a1dea9196173"
+paths = [
+  "crypto_kem/ml-kem-1024/clean",
+]
+
 [settings]
 ignored_upstream_files = ["Makefile", "Makefile.Microsoft_nmake"]
 
@@ -227,9 +235,9 @@ status = "patched"
 local_path = "src/pq/ml-kem-1024"
 upstream_path = "crypto_kem/ml-kem-1024/clean"
 upstream_commit = "0586a824fc0d49df0b6b6e9179d8d15d06d0974f"
-import_commit = "qquid"
+import_commit = "aca44f19f642afaaeb715bce5359c1b589a1df09"
 local_patch_set = ["ml-kem-1024-local-adaptations"]
-notes = "QQuid: PQClean ML-KEM-1024 clean implementation (NIST category 5) with the Tidecoin ML-KEM integration deltas ported. Not in the checked-in 3730b32 archive; fetched from PQClean at the listed commit."
+notes = "QQuid: PQClean ML-KEM-1024 clean implementation (NIST category 5) with the Tidecoin ML-KEM integration deltas ported. Its origin files are preserved in the second snapshot archive."
 
 [[native_adapters]]
 name = "pq-randombytes-adapter"

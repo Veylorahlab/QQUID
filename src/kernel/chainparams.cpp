@@ -90,14 +90,14 @@ static constexpr uint32_t QQUID_TEST_GENESIS_NONCE{733};
 
 #ifdef QQUID_MINE_GENESIS
 #include <arith_uint256.h>
-#include <cstdio>
+#include <iostream>
 static void QQuidMineGenesis(CBlock& genesis, const Consensus::Params&, const char* label)
 {
     arith_uint256 target;
     target.SetCompact(genesis.nBits);
     while (UintToArith256(genesis.GetPoWHash()) > target) ++genesis.nNonce;
-    fprintf(stderr, "QQUID_GENESIS %s nonce=%u hash=%s merkle=%s\n", label, genesis.nNonce,
-            genesis.GetHash().ToString().c_str(), genesis.hashMerkleRoot.ToString().c_str());
+    std::cerr << strprintf("QQUID_GENESIS %s nonce=%u hash=%s merkle=%s\n", label, genesis.nNonce,
+                           genesis.GetHash().ToString(), genesis.hashMerkleRoot.ToString());
 }
 #define QQUID_GENESIS_ASSERTS_MAIN QQuidMineGenesis(genesis, consensus, "main"); consensus.hashGenesisBlock = genesis.GetHash();
 #define QQUID_GENESIS_ASSERTS_TEST QQuidMineGenesis(genesis, consensus, "test"); consensus.hashGenesisBlock = genesis.GetHash();
