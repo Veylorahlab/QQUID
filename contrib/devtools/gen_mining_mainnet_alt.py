@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Generate QQuid mainnet vectors for test/functional/mining_mainnet.py.
 
-This script mines 7199 blocks on a clean main-chain datadir with deterministic
-mocktime spacing and stores full block hex + header fields. The functional test
-replays those blocks through submitblock and verifies the historical retarget
-for block 7200 via getmininginfo.next.
+This script mines blocks on a clean main-chain datadir with deterministic
+mocktime and stores full block hex + header fields: ON_TIME_BLOCKS blocks 60
+seconds apart (difficulty stays at the minimum), then FAST_BLOCKS blocks 1 second
+apart (per-block retargeting raises difficulty). The functional test replays
+those blocks through submitblock, so every block's nBits is checked against the
+per-block retarget rule, and verifies getmininginfo.next.
 """
 
 from __future__ import annotations
@@ -20,7 +22,8 @@ from test_framework.test_framework import BitcoinTestFramework  # noqa: E402
 
 
 COINBASE_SCRIPT_PUBKEY = "76a914eadbac7f36c37e39361168b7aaee3cb24a25312d88ac"
-RETARGET_INTERVAL = 7200
+ON_TIME_BLOCKS = 40
+FAST_BLOCKS = 30
 START_MOCKTIME = 1796601620
 
 
@@ -45,7 +48,12 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
         descriptor = node.getdescriptorinfo(f"raw({COINBASE_SCRIPT_PUBKEY})")["descriptor"]
 
         blocks = []
-        for height in range(1, RETARGET_INTERVAL):
+        mocktime = START_MOCKTIME
+        total = ON_TIME_BLOCKS + FAST_BLOCKS
+        for height in range(1, total + 1):
+            mocktime += 60 if height <= ON_TIME_BLOCKS else 1
+            # setmocktime is regtest-only, so restart the node at each block time.
+            self.restart_node(0, extra_args=[f"-mocktime={mocktime}"])
             block_hash = node.generateblock(descriptor, [], called_by_framework=True)["hash"]
             header = node.getblockheader(block_hash)
             blocks.append({
@@ -56,13 +64,14 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
                 "bits": header["bits"],
                 "version": header["version"],
             })
-            if height % 500 == 0:
-                self.log.info(f"Generated {height}/{RETARGET_INTERVAL} blocks")
+            if height % 10 == 0:
+                self.log.info(f"Generated {height}/{total} blocks")
 
         vectors = {
             "chain": "qquid-main",
             "genesis_hash": genesis_hash,
-            "retarget_interval": RETARGET_INTERVAL,
+            "on_time_blocks": ON_TIME_BLOCKS,
+            "fast_blocks": FAST_BLOCKS,
             "initial_nbits": f"0x{blocks[0]['bits']}",
             "expected_next_bits": node.getmininginfo()["next"]["bits"],
             "block_version": hex(blocks[0]["version"]),

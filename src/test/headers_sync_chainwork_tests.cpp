@@ -275,6 +275,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_window_retarget_post_auxpow)
     // Use a local consensus copy to force post-auxpow per-block retarget rules.
     Consensus::Params params = Params().GetConsensus();
     params.nAuxpowStartHeight = 0;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     params.nPowAveragingWindow = 4;
     params.nPowMaxAdjustUp = 16;
     params.nPowMaxAdjustDown = 32;
@@ -311,6 +312,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_legacy_retarget)
 
     for (int activation : {Consensus::AUXPOW_DISABLED, 15000}) {
         params.nAuxpowStartHeight = activation;
+        params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
         for (size_t history : {1U, 30U}) {
             // Legacy screening must not wait for an averaging window.
             CheckRetargetBothPhases(params, 7201, old_bits, old_bits, true, history);
@@ -344,6 +346,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_legacy_retarget)
         params.fPowAllowMinDifficultyBlocks = false;
     }
     params.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     CheckRetargetBothPhases(params, Consensus::AUXPOW_DISABLED - 1,
             old_bits, arith_uint256{target * 2}.GetCompact(), false, 30);
 }
@@ -352,6 +355,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_retarget_activation_window)
 {
     auto params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
     params.nAuxpowStartHeight = 1000;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     BOOST_REQUIRE_EQUAL(params.nPowAveragingWindow, 17);
     arith_uint256 target = UintToArith256(params.powLimit) >> 32;
     const uint32_t old_bits = target.GetCompact();

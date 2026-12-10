@@ -279,6 +279,7 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
 static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
 
 static constexpr unsigned int AUXPOW_SCRIPT_FLAGS{SCRIPT_VERIFY_PQ_STRICT | SCRIPT_VERIFY_WITNESS_V1_512 | SCRIPT_VERIFY_SHA512};
+static constexpr unsigned int NONMALLEABLE_SCRIPT_FLAGS{SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA | SCRIPT_VERIFY_CLEANSTACK};
 
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
@@ -2397,6 +2398,15 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
 
     // Activate additional PQ schemes, strict Falcon verification and new scripts.
     flags |= GetAuxpowScriptFlags(block_index.nHeight, consensusparams);
+
+    // QQuid: from nScriptSigRulesHeight (0 on mainnet and testnet) a third party (such as a miner) must not be able
+    // to change a transaction's txid by rewriting a scriptSig. Require push-only
+    // scriptSigs with minimal pushes and a clean stack, as consensus rules rather
+    // than relay policy only.
+    if (block_index.nHeight >= consensusparams.nScriptSigRulesHeight &&
+        (flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
+        flags |= NONMALLEABLE_SCRIPT_FLAGS;
+    }
 
     return flags;
 }

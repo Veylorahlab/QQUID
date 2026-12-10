@@ -32,6 +32,10 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 /** Returns true once the post-AuxPoW proof-of-work rules are active at the candidate height. */
 bool UsePostAuxpowPowRules(const Consensus::Params& params, int candidate_height);
 
+/** QQuid: returns true when difficulty is retargeted every block at the candidate height
+ *  (from nPerBlockRetargetHeight, or after AuxPoW activation). */
+bool UsePerBlockRetarget(const Consensus::Params& params, int candidate_height);
+
 /** Check whether a block hash satisfies the proof-of-work requirement specified by nBits */
 bool CheckProofOfWork(uint256 hash, unsigned int nBits, const Consensus::Params&);
 bool CheckProofOfWorkImpl(uint256 hash, unsigned int nBits, const Consensus::Params&);

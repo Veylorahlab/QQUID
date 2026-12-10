@@ -113,6 +113,17 @@ struct Params {
      *  activation; QQuid separates the two so the new rules apply from genesis
      *  while AuxPoW (scrypt merged mining) stays permanently disabled. */
     int nPQRulesStartHeight{AUXPOW_DISABLED};
+    /** QQuid: block height from which difficulty is retargeted every block
+     *  (averaging window of nPowAveragingWindow blocks, median-time based,
+     *  clamped by nPowMaxAdjustUp/Down). In Tidecoin this rule was tied to
+     *  AuxPoW activation; QQuid uses it from genesis so difficulty follows
+     *  hashrate within minutes and the legacy whole-period retarget (which can
+     *  overflow while difficulty is low) is never used. */
+    int nPerBlockRetargetHeight{AUXPOW_DISABLED};
+    /** QQuid: block height from which scriptSigs must be push-only with minimal
+     *  pushes and every script must leave a clean stack (consensus), so a third
+     *  party cannot change a transaction's txid. 0 on mainnet and testnet. */
+    int nScriptSigRulesHeight{AUXPOW_DISABLED};
     /** QQuid adaptive block weight: blocks per period (limit is fixed within a period). */
     int nBlockWeightPeriod{1440};
     /** QQuid adaptive block weight: number of blocks whose median sets the next period's limit. */

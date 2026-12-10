@@ -91,6 +91,7 @@ EXTENDED_SCRIPTS = [
 ]
 
 BASE_SCRIPTS = [
+    'feature_qquid_scriptsig_rules.py',
     # Scripts that are run by default.
     # Longest test should go first, to favor running tests in parallel
     # vv Tests less than 5m vv

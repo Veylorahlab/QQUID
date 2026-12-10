@@ -158,6 +158,7 @@ BOOST_AUTO_TEST_CASE(get_next_work)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     auto consensus = chainParams->GetConsensus();
     consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    consensus.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     CBlockIndex pindexLast;
     const arith_uint256 pow_limit = UintToArith256(consensus.powLimit);
     arith_uint256 start_target = pow_limit >> 16;
@@ -178,6 +179,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_pow_limit)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     auto consensus = chainParams->GetConsensus();
     consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    consensus.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     CBlockIndex pindexLast;
     const arith_uint256 pow_limit = UintToArith256(consensus.powLimit);
     pindexLast.nHeight = consensus.DifficultyAdjustmentInterval() - 1;
@@ -197,6 +199,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_lower_limit_actual)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     auto consensus = chainParams->GetConsensus();
     consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    consensus.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     CBlockIndex pindexLast;
     const arith_uint256 pow_limit = UintToArith256(consensus.powLimit);
     arith_uint256 start_target = pow_limit >> 16;
@@ -222,6 +225,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_upper_limit_actual)
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     auto consensus = chainParams->GetConsensus();
     consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    consensus.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     CBlockIndex pindexLast;
     const arith_uint256 pow_limit = UintToArith256(consensus.powLimit);
     arith_uint256 start_target = pow_limit >> 16;
@@ -269,6 +273,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_first_retarget_period)
 BOOST_AUTO_TEST_CASE(get_next_work_mainnet_historical_first_retarget)
 {
     Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // Tidecoin legacy rule
 
     CBlockIndex pindex_last;
     pindex_last.nHeight = params.DifficultyAdjustmentInterval() - 1;
@@ -286,6 +291,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_new_insufficient_blocks)
 {
     Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
     params.nAuxpowStartHeight = 0;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     params.nPowAveragingWindow = 17;
     params.nPowMaxAdjustDown = 32;
     params.nPowMaxAdjustUp = 16;
@@ -310,6 +316,57 @@ BOOST_AUTO_TEST_CASE(get_next_work_new_insufficient_blocks)
 
     unsigned int expected = UintToArith256(params.powLimit).GetCompact();
     BOOST_CHECK_EQUAL(GetNextWorkRequired(&pindexLast, &dummy, params), expected);
+}
+
+/* QQuid: mainnet and testnet retarget every block from block 1, and difficulty
+ * follows the block interval both ways even while difficulty is low. */
+BOOST_AUTO_TEST_CASE(qquid_per_block_retarget_from_launch)
+{
+    for (const auto chain : {ChainType::MAIN, ChainType::TESTNET}) {
+        const Consensus::Params params = CreateChainParams(*m_node.args, chain)->GetConsensus();
+        BOOST_CHECK_EQUAL(params.nAuxpowStartHeight, Consensus::AUXPOW_DISABLED);
+        for (const int height : {1, 2, 7199, 7200, 7201, 1'000'000}) {
+            BOOST_CHECK(UsePerBlockRetarget(params, height));
+            BOOST_CHECK(!UsePostAuxpowPowRules(params, height));
+        }
+    }
+
+    const Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    const arith_uint256 pow_limit{UintToArith256(params.powLimit)};
+    for (const arith_uint256& start : std::vector<arith_uint256>{pow_limit, pow_limit >> 1, pow_limit >> 20}) {
+        for (const int64_t spacing : {15, 30, 60, 120, 240}) {
+            std::vector<CBlockIndex> blocks(100);
+            for (size_t i = 0; i < blocks.size(); ++i) {
+                blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
+                blocks[i].nHeight = i;
+                blocks[i].nTime = 1'700'000'000 + i * spacing;
+                blocks[i].nBits = start.GetCompact();
+            }
+            CBlockHeader next;
+            next.nTime = blocks.back().nTime + spacing;
+            arith_uint256 target;
+            target.SetCompact(GetNextWorkRequired(&blocks.back(), &next, params));
+            arith_uint256 previous;
+            previous.SetCompact(blocks.back().nBits);
+            if (spacing < params.nPowTargetSpacing) {
+                BOOST_CHECK(target < previous); // fast blocks: harder
+                BOOST_CHECK(target * 100 >= previous * 84 - previous); // at most 16% harder (with rounding)
+            } else if (spacing > params.nPowTargetSpacing) {
+                BOOST_CHECK(target > previous || previous.GetCompact() == pow_limit.GetCompact()); // slow blocks: easier (unless already at the minimum)
+                BOOST_CHECK(target <= pow_limit);
+            }
+        }
+    }
+
+    // Fewer blocks than the averaging window: minimum difficulty.
+    std::vector<CBlockIndex> blocks(5);
+    for (size_t i = 0; i < blocks.size(); ++i) {
+        blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
+        blocks[i].nHeight = i;
+        blocks[i].nTime = 1'700'000'000 + i;
+        blocks[i].nBits = pow_limit.GetCompact();
+    }
+    BOOST_CHECK_EQUAL(GetNextWorkRequired(&blocks.back(), nullptr, params), pow_limit.GetCompact());
 }
 
 BOOST_AUTO_TEST_CASE(CheckProofOfWork_test_negative_target)
@@ -375,12 +432,14 @@ BOOST_AUTO_TEST_CASE(pow_activation_boundary_switches_everything_at_candidate_he
 {
     auto params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
     params.nAuxpowStartHeight = 100;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     params.fPowAllowMinDifficultyBlocks = false;
     params.fPowNoRetargeting = false;
     params.nPowAllowMinDifficultyBlocksAfterHeight = std::nullopt;
 
     auto legacy_params = params;
     legacy_params.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
+    legacy_params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
 
     arith_uint256 pow_limit = UintToArith256(params.powLimit);
     arith_uint256 fixed_target = pow_limit;
@@ -428,6 +487,7 @@ BOOST_AUTO_TEST_CASE(permitted_difficulty_transition_switches_at_activation_heig
 {
     auto params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
     params.nAuxpowStartHeight = 100;
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     params.fPowAllowMinDifficultyBlocks = false;
     params.fPowNoRetargeting = false;
 

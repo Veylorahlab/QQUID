@@ -4,8 +4,10 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test mining on a QQuid alternate mainnet chain.
 
-The test replays precomputed blocks up to the retarget boundary and verifies
-that getmininginfo reports a higher next-period difficulty as expected.
+The test replays precomputed mainnet blocks: first blocks 60 seconds apart,
+which keep the minimum difficulty, then blocks 1 second apart, which the
+per-block retarget must make harder. Every block's nBits is checked by
+consensus on submit, and getmininginfo must report the next block's target.
 See test/functional/data/README.md for vector generation details.
 """
 
@@ -52,25 +54,39 @@ class MiningMainnetTest(BitcoinTestFramework):
         with open(path, encoding='utf-8') as f:
             vectors = json.load(f)
 
-        interval = int(vectors['retarget_interval'])
+        on_time = int(vectors['on_time_blocks'])
+        fast = int(vectors['fast_blocks'])
         blocks = vectors["blocks"]
-        assert_equal(len(blocks), interval - 1)
+        assert_equal(len(blocks), on_time + fast)
         assert_equal(node.getblockhash(0), vectors['genesis_hash'])
         initial_nbits = int(vectors['initial_nbits'], 16)
-        expected_next_bits = vectors.get("expected_next_bits", "1e43b698")
+        expected_next_bits = vectors["expected_next_bits"]
 
-        # Mine up to the last block of the first retarget period
-        for i in range(interval - 1):
-            self.submit_precomputed(i + 1, blocks[i], node)
+        for i, block in enumerate(blocks):
+            self.submit_precomputed(i + 1, block, node)
+        assert_equal(node.getblockcount(), on_time + fast)
 
-        assert_equal(node.getblockcount(), interval - 1)
+        self.log.info("On-time blocks stay close to the minimum difficulty")
+        min_target = uint256_from_compact(initial_nbits)
+        assert_equal(blocks[0]["bits"], nbits_str(initial_nbits))
+        for i in range(on_time):
+            target = uint256_from_compact(int(blocks[i]["bits"], 16))
+            assert target <= min_target and target * 10 >= min_target * 9
 
-        self.log.info("Check difficulty adjustment with getmininginfo")
+        self.log.info("Fast blocks raise the difficulty every block")
+        last_target = uint256_from_compact(int(blocks[-1]["bits"], 16))
+        assert_greater_than(uint256_from_compact(initial_nbits), last_target)
+        # Median-time-past lags by a few blocks, so start after it catches up.
+        for i in range(on_time + 6, on_time + fast):
+            prev = uint256_from_compact(int(blocks[i - 1]["bits"], 16))
+            cur = uint256_from_compact(int(blocks[i]["bits"], 16))
+            assert cur <= prev
+            assert cur * 100 >= prev * 84 - prev  # at most 16% harder per block
+
+        self.log.info("Check the next block's difficulty with getmininginfo")
         mining_info = node.getmininginfo()
-        assert_equal(mining_info['bits'], nbits_str(initial_nbits))
-        assert_equal(mining_info['target'], target_str(uint256_from_compact(initial_nbits)))
-
-        assert_equal(mining_info['next']['height'], interval)
+        assert_equal(mining_info['bits'], blocks[-1]["bits"])
+        assert_equal(mining_info['next']['height'], on_time + fast + 1)
         assert_greater_than(mining_info['next']['difficulty'], mining_info['difficulty'])
         assert_greater_than(int(mining_info['target'], 16), int(mining_info['next']['target'], 16))
         assert_equal(mining_info["next"]["bits"], expected_next_bits)

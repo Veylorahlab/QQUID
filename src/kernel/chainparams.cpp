@@ -137,6 +137,8 @@ public:
         // activated on mainnet; the PQ rule era applies from genesis.
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
+        consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
+        consensus.nScriptSigRulesHeight = 0; // txids cannot be changed by third parties
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         // Suppress unknown versionbit warnings until auxpow activation height.
@@ -226,6 +228,8 @@ public:
         // QQuid: CPU-only forever, PQ rule era from genesis.
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
+        consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
+        consensus.nScriptSigRulesHeight = 0; // txids cannot be changed by third parties
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1; // segwit activation height + miner confirmation window
@@ -235,7 +239,7 @@ public:
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
-        consensus.nPowAllowMinDifficultyBlocksAfterHeight = std::nullopt;
+        consensus.nPowAllowMinDifficultyBlocksAfterHeight = 0; // testnet: a block 6 spacings late may use minimum difficulty
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
@@ -308,6 +312,9 @@ public:
         // Regtest keeps the PQ rule era tied to the (configurable) AuxPoW
         // height so the inherited test suite exercises both eras.
         consensus.nPQRulesStartHeight = opts.auxpow_start_height;
+        // Off by default so the inherited test suite can build arbitrary scriptSigs;
+        // enable with -scriptsigrulesheight=<n>.
+        consensus.nScriptSigRulesHeight = opts.scriptsig_rules_height;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;

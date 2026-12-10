@@ -243,12 +243,18 @@ void MinerTestingSetup::TestPackageSelection(const CScript& scriptPubKey, const 
     // at smaller sizes gives us rounded values that are equal to each other, which means we incorrectly include
     // hashFreeTx2 + hashLowFeeTx2.
     BulkTransaction(tx, 4000);
+    // QQuid: clean stack is consensus, so keep output 0 spendable with a bare
+    // OP_1 scriptSig and move the padding into the OP_RETURN output.
+    const CScript padding{tx.vout[0].scriptPubKey};
+    tx.vout.back().scriptPubKey.insert(tx.vout.back().scriptPubKey.end(), padding.begin(), padding.end());
+    tx.vout[0].scriptPubKey = CScript();
     Txid hashFreeTx2 = tx.GetHash();
     AddToMempool(tx_mempool, entry.Fee(0).SpendsCoinbase(true).FromTx(tx));
 
     // This tx can't be mined by itself
     tx.vin[0].prevout.hash = hashFreeTx2;
     tx.vout.resize(1);
+    tx.vout[0].scriptPubKey = padding; // keep this tx the same size as before
     feeToUse = blockMinFeeRate.GetFee(freeTxSize);
         tx.vout[0].nValue = COINBASE_VALUE - 100000000 - feeToUse;
     Txid hashLowFeeTx2 = tx.GetHash();
@@ -283,14 +289,18 @@ std::vector<CTransactionRef> CreateBigSigOpsCluster(const CTransactionRef& first
     // block sigops > limit: 1000 CHECKMULTISIG + 1
     tx.vin.resize(1);
     // NOTE: OP_NOP is used to force 20 SigOps for the CHECKMULTISIG
-    tx.vin[0].scriptSig = CScript() << OP_0 << OP_0 << OP_CHECKSIG << OP_1;
+    // QQuid: scriptSigs must be push-only with a clean stack (consensus), so the
+    // single sigop sits in an extra zero-value output instead of the scriptSig.
+    tx.vin[0].scriptSig = CScript() << OP_1;
     tx.vin[0].prevout.hash = first_tx->GetHash();
     tx.vin[0].prevout.n = 0;
-    tx.vout.resize(50);
+    tx.vout.resize(51);
     for (auto &out : tx.vout) {
         out.nValue = first_tx->vout[0].nValue / 50;
         out.scriptPubKey = CScript() << OP_1;
     }
+    tx.vout[50].nValue = 0;
+    tx.vout[50].scriptPubKey = CScript() << OP_CHECKSIG;
 
     tx.vout[0].nValue -= CENT;
     CTransactionRef parent_tx = MakeTransactionRef(tx);
@@ -305,7 +315,7 @@ std::vector<CTransactionRef> CreateBigSigOpsCluster(const CTransactionRef& first
         tx2.vin.resize(1);
         tx2.vin[0].prevout.hash = parent_tx->GetHash();
         tx2.vin[0].prevout.n = i;
-        tx2.vin[0].scriptSig = CScript() << OP_1;
+        tx2.vin[0].scriptSig = CScript(); // QQuid: clean stack is consensus
         tx2.vout.resize(20);
         tx2.vout[0].nValue = parent_tx->vout[i].nValue - CENT;
         for (auto &out : tx2.vout) {
@@ -426,12 +436,16 @@ void MinerTestingSetup::TestBasicMining(const CScript& scriptPubKey, const std::
         tx.vout[0].nValue = BLOCKSUBSIDY;
         // 36 * (520char + DROP) + OP_1 = 18757 bytes
         std::vector<unsigned char> vchData(520);
+        // QQuid: scriptSigs must be push-only with a clean stack (consensus), so
+        // the output script drops the pushed data.
+        CScript bulk_sig;
         for (unsigned int i = 0; i < 18; ++i) {
-            tx.vin[0].scriptSig << vchData << OP_DROP;
+            bulk_sig << vchData;
             tx.vout[0].scriptPubKey << vchData << OP_DROP;
         }
-        tx.vin[0].scriptSig << OP_1;
+        for (unsigned int i = 0; i < 18; ++i) tx.vout[0].scriptPubKey << OP_DROP;
         tx.vout[0].scriptPubKey << OP_1;
+        tx.vin[0].scriptSig = CScript() << OP_1; // the first tx spends a coinbase with an empty script
         tx.vin[0].prevout.hash = txFirst[0]->GetHash();
         tx.vin[0].prevout.n = 0;
         tx.vout[0].nValue = BLOCKSUBSIDY;
@@ -442,6 +456,7 @@ void MinerTestingSetup::TestBasicMining(const CScript& scriptPubKey, const std::
             AddToMempool(tx_mempool, entry.Fee(LOWFEE).Time(Now<NodeSeconds>()).SpendsCoinbase(spendsCoinbase).FromTx(tx));
             BOOST_CHECK(tx_mempool.GetIter(hash).has_value());
             tx.vin[0].prevout.hash = hash;
+            tx.vin[0].scriptSig = bulk_sig;
         }
         BOOST_REQUIRE(mining->createNewBlock(options));
     }
@@ -462,11 +477,13 @@ void MinerTestingSetup::TestBasicMining(const CScript& scriptPubKey, const std::
 
         // child with higher feerate than parent
         tx.vin[0].scriptSig = CScript() << OP_1;
+        tx.vout[0].scriptPubKey = CScript() << OP_1;
         tx.vin[0].prevout.hash = txFirst[1]->GetHash();
         tx.vout[0].nValue = BLOCKSUBSIDY - HIGHFEE;
         hash = tx.GetHash();
         AddToMempool(tx_mempool, entry.Fee(HIGHFEE).Time(Now<NodeSeconds>()).SpendsCoinbase(true).FromTx(tx));
         tx.vin[0].prevout.hash = hash;
+        tx.vin[0].scriptSig = CScript(); // spends an OP_1 output: clean stack
         tx.vin.resize(2);
         tx.vin[1].scriptSig = CScript() << OP_1;
         tx.vin[1].prevout.hash = txFirst[0]->GetHash();

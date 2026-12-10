@@ -14,6 +14,7 @@ quantum attacks. No part of QQuid has had an independent audit yet.
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
 | Proof of work | yespower 1.0 (N=2048, r=8), personalization `QQuid-yespower-v1` | yespower 1.0, no personalization |
+| Difficulty adjustment | Every block from block 1 (17-block average, see below) | Every 7,200 blocks until AuxPoW |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
 | Signature schemes | Falcon-512/1024, ML-DSA-44/65/87, **SLH-DSA-SHAKE-128s** | Falcon-512 only until AuxPoW |
@@ -23,6 +24,7 @@ quantum attacks. No part of QQuid has had an independent audit yet.
 | Stealth addresses | No (removed before launch, see below) | No |
 | Max block weight | Adaptive: 4,000,000 penalty-free at launch, hard ceiling 16,000,000 (see below) | 6,000,000 fixed |
 | Max standard witness item | 8,192 bytes | 5,000 bytes |
+| scriptSig rules | Push-only, minimal pushes, clean stack: consensus from genesis | Relay policy only |
 
 Total issuance is 2 × 40 × 512,500 = 41,000,000 QQD. Satoshi rounding means the
 real total stays a little under the cap (40,99x,xxx QQD over the first 12 eras).
@@ -224,10 +226,77 @@ consensus: operators can change them with `-minrelaytxfee` and
 `-incrementalrelayfee`. Unit tests that hard-coded the old minimum were scaled
 by 10.
 
+## Difficulty adjustment
+
+QQuid retargets difficulty every block from block 1 (`nPerBlockRetargetHeight
+= 0` on mainnet and testnet; `UsePerBlockRetarget` in `src/pow.cpp`). It uses
+the per-block rule Tidecoin reserved for its AuxPoW era: the average target of
+the last 17 blocks, scaled by their median-time-past timespan, damped by a
+factor of 4 and limited to 16% harder or 32% easier per block. The first 17
+blocks use the minimum difficulty.
+
+Tidecoin's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
+new chain it had three problems: its 256-bit multiplication overflows while
+difficulty is low, so difficulty jumped thousands of times at the first
+retarget and could not fall again; whoever mined first could take the first
+7,200 blocks (288,000 QQD) in minutes; and a miner who joined, raised
+difficulty and left could stall the chain for weeks. The per-block rule
+never multiplies a target large enough to overflow.
+
+Simulated on the same formula:
+
+| Case | Old rule | Per-block rule |
+| --- | --- | --- |
+| Blocks mined before block times reach about 40 s, from launch | 7,200 | about 270 (1 kH/s) to 750 (10 MH/s) |
+| Hashrate 10 times the normal level for 300 blocks, then leaves | about 20 days of 4-minute blocks | about 6 hours, longest block about 26 minutes |
+| Hashrate 3 times the normal level, then leaves | about 15 days of 3-minute blocks | about 2 hours |
+
+Testnet also allows a minimum-difficulty block when no block has been found for
+6 block intervals. Regtest is unchanged.
+
+## Transaction ids cannot be changed by miners
+
+A transaction's id covers its scriptSig. Bitcoin only blocks scriptSig
+changes in relay policy, so a miner can still change the id of a legacy
+(non-witness) spend, for example by re-encoding a push or adding an extra item.
+In QQuid, from genesis, consensus requires every scriptSig to be push-only, every
+push to use its shortest encoding, and every script to end with exactly one
+item on the stack (`SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA |
+SCRIPT_VERIFY_CLEANSTACK`, added in `GetBlockScriptFlags` from
+`nScriptSigRulesHeight`, which is 0 on mainnet and testnet). Regtest leaves the
+rule off by default so the inherited test suite can still build unusual
+scriptSigs; `-scriptsigrulesheight=0` turns it on
+(`test/functional/feature_qquid_scriptsig_rules.py`). Witness spends were
+already fixed this way. Post-quantum signatures cannot be changed without the
+private key. Exchanges should still track withdrawals by the outpoints they
+spend, not only by txid.
+
+## Network security at launch
+
+These are known risks of any new proof-of-work chain. They are reduced by
+watching the network, not by code alone.
+
+- **51% attacks and deposit double-spends.** While total hashrate is small it
+  can be rented or come from a botnet. Exchanges, bridges and swap services
+  should wait for many confirmations (hours, not minutes) until hashrate is
+  large, and scale the wait to the amount. Run nodes in several networks,
+  compare their tips, and alert on any reorg deeper than 2 blocks.
+- **Selfish mining and stale blocks.** 60-second blocks with large
+  post-quantum signatures propagate more slowly. Track the stale-block rate and
+  the share of blocks from any one miner.
+- **Fake chains at launch (eclipse).** There are no DNS seeds and minimum chain
+  work is 0 until the chain exists. Before launch, publish seed nodes in more
+  than one network. In the first release after launch, set `nMinimumChainWork`
+  and `defaultAssumeValid` in `src/kernel/chainparams.cpp` from the real chain,
+  and add DNS and fixed seeds.
+- **Timestamps.** Per-block retargeting uses median-time-past, so a single
+  miner's timestamps move difficulty very little. Nodes reject blocks more than
+  2 hours in the future. Alert when block times drift far from the wall clock.
+
 ## Still to do before launch
 
 - Rename binaries and remaining "Tidecoin" strings.
-- DNS seeds and fixed seeds.
+- DNS seeds and fixed seeds; after launch, minimum chain work and assumed-valid block.
 - Run the full functional test suite and fix fallout from the changed defaults.
 - Independent security audit: see `doc/qquid-audit-scope.md`.
 - `contrib/devtools/check_pq_vendor.py` expects every PQ component in the frozen
