@@ -83,7 +83,7 @@ BOOST_AUTO_TEST_CASE(block_subsidy_test)
 BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    // Exact total subsidy up to a fixed height, based on the QQuid subsidy schedule.
+    // Exact total subsidy up to a fixed height, based on the Quidpay subsidy schedule.
     // Keeping this as a constant catches accidental changes to emission parameters.
     constexpr int64_t max_height{14'000'000};
     constexpr CAmount expected_total{CAmount{3942382812500000}};
@@ -121,11 +121,11 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
     BOOST_CHECK_EQUAL(sum, expected_total);
 }
 
-BOOST_AUTO_TEST_CASE(qquid_total_supply_test)
+BOOST_AUTO_TEST_CASE(quidpay_total_supply_test)
 {
-    // QQuid: total issuance over the whole schedule must stay within the 41M
+    // Quidpay: total issuance over the whole schedule must stay within the 41M
     // cap. Within the first ~4,000 years (12 eras, before heights exceed
-    // INT_MAX) it reaches 40,990,000+ QQD.
+    // INT_MAX) it reaches 40,990,000+ QPAY.
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     const auto& consensus{chainParams->GetConsensus()};
     BOOST_CHECK_EQUAL(consensus.nSubsidyHalvingInterval, 512500);

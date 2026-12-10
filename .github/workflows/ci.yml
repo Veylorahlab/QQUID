@@ -262,26 +262,26 @@ jobs:
         run: |
           cmake --build . -j $NUMBER_OF_PROCESSORS --config Release
 
-      - name: Get qquidd manifest
+      - name: Get quidpayd manifest
         if: matrix.job-type == 'standard'
         working-directory: build
         run: |
-          mt.exe -nologo -inputresource:bin/Release/qquidd.exe -out:qquidd.manifest
-          cat qquidd.manifest
+          mt.exe -nologo -inputresource:bin/Release/quidpayd.exe -out:quidpayd.manifest
+          cat quidpayd.manifest
           echo
-          mt.exe -nologo -inputresource:bin/Release/qquidd.exe -validate_manifest
+          mt.exe -nologo -inputresource:bin/Release/quidpayd.exe -validate_manifest
 
       - name: Verify expected binary names
         working-directory: build
         run: |
           if [[ "${{ matrix.job-type }}" == "standard" ]]; then
             expected=(
-              qquid.exe
-              qquidd.exe
-              qquid-cli.exe
-              qquid-tx.exe
-              qquid-util.exe
-              qquid-wallet.exe
+              quidpay.exe
+              quidpayd.exe
+              quidpay-cli.exe
+              quidpay-tx.exe
+              quidpay-util.exe
+              quidpay-wallet.exe
               test_tidecoin.exe
               tidecoin-testkeys.exe
               bench_tidecoin.exe
@@ -309,12 +309,12 @@ jobs:
         if: matrix.job-type == 'standard'
         working-directory: build
         env:
-          TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\qquid.exe'
-          TIDECOIND: '${{ github.workspace }}\build\bin\Release\qquidd.exe'
-          TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\qquid-cli.exe'
-          TIDECOINTX: '${{ github.workspace }}\build\bin\Release\qquid-tx.exe'
-          TIDECOINUTIL: '${{ github.workspace }}\build\bin\Release\qquid-util.exe'
-          TIDECOINWALLET: '${{ github.workspace }}\build\bin\Release\qquid-wallet.exe'
+          TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\quidpay.exe'
+          TIDECOIND: '${{ github.workspace }}\build\bin\Release\quidpayd.exe'
+          TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\quidpay-cli.exe'
+          TIDECOINTX: '${{ github.workspace }}\build\bin\Release\quidpay-tx.exe'
+          TIDECOINUTIL: '${{ github.workspace }}\build\bin\Release\quidpay-util.exe'
+          TIDECOINWALLET: '${{ github.workspace }}\build\bin\Release\quidpay-wallet.exe'
           # These two are extended-only tests; excluding them when they are not in
           # the list makes test_runner --ci fail.
           EXCLUDE: ${{ github.event_name != 'pull_request' && '--exclude feature_assumevalid.py,feature_dbcrash.py' || '' }}
@@ -407,12 +407,12 @@ jobs:
       - name: Verify expected cross-built binary names
         run: |
           expected=(
-            qquid.exe
-            qquidd.exe
-            qquid-cli.exe
-            qquid-tx.exe
-            qquid-util.exe
-            qquid-wallet.exe
+            quidpay.exe
+            quidpayd.exe
+            quidpay-cli.exe
+            quidpay-tx.exe
+            quidpay-util.exe
+            quidpay-wallet.exe
             test_tidecoin.exe
             tidecoin-testkeys.exe
             bench_tidecoin.exe
@@ -425,8 +425,8 @@ jobs:
             fi
           done
 
-      - name: Run qquidd.exe
-        run: ./bin/qquidd.exe -version
+      - name: Run quidpayd.exe
+        run: ./bin/quidpayd.exe -version
 
       - name: Find mt.exe tool
         shell: pwsh
@@ -435,12 +435,12 @@ jobs:
           $sdk_latest = (Get-ChildItem "$sdk_dir\bin" -Directory | Where-Object { $_.Name -match '^\d+\.\d+\.\d+\.\d+$' } | Sort-Object Name -Descending | Select-Object -First 1).Name
           "MT_EXE=${sdk_dir}bin\${sdk_latest}\x64\mt.exe" >> $env:GITHUB_ENV
 
-      - name: Get qquidd manifest
+      - name: Get quidpayd manifest
         shell: pwsh
         run: |
-          & $env:MT_EXE -nologo -inputresource:bin\qquidd.exe -out:qquidd.manifest
-          Get-Content qquidd.manifest
-          & $env:MT_EXE -nologo -inputresource:bin\qquidd.exe -validate_manifest
+          & $env:MT_EXE -nologo -inputresource:bin\quidpayd.exe -out:quidpayd.manifest
+          Get-Content quidpayd.manifest
+          & $env:MT_EXE -nologo -inputresource:bin\quidpayd.exe -validate_manifest
 
       - name: Run unit tests
         # Can't use ctest here like other jobs as we don't have a CMake build tree.

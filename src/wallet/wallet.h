@@ -147,7 +147,7 @@ constexpr CAmount HIGH_MAX_TX_FEE{100 * HIGH_TX_FEE_PER_KB};
 class CCoinControl;
 
 //! Default for -addresstype
-// QQuid: default to witness v1 SHA-512 script-hash addresses (256-bit+
+// Quidpay: default to witness v1 SHA-512 script-hash addresses (256-bit+
 // security against quantum preimage and collision search) instead of
 // 160-bit HASH160 P2WPKH.
 constexpr OutputType DEFAULT_ADDRESS_TYPE{OutputType::BECH32PQ};
@@ -603,10 +603,10 @@ public:
     PQHDResult<void> SetPQHDSeedDefaults(const uint256& receive_seed_id, const uint256& change_seed_id) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     PQHDResult<void> RemovePQHDSeed(const uint256& seed_id) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     int GetTargetHeightForOutputs() const override;
-    //! QQuid: m_default_address_type, except that bech32pq falls back to bech32
+    //! Quidpay: m_default_address_type, except that bech32pq falls back to bech32
     //! before the PQ rule era (only possible on regtest with -auxpowactivationheight).
     OutputType DefaultAddressTypeForTarget() const;
-    //! QQuid: signature scheme for a new wallet's PQHD policy.
+    //! Quidpay: signature scheme for a new wallet's PQHD policy.
     uint8_t DefaultSchemeForNewPolicy() const;
     //! Set from the debug-only -walletdefaultscheme option (tests).
     std::optional<uint8_t> m_default_scheme_override;
@@ -660,7 +660,7 @@ public:
      *
      * Preconditions: it is only valid to call this function when the wallet is
      * online and the block index is loaded. So this cannot be called by
-     * qquid-wallet tool code or by wallet migration code. If this is called
+     * quidpay-wallet tool code or by wallet migration code. If this is called
      * without the wallet being online, it won't be able able to determine the
      * the height of the last block processed, or the heights of blocks
      * referenced in transaction, and might cause assert failures.

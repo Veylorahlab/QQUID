@@ -29,9 +29,9 @@ from .wallet import (
     MiniWallet,
 )
 
-# -minrelaytxfee written to qquid.conf by the framework, in quidlet/kvB (QQuid default: 1000)
+# -minrelaytxfee written to quidpay.conf by the framework, in quidlet/kvB (Quidpay default: 1000)
 DEFAULT_MIN_RELAY_TX_FEE = 100
-# -incrementalrelayfee written to qquid.conf by the framework (QQuid default: 1000)
+# -incrementalrelayfee written to quidpay.conf by the framework (Quidpay default: 1000)
 DEFAULT_INCREMENTAL_RELAY_FEE = 100
 DEFAULT_CLUSTER_LIMIT = 64
 DEFAULT_CLUSTER_SIZE_LIMIT_KVB = 242

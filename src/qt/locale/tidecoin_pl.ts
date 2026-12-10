@@ -4068,8 +4068,8 @@ Przejdź do Plik &gt; Otwórz Portfel aby wgrać portfel.
         <translation type="unfinished">Błąd: rekord identyfikatora pliku zrzutu jest nieprawidłowy. Otrzymano "%s", oczekiwano "%s".</translation>
     </message>
     <message>
-        <source>Error: Dumpfile version is not supported. This version of qquid-wallet only supports version 1 dumpfiles. Got dumpfile with version %s</source>
-        <translation type="unfinished">Błąd: wersja pliku zrzutu nie jest obsługiwana. Ta wersja qquid-wallet obsługuje tylko pliki zrzutów w wersji 1. Mam plik zrzutu w wersji %s</translation>
+        <source>Error: Dumpfile version is not supported. This version of quidpay-wallet only supports version 1 dumpfiles. Got dumpfile with version %s</source>
+        <translation type="unfinished">Błąd: wersja pliku zrzutu nie jest obsługiwana. Ta wersja quidpay-wallet obsługuje tylko pliki zrzutów w wersji 1. Mam plik zrzutu w wersji %s</translation>
     </message>
     <message>
         <source>Error: Unable to produce descriptors for this legacy wallet. Make sure to provide the wallet's passphrase if it is encrypted.</source>

@@ -36,7 +36,7 @@
 #include <utility>
 #include <variant>
 
-const char * const TIDECOIN_CONF_FILENAME = "qquid.conf";
+const char * const TIDECOIN_CONF_FILENAME = "quidpay.conf";
 const char * const TIDECOIN_SETTINGS_FILENAME = "settings.json";
 
 ArgsManager gArgs;
@@ -190,7 +190,7 @@ bool ArgsManager::ParseParameters(int argc, const char* const argv[], std::strin
         if (key.starts_with("-psn_")) continue;
 #endif
 
-        if (key == "-") break; // qquid-tx using stdin
+        if (key == "-") break; // quidpay-tx using stdin
         std::optional<std::string> val;
         size_t is_index = key.find('=');
         if (is_index != std::string::npos) {
@@ -733,18 +733,18 @@ bool HasTestOption(const ArgsManager& args, const std::string& test_option)
 fs::path GetDefaultDataDir()
 {
     // Windows:
-    //   old: C:\Users\Username\AppData\Roaming\QQuid
-    //   new: C:\Users\Username\AppData\Local\QQuid
-    // macOS: ~/Library/Application Support/QQuid
-    // Unix-like: ~/.qquid
+    //   old: C:\Users\Username\AppData\Roaming\Quidpay
+    //   new: C:\Users\Username\AppData\Local\Quidpay
+    // macOS: ~/Library/Application Support/Quidpay
+    // Unix-like: ~/.quidpay
 #ifdef WIN32
     // Windows
     // Check for existence of datadir in old location and keep it there
-    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "QQuid";
+    fs::path legacy_path = GetSpecialFolderPath(CSIDL_APPDATA) / "Quidpay";
     if (fs::exists(legacy_path)) return legacy_path;
 
     // Otherwise, fresh installs can start in the new, "proper" location
-    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "QQuid";
+    return GetSpecialFolderPath(CSIDL_LOCAL_APPDATA) / "Quidpay";
 #else
     fs::path pathRet;
     char* pszHome = getenv("HOME");
@@ -754,10 +754,10 @@ fs::path GetDefaultDataDir()
         pathRet = fs::path(pszHome);
 #ifdef __APPLE__
     // macOS
-    return pathRet / "Library/Application Support/QQuid";
+    return pathRet / "Library/Application Support/Quidpay";
 #else
     // Unix-like
-    return pathRet / ".qquid";
+    return pathRet / ".quidpay";
 #endif
 #endif
 }

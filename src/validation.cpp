@@ -306,7 +306,7 @@ static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const Chainsta
 
 static bool MempoolScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
 {
-    // Height-activated script rules (PQ rules, QQuid scriptSig rules) can
+    // Height-activated script rules (PQ rules, Quidpay scriptSig rules) can
     // invalidate mempool entries when they switch on or off.
     const int old_height{old_tip ? old_tip->nHeight + 1 : 0};
     const int new_height{new_tip ? new_tip->nHeight + 1 : 0};
@@ -2419,7 +2419,7 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Activate additional PQ schemes, strict Falcon verification and new scripts.
     flags |= GetAuxpowScriptFlags(block_index.nHeight, consensusparams);
 
-    // QQuid: from nScriptSigRulesHeight (0 on mainnet and testnet) require
+    // Quidpay: from nScriptSigRulesHeight (0 on mainnet and testnet) require
     // push-only scriptSigs with minimal pushes and a clean stack, as consensus
     // rules rather than relay policy only. This stops a third party (such as a
     // miner) from changing a txid by adding opcodes, re-encoding pushes or
@@ -2488,7 +2488,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
         return true;
     }
 
-    // QQuid adaptive block weight: enforce the hard limit 2N before spending any
+    // Quidpay adaptive block weight: enforce the hard limit 2N before spending any
     // time on the block's inputs and scripts. ContextualCheckBlock() already
     // rejects most oversized blocks on arrival; this covers blocks that arrived
     // before their ancestors' data.
@@ -2747,7 +2747,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
              Ticks<SecondsDouble>(m_chainman.time_connect),
              Ticks<MillisecondsDouble>(m_chainman.time_connect) / m_chainman.num_blocks_total);
 
-    // QQuid adaptive block weight: the subsidy penalty above N (the 2N hard
+    // Quidpay adaptive block weight: the subsidy penalty above N (the 2N hard
     // limit was checked before any transaction was validated).
     CAmount blockReward = nFees + PenalizedSubsidy(GetBlockSubsidy(pindex->nHeight, params.GetConsensus()), block_weight, penalty_free_weight);
     if (block.vtx[0]->GetValueOut() > blockReward && state.IsValid()) {
@@ -3953,7 +3953,7 @@ void Chainstate::TryAddBlockIndexCandidate(CBlockIndex* pindex)
 
 /** Mark a block as having its data received and checked (up to BLOCK_VALID_TRANSACTIONS). */
 namespace {
-//! QQuid: penalty-free weights already worked out, keyed by the hash of the last
+//! Quidpay: penalty-free weights already worked out, keyed by the hash of the last
 //! block of the period before. An entry depends only on that block's ancestors,
 //! but the map is bounded (cleared when full) and cleared with the chainstate
 //! manager, so it cannot grow without limit or outlive the chain it describes.
@@ -4647,7 +4647,7 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
         return state.Invalid(result, "bad-blk-weight", strprintf("%s : weight limit failed", __func__));
     }
 
-    // QQuid adaptive block weight: reject a block over its hard limit 2N as soon
+    // Quidpay adaptive block weight: reject a block over its hard limit 2N as soon
     // as it arrives, before it is stored or its transactions are checked. N needs
     // the weights of earlier blocks, so this only runs when they are all known;
     // otherwise ConnectBlock() checks it, still before any script is run.

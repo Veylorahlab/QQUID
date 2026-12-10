@@ -988,7 +988,7 @@ bool DescriptorScriptPubKeyMan::TopUpWithDB(WalletBatch& batch, unsigned int siz
     assert(batch.HasActiveTxn());
     if (!m_wallet_descriptor.HasValidRange() || !IsCacheUsable()) return false;
     int64_t default_size{m_keypool_size};
-    // QQuid: SLH-DSA key generation takes ~100 ms per key, so a 1,000-key
+    // Quidpay: SLH-DSA key generation takes ~100 ms per key, so a 1,000-key
     // keypool would take minutes. Unless a size is requested explicitly, keep
     // SLH-DSA descriptors topped up to a small lookahead instead.
     if (const auto scheme{m_wallet_descriptor.descriptor->GetPQHDSchemePrefix()};

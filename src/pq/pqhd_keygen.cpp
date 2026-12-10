@@ -56,7 +56,7 @@ bool KeyGenFromSeed(uint32_t pqhd_version,
         seed_len = 32;
         break;
     case SchemeId::SLHDSA_128S:
-        seed_len = QQUID_SLHDSA128S_SEEDBYTES; // 48
+        seed_len = QUIDPAY_SLHDSA128S_SEEDBYTES; // 48
         break;
     default:
         memory_cleanse(sk_local.data(), sk_local.size());
@@ -111,7 +111,7 @@ bool KeyGenFromSeed(uint32_t pqhd_version,
                     pk_local.data(), sk_local.data(), seed_ptr, seed_len);
                 break;
             case SchemeId::SLHDSA_128S:
-                rc = qquid_slhdsa128s_keypair_from_seed(
+                rc = quidpay_slhdsa128s_keypair_from_seed(
                     pk_local.data(), sk_local.data(), seed_ptr, seed_len);
                 break;
             default:

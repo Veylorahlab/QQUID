@@ -24,11 +24,11 @@ constexpr uint8_t kSchemePrefixFalcon1024 = 0x08;
 constexpr uint8_t kSchemePrefixMLDSA44 = 0x09;
 constexpr uint8_t kSchemePrefixMLDSA65 = 0x0A;
 constexpr uint8_t kSchemePrefixMLDSA87 = 0x0B;
-//! QQuid: SLH-DSA-SHAKE-128s (FIPS 205), hash-based backup signature family.
+//! Quidpay: SLH-DSA-SHAKE-128s (FIPS 205), hash-based backup signature family.
 constexpr uint8_t kSchemePrefixSLHDSA128S = 0x0C;
 
 
-//! QQuid: scheme used for new wallet keys. ML-DSA-87 is the strongest NIST
+//! Quidpay: scheme used for new wallet keys. ML-DSA-87 is the strongest NIST
 //! FIPS 204 parameter set (security category 5).
 constexpr uint8_t kDefaultWalletSchemePrefix = kSchemePrefixMLDSA87;
 
@@ -110,10 +110,10 @@ inline constexpr SchemeInfo kMLDSA87Info{
 inline constexpr SchemeInfo kSLHDSA128SInfo{
     SchemeId::SLHDSA_128S,
     kSchemePrefixSLHDSA128S,
-    QQUID_SLHDSA128S_PUBLICKEYBYTES,
-    QQUID_SLHDSA128S_SECRETKEYBYTES,
-    QQUID_SLHDSA128S_BYTES,
-    QQUID_SLHDSA128S_BYTES,
+    QUIDPAY_SLHDSA128S_PUBLICKEYBYTES,
+    QUIDPAY_SLHDSA128S_SECRETKEYBYTES,
+    QUIDPAY_SLHDSA128S_BYTES,
+    QUIDPAY_SLHDSA128S_BYTES,
     "SLH-DSA-SHAKE-128s",
 };
 
@@ -137,7 +137,7 @@ constexpr size_t MaxKnownSigBytes(bool use_max_sig)
 }
 
 /**
- * QQuid: largest signature among the lattice schemes, used to size dust
+ * Quidpay: largest signature among the lattice schemes, used to size dust
  * thresholds. SLH-DSA (7,856-byte signatures) is a backup scheme and is left
  * out so it does not raise the dust limit for every output.
  */
