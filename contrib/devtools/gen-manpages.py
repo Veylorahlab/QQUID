@@ -10,7 +10,7 @@ import tempfile
 import argparse
 
 BINARIES = [
-'bin/tidecoin',
+'bin/qquid',
 'bin/qquidd',
 'bin/qquid-cli',
 'bin/qquid-tx',

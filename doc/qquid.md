@@ -242,10 +242,13 @@ difficulty is low, so difficulty jumped thousands of times at the first
 retarget and could not fall again; whoever mined first could take the first
 7,200 blocks (288,000 QQD) in minutes; and a miner who joined, raised
 difficulty and left could stall the chain for weeks. The per-block rule
-never multiplies a target large enough to overflow. During initial header
-sync, `HeadersSyncState` checks each header against the same 17-block moving
-average from block 1, and its fallback bound (`PermittedDifficultyTransition`)
-divides before it multiplies so it also works at the minimum difficulty.
+never multiplies a target large enough to overflow. Full block validation
+checks every header's target exactly. Before that, initial header sync
+(`HeadersSyncState`) only screens headers to limit denial of service: it
+skips the first averaging window, compares later headers with the moving
+average, and accepts a mismatch that stays within the per-block bound
+(`PermittedDifficultyTransition`). That bound divides before it multiplies,
+so it also works at the minimum difficulty.
 
 Simulated on the same formula:
 
@@ -281,7 +284,8 @@ still pushes a signature and a public key, and the locking script uses both.
 These rules stop the common rewrites for standard scripts: adding opcodes,
 re-encoding a push, or adding stack items that the script does not use. They
 do not stop every rewrite. If a legacy or P2SH script discards an input (for
-example `<x> OP_DROP <pubkey> OP_CHECKSIG`) or accepts a different number of
+example a locking script `OP_DROP <pubkey> OP_CHECKSIG` spent with the
+scriptSig `<sig> <x>`, where anyone can change `<x>`) or accepts a different number of
 inputs (for example by checking `OP_DEPTH`), anyone can swap or add that input
 and change the txid. The standard wallet outputs are witness outputs, whose txids cannot be
 changed this way; applications that need fixed txids should use them.
