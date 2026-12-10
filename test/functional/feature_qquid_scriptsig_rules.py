@@ -81,17 +81,18 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
             assert_equal(self.propose(node, base), None)
 
             cases = [
-                ("non-push opcode", CScript([OP_NOP])),
-                ("extra stack item", CScript([OP_1])),
-                ("non-minimal push", CScript(bytes([0x4c, 0x00]))),
+                ("non-push opcode", CScript([OP_NOP]), "Only push operators allowed in signatures"),
+                ("extra stack item", CScript([OP_1]), "Stack size must be exactly one after execution"),
+                ("non-minimal push", CScript(bytes([0x4c, 0x00])), "Data push larger than necessary"),
             ]
-            for name, script_sig in cases:
+            for name, script_sig, reason in cases:
                 tx = copy.deepcopy(base)
                 tx.vin[0].scriptSig = script_sig
                 result = self.propose(node, tx)
                 self.log.info(f"node{self.nodes.index(node)}: {name}: {result}")
                 if enforced:
                     assert result is not None and result.startswith("block-script-verify-flag-failed"), result
+                    assert reason in result, result
                     # The mempool must reject it too, both alone and in a package.
                     single = node.testmempoolaccept([tx.serialize().hex()])[0]
                     assert_equal(single["allowed"], False)
