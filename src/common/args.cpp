@@ -733,10 +733,10 @@ bool HasTestOption(const ArgsManager& args, const std::string& test_option)
 fs::path GetDefaultDataDir()
 {
     // Windows:
-    //   old: C:\Users\Username\AppData\Roaming\Tidecoin
-    //   new: C:\Users\Username\AppData\Local\Tidecoin
-    // macOS: ~/Library/Application Support/Tidecoin
-    // Unix-like: ~/.tidecoin
+    //   old: C:\Users\Username\AppData\Roaming\QQuid
+    //   new: C:\Users\Username\AppData\Local\QQuid
+    // macOS: ~/Library/Application Support/QQuid
+    // Unix-like: ~/.qquid
 #ifdef WIN32
     // Windows
     // Check for existence of datadir in old location and keep it there
