@@ -19,7 +19,8 @@ REQUIRED_SOURCES = {
     "src/pq/ml-dsa-44/sign.c",
     "src/pq/ml-dsa-65/sign.c",
     "src/pq/ml-dsa-87/sign.c",
-    "src/pq/ml-kem-512/kem.c",
+    "src/pq/ml-kem-1024/kem.c",
+    "src/pq/slhdsa128s.c",
     "src/crypto/yespower/sha256.c",
     "src/crypto/yespower/yespower-opt.c",
 }

@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef QQUID_PQ_SLHDSA128S_H
-#define QQUID_PQ_SLHDSA128S_H
+#ifndef BITCOIN_PQ_SLHDSA128S_H
+#define BITCOIN_PQ_SLHDSA128S_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -33,4 +33,4 @@ int qquid_slhdsa128s_pk_from_sk(uint8_t *pk, const uint8_t *sk);
 }
 #endif
 
-#endif // QQUID_PQ_SLHDSA128S_H
+#endif // BITCOIN_PQ_SLHDSA128S_H

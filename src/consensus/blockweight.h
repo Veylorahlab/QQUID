@@ -67,13 +67,22 @@ inline CAmount PenalizedSubsidy(CAmount subsidy, uint64_t weight, uint64_t penal
 {
     if (subsidy <= 0 || weight <= penalty_free) return subsidy;
     if (weight >= 2 * penalty_free) return 0;
-    const unsigned __int128 excess{weight - penalty_free};
-    const unsigned __int128 n{penalty_free};
-    const unsigned __int128 s{static_cast<uint64_t>(subsidy)};
-    // penalty = ceil(s * excess^2 / n^2)
-    const unsigned __int128 num{s * excess * excess};
-    const unsigned __int128 den{n * n};
-    const unsigned __int128 penalty{(num + den - 1) / den};
+    // penalty = ceil(s * e^2 / n^2), with e = weight - n < n, computed exactly in
+    // 64-bit integers (no compiler-specific 128-bit type, so every platform agrees):
+    //   ceil(x * e / n^2) = ceil(ceil(x * e / n) / n), with x = s * e
+    //   x * e / n = qx * e + rx * e / n, with x = qx * n + rx
+    // qx * e < x and rx * e < n^2 fit in 64 bits when x fits and n < 2^32.
+    const uint64_t s{static_cast<uint64_t>(subsidy)};
+    const uint64_t e{weight - penalty_free};
+    const uint64_t n{penalty_free};
+    // Consensus inputs are far inside these bounds (n <= 8,000,000, subsidy <= 40 QQD);
+    // anything outside them gets no subsidy rather than an inexact one.
+    if (n > UINT32_MAX || s > UINT64_MAX / e) return 0;
+    const uint64_t x{s * e};
+    const uint64_t qx{x / n};
+    const uint64_t rx{x % n};
+    const uint64_t t{qx * e + (rx * e + n - 1) / n};
+    const uint64_t penalty{(t + n - 1) / n};
     return subsidy - static_cast<CAmount>(penalty);
 }
 
