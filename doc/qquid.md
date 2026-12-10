@@ -53,7 +53,10 @@ grow. It works like Monero's, with stricter bounds. Code:
   16,000,000 weight. The ceiling is bounded by the 3-byte length field of the
   encrypted v2 P2P transport (16 MiB). Only messages that carry blocks
   (`block`, `cmpctblock`, `blocktxn`, `headers`) may be up to 16 MB; every other
-  P2P message is limited to 4 MB, as in Bitcoin.
+  P2P message is limited to 4 MB, as in Bitcoin. On the encrypted v2 transport,
+  a packet over 4 MB is refused from its first 17 bytes (length, header and
+  message type) unless it carries a block, so a peer cannot make the node hold
+  16 MB first.
 - **Checked early.** A block over 2N is rejected when it arrives, before it is
   stored or any of its transactions are checked, whenever the weights of the
   blocks before it are known. Otherwise it is rejected at the start of

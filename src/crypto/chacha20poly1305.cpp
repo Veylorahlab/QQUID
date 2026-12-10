@@ -127,6 +127,13 @@ void FSChaCha20Poly1305::Encrypt(std::span<const std::byte> plain1, std::span<co
     NextPacket();
 }
 
+void FSChaCha20Poly1305::PeekDecrypt(std::span<const std::byte> cipher_prefix, std::span<std::byte> plain) noexcept
+{
+    assert(plain.size() == cipher_prefix.size());
+    m_aead.Keystream({m_packet_counter, m_rekey_counter}, plain);
+    for (size_t i = 0; i < plain.size(); ++i) plain[i] ^= cipher_prefix[i];
+}
+
 bool FSChaCha20Poly1305::Decrypt(std::span<const std::byte> cipher, std::span<const std::byte> aad, std::span<std::byte> plain1, std::span<std::byte> plain2) noexcept
 {
     bool ret = m_aead.Decrypt(cipher, aad, {m_packet_counter, m_rekey_counter}, plain1, plain2);

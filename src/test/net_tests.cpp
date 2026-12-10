@@ -1581,6 +1581,16 @@ public:
         SendPacket(contents);
     }
 
+    /** Feed only the first n queued bytes to the transport, and return whether it
+     *  accepted them (false means it would disconnect). */
+    bool ReceivePrefix(size_t n)
+    {
+        std::span<const uint8_t> part = std::span{m_to_send}.first(n);
+        const bool ok = m_transport.ReceivedBytes(part);
+        m_to_send.erase(m_to_send.begin(), m_to_send.begin() + (n - part.size()));
+        return ok;
+    }
+
     /** Test whether the transport's session ID matches the session ID we expect. */
     void CompareSessionIDs() const
     {
@@ -1750,6 +1760,66 @@ BOOST_AUTO_TEST_CASE(v2transport_test)
         tester.SendMessage(uint8_t(11), msg_data_3); // getdata short id
         ret = tester.Interact();
         BOOST_CHECK(!ret);
+    }
+
+    // QQuid: a packet longer than the general limit is refused from its first
+    // bytes (length, header and message type) unless it carries a block, so a
+    // peer cannot make the node receive and hold up to 16 MB first.
+    {
+        // length (3) + header (1) + message type encoding (13)
+        constexpr size_t check_bytes{3 + 1 + 1 + CMessageHeader::MESSAGE_TYPE_SIZE};
+        const auto handshake = [&](V2TransportTester& tester) {
+            tester.SendKey();
+            tester.SendGarbage();
+            auto ret = tester.Interact();
+            BOOST_REQUIRE(ret && ret->empty());
+            tester.ReceiveKey();
+            tester.SendGarbageTerm();
+            tester.SendVersion();
+            ret = tester.Interact();
+            BOOST_REQUIRE(ret && ret->empty());
+            tester.ReceiveGarbage();
+            tester.ReceiveVersion();
+        };
+        // Long enough that even a short-id packet is over the general packet limit
+        // (which leaves room for a 13-byte message type).
+        const std::vector<uint8_t> big(MAX_PROTOCOL_MESSAGE_LENGTH + 1 + CMessageHeader::MESSAGE_TYPE_SIZE);
+        {
+            V2TransportTester tester(m_rng, false);
+            handshake(tester);
+            tester.SendMessage(uint8_t(11), big); // getdata short id
+            BOOST_CHECK(!tester.ReceivePrefix(check_bytes));
+        }
+        {
+            V2TransportTester tester(m_rng, false);
+            handshake(tester);
+            tester.SendMessage("badmsg", big); // long message type
+            BOOST_CHECK(!tester.ReceivePrefix(check_bytes));
+        }
+        {
+            V2TransportTester tester(m_rng, false);
+            handshake(tester);
+            std::vector<uint8_t> decoy(big.size() + 1 + CMessageHeader::MESSAGE_TYPE_SIZE);
+            tester.SendPacket(decoy, {}, /*ignore=*/true); // a decoy may not be that long either
+            BOOST_CHECK(!tester.ReceivePrefix(check_bytes));
+        }
+        {
+            V2TransportTester tester(m_rng, false);
+            handshake(tester);
+            tester.SendMessage(uint8_t(2), big); // block short id: allowed
+            BOOST_CHECK(tester.ReceivePrefix(check_bytes));
+            auto ret = tester.Interact();
+            BOOST_REQUIRE(ret && ret->size() == 1);
+            BOOST_CHECK((*ret)[0] && (*ret)[0]->m_type == "block" && (*ret)[0]->m_recv.size() == big.size());
+        }
+        {
+            // At exactly the general limit, no early check is needed.
+            V2TransportTester tester(m_rng, false);
+            handshake(tester);
+            tester.SendMessage(uint8_t(11), std::vector<uint8_t>(MAX_PROTOCOL_MESSAGE_LENGTH));
+            auto ret = tester.Interact();
+            BOOST_REQUIRE(ret && ret->size() == 1);
+        }
     }
 
     // QQuid: a block message may be larger than the general limit.
