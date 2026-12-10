@@ -118,19 +118,53 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
   `sendmany` with `verbose=true` return a `warnings` entry for these spends. Keep
   SLH-DSA as a backup for savings, not for receiving many small payouts.
-- **Verification cost limit.** SLH-DSA verification takes about 0.9 ms, much
-  longer than the other schemes. Within one input, a check repeated with the
-  same signature, key and script reuses the first result, and every SLH-DSA
-  check that does run uses 4,000 units from a budget of 8,000 plus the input's
-  witness and scriptSig size in bytes. Running out makes the input invalid. An
-  honest spend never comes close: one signature leaves room for three checks,
-  and an m-of-n SLH-DSA multisig for at least 2m+1. Before this limit one input
-  could check the same signature 101 times; the worst block now takes a few
-  seconds on one CPU core instead of more than a minute. Code:
-  `CheckPQSignatureLimited` in `src/script/interpreter.cpp`. Tests:
-  `src/test/slhdsa_check_limit_tests.cpp`. Benchmark: `bench_tidecoin
-  -filter='SLHDSA.*'`.
+- **Verification cost limit.** SLH-DSA verification takes about 1 ms, the
+  slowest of all the schemes. The signature check cost limit (see "Signature
+  check cost limit" below) covers it like every other scheme.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
+
+## Signature check cost limit
+
+Post-quantum signatures are slow to check (on one core: Falcon-512 about
+0.06 ms, Falcon-1024 0.11 ms, ML-DSA-44 0.13 ms, ML-DSA-65 0.21 ms, ML-DSA-87
+0.33 ms, SLH-DSA about 1 ms), and a script can repeat `OP_CHECKSIG`. Without a
+limit, one input could make every node check the same signature 101 times, and
+a block of such inputs would take longer to check than the 60-second block
+interval. Within each input, for every scheme:
+
+- A check repeated with the same signature, key, script code and signature
+  version reuses the first result and is not verified again.
+- Every check that does run (a valid key of a known scheme and a non-empty
+  signature) uses budget: the size of the scheme's public key in bytes, or
+  4,000 for SLH-DSA (its 32-byte key is far cheaper than checking it).
+- The budget is S + 8,000, where S is the input's scriptSig plus witness size
+  in bytes. Running out makes the input invalid.
+
+Honest spends never come close. In a P2WSH or P2SH spend every key that is
+checked is part of the input, so a multisig can always try every key. In a bare
+script the keys sit in the output instead, and the 8,000 covers a standard bare
+multisig (up to 3 keys). One SLH-DSA signature leaves room for three checks.
+Each extra check needs extra input bytes, so checking time stays bounded per
+byte of block space.
+
+Worst block, measured on one CPU core (the node checks scripts on all cores):
+
+| Scheme | Before, 8M launch limit | After, 8M launch limit | After, 16M ceiling |
+| --- | --- | --- | --- |
+| Falcon-512 | 4.2 s | 2.4 s | 4.6 s |
+| Falcon-1024 | 8.0 s | 1.5 s | 2.9 s |
+| ML-DSA-44 | 9.0 s | 2.1 s | 4.2 s |
+| ML-DSA-65 | 15.0 s | 1.6 s | 3.3 s |
+| ML-DSA-87 | 24.8 s | 1.7 s | 3.4 s |
+| SLH-DSA | 83 s (first audit) | 3.9 s | 7.7 s |
+
+For comparison, a block full of ordinary one-signature spends takes about
+0.3 s to check (1.0 s for SLH-DSA) at the 8M limit.
+
+Code: `SigCheckWeight` and `CheckPQSignatureLimited` in
+`src/script/interpreter.cpp`. Tests: `src/test/sig_check_limit_tests.cpp`.
+Benchmark: `bench_tidecoin -filter='SigCheck.*'` (each prints the input weight
+and sigop count it uses).
 
 ## No stealth addresses
 

@@ -201,38 +201,41 @@ static bool CheckFalconSignatureEncoding(const valtype& signature, unsigned int 
     return true;
 }
 
-/** QQuid: whether a check with this signature and key would run SLH-DSA verification. */
-static bool IsSLHDSACheck(const valtype& sig, const valtype& pubkey)
+int64_t SigCheckWeight(std::span<const unsigned char> pubkey)
 {
-    return pubkey.size() == 1 + pq::kSLHDSA128SInfo.pubkey_bytes && pubkey[0] == pq::kSchemePrefixSLHDSA128S &&
-           sig.size() == pq::kSLHDSA128SInfo.sig_bytes_max + 1;
+    if (pubkey.empty()) return 0;
+    const pq::SchemeInfo* info{pq::SchemeFromPrefix(pubkey[0])};
+    if (info == nullptr || pubkey.size() != 1 + info->pubkey_bytes) return 0;
+    if (info->id == pq::SchemeId::SLHDSA_128S) return SLHDSA_CHECK_WEIGHT;
+    return static_cast<int64_t>(info->pubkey_bytes);
 }
 
-/** Run one post-quantum signature check, applying the QQuid SLH-DSA cost limit
- *  (see SLHDSA_CHECK_WEIGHT). Returns false only when the limit is exceeded. */
+/** Run one post-quantum signature check, applying the QQuid signature check
+ *  cost limit (see SigCheckWeight). Returns false only when the limit is exceeded. */
 static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
 {
-    if (!IsSLHDSACheck(sig, pubkey)) {
+    const int64_t weight{SigCheckWeight(pubkey)};
+    // An empty signature or an unknown key fails at once, without verification work.
+    if (weight == 0 || sig.empty()) {
         success = checker.CheckPostQuantumSignature(sig, pubkey, scriptCode, sigversion);
         return true;
     }
     // In one input the signature hash depends only on the script code, the hash
     // type (the last signature byte) and the signature version, so the same
     // signature, key, script code and version always give the same result.
-    // Compare the cheap fields and the signature's last bytes first.
-    for (const auto& prev : execdata.m_slhdsa_results) {
-        if (prev.sigversion == sigversion && prev.pubkey == pubkey && prev.script_code.size() == scriptCode.size() &&
-            std::equal(sig.end() - 64, sig.end(), prev.sig.end() - 64) && prev.sig == sig && prev.script_code == scriptCode) {
+    for (const auto& prev : execdata.m_sig_checks) {
+        if (prev.sigversion == sigversion && prev.sig.size() == sig.size() && prev.script_code.size() == scriptCode.size() &&
+            prev.pubkey == pubkey && prev.sig == sig && prev.script_code == scriptCode) {
             success = prev.result;
             return true;
         }
     }
-    if (execdata.m_slhdsa_budget) {
-        *execdata.m_slhdsa_budget -= SLHDSA_CHECK_WEIGHT;
-        if (*execdata.m_slhdsa_budget < 0) return set_error(serror, SCRIPT_ERR_SLHDSA_CHECK_LIMIT);
+    if (execdata.m_sig_check_budget) {
+        *execdata.m_sig_check_budget -= weight;
+        if (*execdata.m_sig_check_budget < 0) return set_error(serror, SCRIPT_ERR_SIG_CHECK_LIMIT);
     }
     success = checker.CheckPostQuantumSignature(sig, pubkey, scriptCode, sigversion);
-    execdata.m_slhdsa_results.push_back({sigversion, sig, pubkey, scriptCode, success});
+    execdata.m_sig_checks.push_back({sigversion, sig, pubkey, scriptCode, success});
     return true;
 }
 
@@ -1744,11 +1747,11 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
 
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
 
-    // QQuid: one execution context per input, so the SLH-DSA cost limit covers
-    // the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
+    // QQuid: one execution context per input, so the signature check cost limit
+    // covers the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
     ScriptExecutionData execdata;
-    execdata.m_slhdsa_budget = SLHDSA_BUDGET_OFFSET + static_cast<int64_t>(scriptSig.size()) +
-                               static_cast<int64_t>(::GetSerializeSize(witness->stack));
+    const int64_t input_size{static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack))};
+    execdata.m_sig_check_budget = input_size + SIG_CHECK_BUDGET_OFFSET;
 
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {
         return set_error(serror, SCRIPT_ERR_SIG_PUSHONLY);
