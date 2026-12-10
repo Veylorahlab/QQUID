@@ -24,7 +24,10 @@ CBlock CreateTestBlock(
     TestChain100Setup& test_setup,
     const std::vector<CKey>& keys,
     const std::vector<CTxOut>& outputs,
-    int num_txs = 1000)
+    // QQuid: post-quantum signatures are large. 1000 transactions (about 9.3M
+    // weight) would exceed the launch limit, so stay under the 4,000,000
+    // penalty-free weight, where the coinbase may claim the full subsidy.
+    int num_txs = 400)
 {
     Chainstate& chainstate{test_setup.m_node.chainman->ActiveChainstate()};
 
