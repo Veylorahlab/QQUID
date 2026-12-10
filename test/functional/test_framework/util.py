@@ -261,7 +261,7 @@ def random_bitflip(data):
 
 
 def get_fee(tx_size, feerate_btc_kvb):
-    """Calculate the fee in TDC given a feerate is QQD/kvB. Reflects CFeeRate::GetFee"""
+    """Calculate the fee in TDC given a feerate is QPAY/kvB. Reflects CFeeRate::GetFee"""
     feerate_sat_kvb = int(feerate_btc_kvb * Decimal(1e8)) # Fee in sat/kvb as an int to avoid float precision errors
     target_fee_sat = ceildiv(feerate_sat_kvb * tx_size, 1000) # Round calculated fee up to nearest sat
     return target_fee_sat / Decimal(1e8) # Return result in TDC
@@ -420,7 +420,7 @@ def initialize_datadir(dirname, n, chain, disable_autoconnect=True):
     datadir = get_datadir_path(dirname, n)
     if not os.path.isdir(datadir):
         os.makedirs(datadir)
-    write_config(os.path.join(datadir, "qquid.conf"), n=n, chain=chain, disable_autoconnect=disable_autoconnect)
+    write_config(os.path.join(datadir, "quidpay.conf"), n=n, chain=chain, disable_autoconnect=disable_autoconnect)
     os.makedirs(os.path.join(datadir, 'stderr'), exist_ok=True)
     os.makedirs(os.path.join(datadir, 'stdout'), exist_ok=True)
     return datadir
@@ -450,13 +450,13 @@ def write_config(config_path, *, n, chain, extra_config="", disable_autoconnect=
         f.write("discover=0\n")
         f.write("dnsseed=0\n")
         f.write("fixedseeds=0\n")
-        # QQuid defaults to 1 quidlet/vB relay fees, bech32pq addresses and ML-DSA-87. The
+        # Quidpay defaults to 1 quidlet/vB relay fees, bech32pq addresses and ML-DSA-87. The
         # inherited tests were written for 0.1 quidlet/vB and bech32 defaults,
-        # so keep those here; tests that need QQuid defaults set them explicitly.
+        # so keep those here; tests that need Quidpay defaults set them explicitly.
         f.write("minrelaytxfee=0.000001\n")
         f.write("incrementalrelayfee=0.000001\n")
         f.write("addresstype=bech32\n")
-        # Inherited tests assume Falcon-512 wallets (QQuid default: ML-DSA-87).
+        # Inherited tests assume Falcon-512 wallets (Quidpay default: ML-DSA-87).
         f.write("walletdefaultscheme=falcon512\n")
         f.write("listenonion=0\n")
         # Increase peertimeout to avoid disconnects while using mocktime.
@@ -495,18 +495,18 @@ def get_temp_default_datadir(temp_dir: pathlib.Path) -> tuple[dict, pathlib.Path
     temp_dir, as well as the complete path it would return."""
     if platform.system() == "Windows":
         env = dict(APPDATA=str(temp_dir))
-        datadir = temp_dir / "QQuid"
+        datadir = temp_dir / "Quidpay"
     else:
         env = dict(HOME=str(temp_dir))
         if platform.system() == "Darwin":
-            datadir = temp_dir / "Library/Application Support/QQuid"
+            datadir = temp_dir / "Library/Application Support/Quidpay"
         else:
-            datadir = temp_dir / ".qquid"
+            datadir = temp_dir / ".quidpay"
     return env, datadir
 
 
 def append_config(datadir, options):
-    with open(os.path.join(datadir, "qquid.conf"), 'a', encoding='utf8') as f:
+    with open(os.path.join(datadir, "quidpay.conf"), 'a', encoding='utf8') as f:
         for option in options:
             f.write(option + "\n")
 
@@ -514,8 +514,8 @@ def append_config(datadir, options):
 def get_auth_cookie(datadir, chain):
     user = None
     password = None
-    if os.path.isfile(os.path.join(datadir, "qquid.conf")):
-        with open(os.path.join(datadir, "qquid.conf"), 'r', encoding='utf8') as f:
+    if os.path.isfile(os.path.join(datadir, "quidpay.conf")):
+        with open(os.path.join(datadir, "quidpay.conf"), 'r', encoding='utf8') as f:
             for line in f:
                 if line.startswith("rpcuser="):
                     assert user is None  # Ensure that there is only one rpcuser line

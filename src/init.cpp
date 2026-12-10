@@ -165,7 +165,7 @@ static const char* DEFAULT_ASMAP_FILENAME="ip_asn.map";
 /**
  * The PID file facilities.
  */
-static const char* TIDECOIN_PID_FILENAME = "qquidd.pid";
+static const char* TIDECOIN_PID_FILENAME = "quidpayd.pid";
 /**
  * True if this process has created a PID file.
  * Used to determine whether we should remove the PID file on shutdown.

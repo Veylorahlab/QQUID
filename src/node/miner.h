@@ -61,7 +61,7 @@ private:
 
     // Information on the current status of the block
     uint64_t nBlockWeight;
-    //! QQuid: effective max weight for this template (options capped at the penalty-free weight).
+    //! Quidpay: effective max weight for this template (options capped at the penalty-free weight).
     uint64_t m_max_weight{0};
     uint64_t nBlockTx;
     uint64_t nBlockSigOpsCost;

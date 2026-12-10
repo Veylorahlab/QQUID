@@ -1,4 +1,4 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -30,7 +30,7 @@ namespace {
 CKey MakeKey(pq::SchemeId scheme)
 {
     std::array<unsigned char, 64> material{};
-    CSHA512().Write(reinterpret_cast<const unsigned char*>("qquid-bench"), 11).Finalize(material.data());
+    CSHA512().Write(reinterpret_cast<const unsigned char*>("quidpay-bench"), 11).Finalize(material.data());
     std::vector<unsigned char> pk;
     pq::SecureKeyBytes sk;
     const bool ok{pq::KeyGenFromSeed(1, scheme, material, pk, sk)};

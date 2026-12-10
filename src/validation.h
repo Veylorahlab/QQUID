@@ -100,19 +100,19 @@ extern const std::vector<std::string> CHECKLEVEL_DOC;
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
 
 /**
- * QQuid: penalty-free block weight N for the block after pindex_prev. The block's
+ * Quidpay: penalty-free block weight N for the block after pindex_prev. The block's
  * hard weight limit is MaxBlockWeightFor(N). See consensus/blockweight.h.
  * Requires nBlockWeight to be set on the ancestors (true for any connected chain).
  */
 uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
-/** QQuid: as GetPenaltyFreeBlockWeight, but nullopt if an ancestor's weight is not known yet. */
+/** Quidpay: as GetPenaltyFreeBlockWeight, but nullopt if an ancestor's weight is not known yet. */
 std::optional<uint64_t> TryGetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
-/** QQuid: empty the penalty-free weight cache (done when a ChainstateManager is destroyed). */
+/** Quidpay: empty the penalty-free weight cache (done when a ChainstateManager is destroyed). */
 void ResetPenaltyFreeBlockWeightCache();
-/** QQuid: number of cached penalty-free weights (for tests). */
+/** Quidpay: number of cached penalty-free weights (for tests). */
 size_t PenaltyFreeBlockWeightCacheSize();
 
-/** QQuid: block weight used for the adaptive limit and penalty (excludes any AuxPoW proof). */
+/** Quidpay: block weight used for the adaptive limit and penalty (excludes any AuxPoW proof). */
 uint64_t AdaptiveBlockWeight(const CBlock& block);
 
 bool FatalError(kernel::Notifications& notifications, BlockValidationState& state, const bilingual_str& message);

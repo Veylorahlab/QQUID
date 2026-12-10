@@ -100,7 +100,7 @@ class ConfArgsTest(BitcoinTestFramework):
     def test_config_file_parser(self):
         self.log.info('Test config file parser')
 
-        # Check that startup fails if conf= is set in qquid.conf or in an included conf file
+        # Check that startup fails if conf= is set in quidpay.conf or in an included conf file
         conf_name = self.nodes[0].tidecoinconf.name
         bad_conf_file_path = self.nodes[0].datadir_path / "bitcoin_bad.conf"
         util.write_config(bad_conf_file_path, n=0, chain='', extra_config='conf=some.conf\n')
@@ -193,7 +193,7 @@ class ConfArgsTest(BitcoinTestFramework):
         conf_name = self.nodes[0].tidecoinconf.name
 
         # Create a temporary directory that will be treated as the default data
-        # directory by qquidd.
+        # directory by quidpayd.
         env, default_datadir = util.get_temp_default_datadir(Path(self.options.tmpdir, "test_config_file_log"))
         default_datadir.mkdir(parents=True)
 
@@ -444,7 +444,7 @@ class ConfArgsTest(BitcoinTestFramework):
                       f'and it contains a different {conf_name} file that would be ignored')
 
         # Create a temporary directory that will be treated as the default data
-        # directory by qquidd.
+        # directory by quidpayd.
         env, default_datadir = util.get_temp_default_datadir(Path(self.options.tmpdir, "home"))
         default_datadir.mkdir(parents=True)
 

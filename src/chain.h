@@ -176,7 +176,7 @@ public:
     //! Note: in a potential headers-first mode, this number cannot be relied upon
     unsigned int nTx{0};
 
-    //! QQuid: weight of this block (set once the block data has been received).
+    //! Quidpay: weight of this block (set once the block data has been received).
     //! Used for the adaptive block weight limit.
     uint32_t nBlockWeight{0};
 

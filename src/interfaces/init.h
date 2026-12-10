@@ -24,7 +24,7 @@ class Ipc;
 //! and get access to other interfaces (Node, Chain, Wallet, etc).
 //!
 //! There is a different Init interface implementation for each process
-//! (qquid-gui, qquid-node, qquid-wallet, qquidd, qquid-qt) and each
+//! (quidpay-gui, quidpay-node, quidpay-wallet, quidpayd, quidpay-qt) and each
 //! implementation can implement the make methods for interfaces it supports.
 //! The default make methods all return null.
 class Init

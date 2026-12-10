@@ -183,7 +183,7 @@ enum class SigVersion
 };
 
 /**
- * QQuid: cost limit on signature checks.
+ * Quidpay: cost limit on signature checks.
  *
  * Post-quantum signatures are slow to verify, and a script can repeat
  * OP_CHECKSIG, so without a limit a block of such inputs could take longer to
@@ -208,16 +208,16 @@ enum class SigVersion
 static constexpr int64_t SLHDSA_CHECK_WEIGHT{4000};
 static constexpr int64_t SIG_CHECK_BUDGET_OFFSET{8000};
 
-/** QQuid: the budget a signature check with this public key uses, or 0 when the
+/** Quidpay: the budget a signature check with this public key uses, or 0 when the
  *  key is not a valid key of a known scheme (such a check fails without work). */
 int64_t SigCheckWeight(std::span<const unsigned char> pubkey);
 
 struct ScriptExecutionData
 {
-    //! QQuid: signature check budget left for this input. Unset only when a single
+    //! Quidpay: signature check budget left for this input. Unset only when a single
     //! script is evaluated outside VerifyScript (no transaction input to size it from).
     std::optional<int64_t> m_sig_check_budget;
-    //! QQuid: a signature check already run in this input, and its result.
+    //! Quidpay: a signature check already run in this input, and its result.
     struct SigCheck {
         SigVersion sigversion;
         std::vector<unsigned char> sig;
@@ -225,7 +225,7 @@ struct ScriptExecutionData
         CScript script_code;
         bool result;
     };
-    //! QQuid: the signature checks already run in this input. At most one entry
+    //! Quidpay: the signature checks already run in this input. At most one entry
     //! per check that used budget, so at most a few hundred (the opcode limit).
     std::vector<SigCheck> m_sig_checks;
 };

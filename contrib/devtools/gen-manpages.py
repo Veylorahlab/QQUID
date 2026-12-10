@@ -11,12 +11,12 @@ import argparse
 
 BINARIES = [
 'bin/tidecoin',
-'bin/qquidd',
-'bin/qquid-cli',
-'bin/qquid-tx',
-'bin/qquid-wallet',
-'bin/qquid-util',
-'bin/qquid-qt',
+'bin/quidpayd',
+'bin/quidpay-cli',
+'bin/quidpay-tx',
+'bin/quidpay-wallet',
+'bin/quidpay-util',
+'bin/quidpay-qt',
 ]
 
 parser = argparse.ArgumentParser(
@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='tidecoin-manpages-') as datadir:
     versions = []
     for relpath in BINARIES:
         abspath = os.path.join(builddir, relpath)
-        extra_args = [f'-datadir={datadir}', '-noconf', '-nosettings'] if os.path.basename(abspath) in ('qquidd', 'qquid-qt') else []
+        extra_args = [f'-datadir={datadir}', '-noconf', '-nosettings'] if os.path.basename(abspath) in ('quidpayd', 'quidpay-qt') else []
         try:
             r = subprocess.run([abspath, *extra_args, "--version"], stdout=subprocess.PIPE, check=True, text=True)
         except IOError:

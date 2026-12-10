@@ -24,7 +24,7 @@ CLI `-addrinfo` returns the number of addresses known to your node per
 network. This can be useful to see how many onion peers your node knows,
 e.g. for `-onlynet=onion`.
 
-You can use the `getnodeaddresses` RPC to fetch a number of onion peers known to your node; run `qquid-cli help getnodeaddresses` for details.
+You can use the `getnodeaddresses` RPC to fetch a number of onion peers known to your node; run `quidpay-cli help getnodeaddresses` for details.
 
 ## 1. Run Tidecoin behind a Tor proxy
 
@@ -81,7 +81,7 @@ with the prefix `unix:` (e.g. `-onion=unix:/home/me/torsocket`).
 
 In a typical situation, this suffices to run behind a Tor proxy:
 
-    qquidd -proxy=127.0.0.1:9050
+    quidpayd -proxy=127.0.0.1:9050
 
 ## 2. Automatically create a Tidecoin onion service
 
@@ -96,7 +96,7 @@ it requires a Tor connection to work. It can be explicitly disabled with
 `-listenonion=0`. If it is not disabled, it can be configured using the
 `-torcontrol` and `-torpassword` settings.
 
-To see verbose Tor information in the qquidd debug log, pass `-debug=tor`.
+To see verbose Tor information in the quidpayd debug log, pass `-debug=tor`.
 
 The persistent v3 identity is stored in `onion_v3_private_key` in the network's
 data directory. Keep a secure backup to retain your onion address after a disk
@@ -142,20 +142,20 @@ Debian and Ubuntu, or just restart the computer).
 ### Authentication
 
 Connecting to Tor's control socket API requires one of two authentication
-methods to be configured: cookie authentication or qquidd's `-torpassword`
+methods to be configured: cookie authentication or quidpayd's `-torpassword`
 configuration option.
 
 #### Cookie authentication
 
-For cookie authentication, the user running qquidd must have read access to
+For cookie authentication, the user running quidpayd must have read access to
 the `CookieAuthFile` specified in the Tor configuration. In some cases this is
 preconfigured and the creation of an onion service is automatic. Don't forget to
-use the `-debug=tor` qquidd configuration option to enable Tor debug logging.
+use the `-debug=tor` quidpayd configuration option to enable Tor debug logging.
 
 If a permissions problem is seen in the debug log, e.g. `tor: Authentication
 cookie /run/tor/control.authcookie could not be opened (check permissions)`, it
 can be resolved by adding both the user running Tor and the user running
-qquidd to the same Tor group and setting permissions appropriately.
+quidpayd to the same Tor group and setting permissions appropriately.
 
 On Debian-derived systems, the Tor group will likely be `debian-tor` and one way
 to verify could be to list the groups and grep for a "tor" group name:
@@ -172,14 +172,14 @@ TORGROUP=$(stat -c '%G' /run/tor/control.authcookie)
 ```
 
 Once you have determined the `${TORGROUP}` and selected the `${USER}` that will
-run qquidd, run this as root:
+run quidpayd, run this as root:
 
 ```
 usermod -a -G ${TORGROUP} ${USER}
 ```
 
 Then restart the computer (or log out) and log in as the `${USER}` that will run
-qquidd.
+quidpayd.
 
 #### `torpassword` authentication
 
@@ -202,7 +202,7 @@ Add these lines to your `/etc/tor/torrc` (or equivalent config file):
     HiddenServicePort 8755 127.0.0.1:8756
 
 The directory can be different of course, but virtual port numbers should be equal to
-your qquidd's P2P listen port (8755 by default), and target addresses and ports
+your quidpayd's P2P listen port (8755 by default), and target addresses and ports
 should be equal to binding address and port for inbound Tor connections (127.0.0.1:8756 by default).
 
     -externalip=X   You can tell tidecoin about its publicly reachable addresses using
@@ -230,25 +230,25 @@ should be equal to binding address and port for inbound Tor connections (127.0.0
 
 In a typical situation, where you're only reachable via Tor, this should suffice:
 
-    qquidd -proxy=127.0.0.1:9050 -externalip=7zvj7a2imdgkdbg4f2dryd5rgtrn7upivr5eeij4cicjh65pooxeshid.onion -listen
+    quidpayd -proxy=127.0.0.1:9050 -externalip=7zvj7a2imdgkdbg4f2dryd5rgtrn7upivr5eeij4cicjh65pooxeshid.onion -listen
 
 (obviously, replace the .onion address with your own). It should be noted that you still
 listen on all devices and another node could establish a clearnet connection, when knowing
 your address. To mitigate this, additionally bind the address of your Tor proxy:
 
-    qquidd ... -bind=127.0.0.1:8756=onion
+    quidpayd ... -bind=127.0.0.1:8756=onion
 
 If you don't care too much about hiding your node, and want to be reachable on IPv4
 as well, use `discover` instead:
 
-    qquidd ... -discover
+    quidpayd ... -discover
 
 and open port 8755 on your firewall (or use port mapping, i.e., `-natpmp`).
 
 If you only want to use Tor to reach .onion addresses, but not use it as a proxy
 for normal IPv4/IPv6 communication, use:
 
-    qquidd -onion=127.0.0.1:9050 -externalip=7zvj7a2imdgkdbg4f2dryd5rgtrn7upivr5eeij4cicjh65pooxeshid.onion -discover
+    quidpayd -onion=127.0.0.1:9050 -externalip=7zvj7a2imdgkdbg4f2dryd5rgtrn7upivr5eeij4cicjh65pooxeshid.onion -discover
 
 ## 4. Privacy recommendations
 

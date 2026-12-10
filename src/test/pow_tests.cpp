@@ -88,7 +88,7 @@ BOOST_AUTO_TEST_CASE(regtest_auxpow_activation_override)
 {
     ArgsManager args;
     BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::REGTEST)->GetConsensus().nAuxpowStartHeight, 0);
-    // QQuid: AuxPoW (scrypt merged mining) is never active on mainnet or
+    // Quidpay: AuxPoW (scrypt merged mining) is never active on mainnet or
     // testnet, while the post-quantum rule era applies from genesis.
     BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::TESTNET)->GetConsensus().nAuxpowStartHeight, Consensus::AUXPOW_DISABLED);
     BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::MAIN)->GetConsensus().nAuxpowStartHeight, Consensus::AUXPOW_DISABLED);
@@ -318,9 +318,9 @@ BOOST_AUTO_TEST_CASE(get_next_work_new_insufficient_blocks)
     BOOST_CHECK_EQUAL(GetNextWorkRequired(&pindexLast, &dummy, params), expected);
 }
 
-/* QQuid: mainnet and testnet retarget every block from block 1, and difficulty
+/* Quidpay: mainnet and testnet retarget every block from block 1, and difficulty
  * follows the block interval both ways even while difficulty is low. */
-BOOST_AUTO_TEST_CASE(qquid_per_block_retarget_from_launch)
+BOOST_AUTO_TEST_CASE(quidpay_per_block_retarget_from_launch)
 {
     for (const auto chain : {ChainType::MAIN, ChainType::TESTNET}) {
         const Consensus::Params params = CreateChainParams(*m_node.args, chain)->GetConsensus();
@@ -614,7 +614,7 @@ BOOST_AUTO_TEST_CASE(ChainParams_message_start_uniqueness)
     BOOST_CHECK(GetNetworkForMagic(regtest->MessageStart()).value() == ChainType::REGTEST);
 }
 
-BOOST_AUTO_TEST_CASE(qquid_permitted_transition_at_pow_limit)
+BOOST_AUTO_TEST_CASE(quidpay_permitted_transition_at_pow_limit)
 {
     // Headers presync checks each transition with PermittedDifficultyTransition.
     // At powLimit the bound multiplication must not overflow, or the first

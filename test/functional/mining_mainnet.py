@@ -2,7 +2,7 @@
 # Copyright (c) 2025 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Test mining on a QQuid alternate mainnet chain.
+"""Test mining on a Quidpay alternate mainnet chain.
 
 The test replays precomputed mainnet blocks: first blocks 60 seconds apart,
 which keep the minimum difficulty, then blocks 1 second apart, which the
@@ -33,7 +33,7 @@ class MiningMainnetTest(BitcoinTestFramework):
     def add_options(self, parser):
         parser.add_argument(
             '--datafile',
-            default='data/mainnet_qquid_alt.json',
+            default='data/mainnet_quidpay_alt.json',
             help='Block data file (default: %(default)s)',
         )
 

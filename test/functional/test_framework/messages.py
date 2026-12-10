@@ -32,7 +32,7 @@ from test_framework.crypto.siphash import siphash256
 from test_framework.util import assert_equal
 
 MAX_LOCATOR_SZ = 101
-# QQuid: adaptive limit. Blocks up to 4M weight earn the full subsidy at launch;
+# Quidpay: adaptive limit. Blocks up to 4M weight earn the full subsidy at launch;
 # blocks up to 8M are valid but lose part of the subsidy.
 MAX_BLOCK_WEIGHT = 4000000
 MAX_BLOCK_WEIGHT_HARD = 8000000

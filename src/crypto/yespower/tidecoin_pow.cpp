@@ -8,10 +8,10 @@
 
 bool TidecoinYespowerHash(std::span<const unsigned char> input, uint256& out)
 {
-    // QQuid: same yespower 1.0 cost as Tidecoin (N=2048, r=8, CPU-friendly),
-    // with a QQuid personalization string so Tidecoin hashes and miners are
-    // not interchangeable with QQuid's.
-    static constexpr char kPers[] = "QQuid-yespower-v1";
+    // Quidpay: same yespower 1.0 cost as Tidecoin (N=2048, r=8, CPU-friendly),
+    // with a Quidpay personalization string so Tidecoin hashes and miners are
+    // not interchangeable with Quidpay's.
+    static constexpr char kPers[] = "Quidpay-yespower-v1";
     static const yespower_params_t yespower_tidecoin = {
         YESPOWER_1_0,
         2048,

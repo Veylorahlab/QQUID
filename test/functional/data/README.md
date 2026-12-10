@@ -1,11 +1,11 @@
 # Various test vectors
 
-## mainnet_qquid_alt.json
+## mainnet_quidpay_alt.json
 
-QQuid vectors used by `test/functional/mining_mainnet.py`.
+Quidpay vectors used by `test/functional/mining_mainnet.py`.
 
-The file stores full block hex for an alternate QQuid mainnet branch anchored
-to QQuid genesis: 40 blocks 60 seconds apart (difficulty stays near the
+The file stores full block hex for an alternate Quidpay mainnet branch anchored
+to Quidpay genesis: 40 blocks 60 seconds apart (difficulty stays near the
 minimum), then 30 blocks 1 second apart (the per-block retarget makes each one
 harder), plus the expected bits for the next block.
 
@@ -37,7 +37,7 @@ for i in {1..2016}
 do
  t=$(( 1231006505 + $i * 120 ))
  faketime "`date -d @$t  +'%Y-%m-%d %H:%M:%S'`" \
- qquidd -connect=0 -nocheckpoints -stopatheight=$i
+ quidpayd -connect=0 -nocheckpoints -stopatheight=$i
 done
 ```
 

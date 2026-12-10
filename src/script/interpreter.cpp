@@ -210,7 +210,7 @@ int64_t SigCheckWeight(std::span<const unsigned char> pubkey)
     return static_cast<int64_t>(info->pubkey_bytes);
 }
 
-/** Run one post-quantum signature check, applying the QQuid signature check
+/** Run one post-quantum signature check, applying the Quidpay signature check
  *  cost limit (see SigCheckWeight). Returns false only when the limit is exceeded. */
 static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
 {
@@ -1747,7 +1747,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
 
     set_error(serror, SCRIPT_ERR_UNKNOWN_ERROR);
 
-    // QQuid: one execution context per input, so the signature check cost limit
+    // Quidpay: one execution context per input, so the signature check cost limit
     // covers the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
     ScriptExecutionData execdata;
     const int64_t input_size{static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack))};

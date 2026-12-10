@@ -241,10 +241,10 @@ canonical public form. Scanners continue to accept descriptors without a
 checksum; `deriveaddresses` continues to require one.
 
 ```text
-qquid-cli -rpcwallet=mywallet deriveaddresses "<public descriptor>" '[0,9]'
-qquid-cli -rpcwallet=mywallet scantxoutset start '[{"desc":"<public descriptor>","range":[0,9]}]'
-qquid-cli -rpcwallet=mywallet scanblocks start '[{"desc":"<public descriptor>","range":[0,9]}]'
-qquid-cli -rpcwallet=mywallet getdescriptoractivity '["<block hash>"]' '[{"desc":"<public descriptor>","range":[0,9]}]'
+quidpay-cli -rpcwallet=mywallet deriveaddresses "<public descriptor>" '[0,9]'
+quidpay-cli -rpcwallet=mywallet scantxoutset start '[{"desc":"<public descriptor>","range":[0,9]}]'
+quidpay-cli -rpcwallet=mywallet scanblocks start '[{"desc":"<public descriptor>","range":[0,9]}]'
+quidpay-cli -rpcwallet=mywallet getdescriptoractivity '["<block hash>"]' '[{"desc":"<public descriptor>","range":[0,9]}]'
 ```
 
 Arguments and result formats are unchanged. Self-contained descriptors continue

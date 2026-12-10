@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate QQuid mainnet vectors for test/functional/mining_mainnet.py.
+"""Generate Quidpay mainnet vectors for test/functional/mining_mainnet.py.
 
 This script mines blocks on a clean main-chain datadir with deterministic
 mocktime and stores full block hex + header fields: ON_TIME_BLOCKS blocks 60
@@ -37,7 +37,7 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
     def add_options(self, parser):
         parser.add_argument(
             "--output",
-            default=str(pathlib.Path(__file__).resolve().parents[2] / "test" / "functional" / "data" / "mainnet_qquid_alt.json"),
+            default=str(pathlib.Path(__file__).resolve().parents[2] / "test" / "functional" / "data" / "mainnet_quidpay_alt.json"),
             help="Output JSON file path",
         )
 
@@ -68,7 +68,7 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
                 self.log.info(f"Generated {height}/{total} blocks")
 
         vectors = {
-            "chain": "qquid-main",
+            "chain": "quidpay-main",
             "genesis_hash": genesis_hash,
             "on_time_blocks": ON_TIME_BLOCKS,
             "fast_blocks": FAST_BLOCKS,
