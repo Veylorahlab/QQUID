@@ -121,8 +121,9 @@ struct Params {
      *  overflow while difficulty is low) is never used. */
     int nPerBlockRetargetHeight{AUXPOW_DISABLED};
     /** QQuid: block height from which scriptSigs must be push-only with minimal
-     *  pushes and every script must leave a clean stack (consensus), so a third
-     *  party cannot change a transaction's txid. 0 on mainnet and testnet. */
+     *  pushes and every script must leave a clean stack (consensus). This stops
+     *  the common third-party txid changes (see doc/qquid.md for the limits).
+     *  0 on mainnet and testnet. */
     int nScriptSigRulesHeight{AUXPOW_DISABLED};
     /** QQuid adaptive block weight: blocks per period (limit is fixed within a period). */
     int nBlockWeightPeriod{1440};

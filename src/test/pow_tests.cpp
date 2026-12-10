@@ -614,4 +614,26 @@ BOOST_AUTO_TEST_CASE(ChainParams_message_start_uniqueness)
     BOOST_CHECK(GetNetworkForMagic(regtest->MessageStart()).value() == ChainType::REGTEST);
 }
 
+BOOST_AUTO_TEST_CASE(qquid_permitted_transition_at_pow_limit)
+{
+    // Headers presync checks each transition with PermittedDifficultyTransition.
+    // At powLimit the bound multiplication must not overflow, or the first
+    // header after genesis would be rejected.
+    const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const Consensus::Params& params{chain_params->GetConsensus()};
+    const uint32_t genesis_bits{chain_params->GenesisBlock().nBits};
+    const arith_uint256 pow_limit{UintToArith256(params.powLimit)};
+    const auto bits{[](const auto& target) { return arith_uint256{target}.GetCompact(); }};
+    BOOST_CHECK(PermittedDifficultyTransition(params, 1, genesis_bits, genesis_bits));
+    BOOST_CHECK(PermittedDifficultyTransition(params, 1, pow_limit.GetCompact(), pow_limit.GetCompact()));
+
+    // 10% harder is within the 16% bound; 30% harder is not.
+    BOOST_CHECK(PermittedDifficultyTransition(params, 1, pow_limit.GetCompact(), bits(pow_limit / 10 * 9)));
+    BOOST_CHECK(!PermittedDifficultyTransition(params, 1, pow_limit.GetCompact(), bits(pow_limit / 10 * 7)));
+    // Easier than powLimit is never permitted.
+    BOOST_CHECK(!PermittedDifficultyTransition(params, 1, bits(pow_limit / 2), bits(pow_limit + pow_limit / 4)));
+    // From half of powLimit, 25% easier is within the 32% bound.
+    BOOST_CHECK(PermittedDifficultyTransition(params, 1, bits(pow_limit / 2), bits(pow_limit / 8 * 5)));
+}
+
 BOOST_AUTO_TEST_SUITE_END()

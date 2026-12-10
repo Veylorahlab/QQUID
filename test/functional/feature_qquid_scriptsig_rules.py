@@ -6,8 +6,10 @@
 
 On mainnet and testnet, from genesis, a block is invalid if any input's
 scriptSig is not push-only, uses a non-minimal push, or leaves more than one
-item on the stack. These rules stop a third party (such as a miner) from
-changing a transaction's txid. Regtest enables them with -scriptsigrulesheight.
+item on the stack. The mempool applies the same rules, even with
+-acceptnonstdtxn. They stop the common ways a third party (such as a miner)
+could change a transaction's txid. Regtest enables them with
+-scriptsigrulesheight.
 """
 import copy
 
@@ -16,13 +18,18 @@ from test_framework.blocktools import (
     add_witness_commitment,
     create_block,
 )
+from test_framework.messages import CTxOut
 from test_framework.script import (
     CScript,
     OP_1,
     OP_NOP,
+    OP_RETURN,
 )
 from test_framework.test_framework import BitcoinTestFramework
-from test_framework.util import assert_equal
+from test_framework.util import (
+    assert_equal,
+    assert_raises_rpc_error,
+)
 from test_framework.wallet import (
     MiniWallet,
     MiniWalletMode,
@@ -34,7 +41,9 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
         self.num_nodes = 2
         self.setup_clean_chain = True
         # node0 enforces the rules from genesis, node1 uses the regtest default (off).
-        self.extra_args = [["-scriptsigrulesheight=0"], []]
+        # node0 also relays non-standard transactions, so only the scriptSig
+        # rules can reject them from its mempool.
+        self.extra_args = [["-scriptsigrulesheight=0", "-acceptnonstdtxn=1"], []]
 
     def setup_network(self):
         self.setup_nodes()
@@ -52,9 +61,11 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
     def run_test(self):
         for node in self.nodes:
             wallet = MiniWallet(node, mode=MiniWalletMode.RAW_OP_TRUE)
-            self.generate(wallet, 101, sync_fun=self.no_op)
+            self.generate(wallet, 110, sync_fun=self.no_op)
             base = wallet.create_self_transfer()["tx"]
             base.vin[0].scriptSig = CScript()  # MiniWallet pads raw spends with OP_NOPs
+            # Pad with an output instead, so the mempool's minimum size check passes.
+            base.vout.append(CTxOut(0, CScript([OP_RETURN, b"\x00" * 40])))
             enforced = node is self.nodes[0]
 
             self.log.info(f"node{self.nodes.index(node)}: empty scriptSig is valid")
@@ -72,6 +83,14 @@ class QQuidScriptSigRulesTest(BitcoinTestFramework):
                 self.log.info(f"node{self.nodes.index(node)}: {name}: {result}")
                 if enforced:
                     assert result is not None and result.startswith("block-script-verify-flag-failed"), result
+                    # The mempool must reject it too, both alone and in a package.
+                    single = node.testmempoolaccept([tx.serialize().hex()])[0]
+                    assert_equal(single["allowed"], False)
+                    assert "mempool-script-verify-flag-failed" in single["reject-reason"], single
+                    other = wallet.create_self_transfer()["hex"]
+                    package = node.testmempoolaccept([tx.serialize().hex(), other])
+                    assert not package[0].get("allowed", False), package
+                    assert_raises_rpc_error(-26, None, node.sendrawtransaction, tx.serialize().hex())
                 else:
                     assert_equal(result, None)
 

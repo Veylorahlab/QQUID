@@ -575,10 +575,22 @@ jobs:
         if: ${{ matrix.file-env == './ci/test/00_setup_env_arm.sh' }}
         # The arm64 runner cannot run 32-bit ARM code natively. Tests that start
         # helper processes need the kernel to hand those binaries to qemu.
+        # The F flag loads the interpreter now, so it also works inside the CI
+        # container. Fail here if no handler is registered.
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support
-          ls /proc/sys/fs/binfmt_misc/ | grep -i arm || true
+          sudo apt-get install -y --no-install-recommends qemu-user-static
+          if [ ! -e /proc/sys/fs/binfmt_misc/register ]; then
+            sudo mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+          fi
+          if ! grep -qs '^enabled' /proc/sys/fs/binfmt_misc/qemu-arm; then
+            if [ -e /proc/sys/fs/binfmt_misc/qemu-arm ]; then
+              echo -1 | sudo tee /proc/sys/fs/binfmt_misc/qemu-arm > /dev/null
+            fi
+            echo ':qemu-arm:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x28\x00:\xff\xff\xff\xff\xff\xff\xff\x00\xff\xff\xff\xff\xff\xff\xff\xff\xfe\xff\xff\xff:/usr/bin/qemu-arm-static:F' | sudo tee /proc/sys/fs/binfmt_misc/register > /dev/null
+          fi
+          cat /proc/sys/fs/binfmt_misc/qemu-arm
+          grep -q '^enabled' /proc/sys/fs/binfmt_misc/qemu-arm
 
       - name: CI script
         run: ./ci/test_run_all.sh

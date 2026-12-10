@@ -290,13 +290,43 @@ BOOST_AUTO_TEST_CASE(headers_sync_window_retarget_post_auxpow)
     HeadersSyncState hss(0, params, chain_start, chain_work);
 
     std::vector<CBlockHeader> headers;
-    // Constant nBits at powLimit should be rejected once window-aware retarget activates.
+    // Constant nBits at powLimit stay within the per-block bound, so presync
+    // accepts them; full validation checks the exact target later.
     GenerateHeaders(headers, 5, Params().GenesisBlock().GetHash(),
             Params().GenesisBlock().nVersion, Params().GenesisBlock().nTime,
             ArithToUint256(0), Params().GenesisBlock().nBits);
+    {
+        HeadersSyncState accept_hss(0, params, chain_start, chain_work);
+        BOOST_CHECK(accept_hss.ProcessNextHeaders(headers, true).success);
+    }
+
+    // A header far outside both the window target and the per-block bound is
+    // rejected once window-aware retarget activates.
+    arith_uint256 far_target;
+    far_target.SetCompact(Params().GenesisBlock().nBits);
+    far_target /= 4;
+    headers.back().nBits = far_target.GetCompact();
 
     auto result = hss.ProcessNextHeaders(headers, true);
     BOOST_CHECK(!result.success);
+}
+
+BOOST_AUTO_TEST_CASE(headers_sync_mainnet_launch_headers)
+{
+    // Regression: presync must accept mainnet launch headers that keep the
+    // genesis target (powLimit). The per-block bound multiplication at
+    // powLimit used to overflow and reject them.
+    const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const Consensus::Params& params{chain_params->GetConsensus()};
+    BOOST_REQUIRE(UsePerBlockRetarget(params, 1));
+    const uint32_t genesis_bits{chain_params->GenesisBlock().nBits};
+    arith_uint256 target;
+    target.SetCompact(genesis_bits);
+    for (size_t history : {1U, 30U}) {
+        CheckRetargetBothPhases(params, 1, genesis_bits, genesis_bits, true, 1);
+        CheckRetargetBothPhases(params, 40, genesis_bits, arith_uint256{target / 10 * 9}.GetCompact(), true, history);
+        CheckRetargetBothPhases(params, 40, genesis_bits, arith_uint256{target / 4}.GetCompact(), false, history);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(headers_sync_legacy_retarget)

@@ -232,8 +232,9 @@ QQuid retargets difficulty every block from block 1 (`nPerBlockRetargetHeight
 = 0` on mainnet and testnet; `UsePerBlockRetarget` in `src/pow.cpp`). It uses
 the per-block rule Tidecoin reserved for its AuxPoW era: the average target of
 the last 17 blocks, scaled by their median-time-past timespan, damped by a
-factor of 4 and limited to 16% harder or 32% easier per block. The first 17
-blocks use the minimum difficulty.
+factor of 4. Each new target must stay between 84% and 132% of the average
+target (at most about 19% more difficulty or about 24% less per block). The
+first 17 blocks use the minimum difficulty.
 
 Tidecoin's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
 new chain it had three problems: its 256-bit multiplication overflows while
@@ -241,7 +242,9 @@ difficulty is low, so difficulty jumped thousands of times at the first
 retarget and could not fall again; whoever mined first could take the first
 7,200 blocks (288,000 QQD) in minutes; and a miner who joined, raised
 difficulty and left could stall the chain for weeks. The per-block rule
-never multiplies a target large enough to overflow.
+never multiplies a target large enough to overflow, and the header-sync
+precheck of these bounds (`PermittedDifficultyTransition`) divides before it
+multiplies so it also works at the minimum difficulty.
 
 Simulated on the same formula:
 
@@ -254,7 +257,7 @@ Simulated on the same formula:
 Testnet also allows a minimum-difficulty block when no block has been found for
 6 block intervals. Regtest is unchanged.
 
-## Transaction ids cannot be changed by miners
+## Limits on changing transaction ids
 
 A transaction's id covers its scriptSig. Bitcoin only blocks scriptSig
 changes in relay policy, so a miner can still change the id of a legacy
@@ -268,8 +271,16 @@ rule off by default so the inherited test suite can still build unusual
 scriptSigs; `-scriptsigrulesheight=0` turns it on
 (`test/functional/feature_qquid_scriptsig_rules.py`). Witness spends were
 already fixed this way. Post-quantum signatures cannot be changed without the
-private key. Exchanges should still track withdrawals by the outpoints they
-spend, not only by txid.
+private key. The mempool applies the same rules, even with `-acceptnonstdtxn`.
+
+These rules stop the common rewrites: adding opcodes, re-encoding a push, or
+adding extra stack items. They do not stop every rewrite. If a legacy or P2SH
+script discards one of its inputs (for example `<x> OP_DROP <pubkey>
+OP_CHECKSIG`), anyone can swap that input for another value and change the
+txid. The standard wallet outputs are witness outputs, whose txids cannot be
+changed this way; applications that need fixed txids should use them.
+Exchanges should still track withdrawals by the outpoints they spend, not only
+by txid.
 
 ## Network security at launch
 
@@ -285,10 +296,10 @@ watching the network, not by code alone.
   post-quantum signatures propagate more slowly. Track the stale-block rate and
   the share of blocks from any one miner.
 - **Fake chains at launch (eclipse).** There are no DNS seeds and minimum chain
-  work is 0 until the chain exists. Before launch, publish seed nodes in more
-  than one network. In the first release after launch, set `nMinimumChainWork`
-  and `defaultAssumeValid` in `src/kernel/chainparams.cpp` from the real chain,
-  and add DNS and fixed seeds.
+  work is 0 until the chain exists. Before launch, add DNS seeds and fixed
+  seeds run by more than one operator in more than one network. In the first
+  release after launch, set `nMinimumChainWork` and `defaultAssumeValid` in
+  `src/kernel/chainparams.cpp` from the real chain.
 - **Timestamps.** Per-block retargeting uses median-time-past, so a single
   miner's timestamps move difficulty very little. Nodes reject blocks more than
   2 hours in the future. Alert when block times drift far from the wall clock.
@@ -296,7 +307,7 @@ watching the network, not by code alone.
 ## Still to do before launch
 
 - Rename binaries and remaining "Tidecoin" strings.
-- DNS seeds and fixed seeds; after launch, minimum chain work and assumed-valid block.
+- DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).
 - Run the full functional test suite and fix fallout from the changed defaults.
 - Independent security audit: see `doc/qquid-audit-scope.md`.
 - `contrib/devtools/check_pq_vendor.py` expects every PQ component in the frozen

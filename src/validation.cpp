@@ -286,10 +286,22 @@ static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& pa
     return height >= params.nPQRulesStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
 }
 
+static unsigned int GetScriptSigRuleFlags(int height, const Consensus::Params& params)
+{
+    return height >= params.nScriptSigRulesHeight ? NONMALLEABLE_SCRIPT_FLAGS : 0;
+}
+
 static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const ChainstateManager& chainman)
 {
-    return (GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
-           GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus());
+    // Mempool transactions target the next block, so height-activated rules use
+    // tip height + 1.
+    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
+                       GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus())};
+    // CLEANSTACK requires P2SH and WITNESS.
+    if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
+        flags |= GetScriptSigRuleFlags(tip.nHeight + 1, chainman.GetConsensus());
+    }
+    return flags;
 }
 
 static bool AuxpowScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
@@ -1250,6 +1262,10 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws)
     // and the separate consensus checks below.
     unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS | SCRIPT_VERIFY_DEFINED_HASHTYPE | SCRIPT_VERIFY_FALCON_CANONICAL;
     scriptVerifyFlags |= GetAuxpowScriptFlags(next_height, consensus_params);
+    // Policy must be at least as strict as the consensus scriptSig rules, even
+    // with -acceptnonstdtxn, or ConsensusScriptChecks would fail after policy
+    // passed.
+    scriptVerifyFlags |= GetScriptSigRuleFlags(next_height, consensus_params);
 
     // Check input scripts and signatures.
     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
@@ -2399,13 +2415,16 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Activate additional PQ schemes, strict Falcon verification and new scripts.
     flags |= GetAuxpowScriptFlags(block_index.nHeight, consensusparams);
 
-    // QQuid: from nScriptSigRulesHeight (0 on mainnet and testnet) a third party (such as a miner) must not be able
-    // to change a transaction's txid by rewriting a scriptSig. Require push-only
-    // scriptSigs with minimal pushes and a clean stack, as consensus rules rather
-    // than relay policy only.
-    if (block_index.nHeight >= consensusparams.nScriptSigRulesHeight &&
-        (flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
-        flags |= NONMALLEABLE_SCRIPT_FLAGS;
+    // QQuid: from nScriptSigRulesHeight (0 on mainnet and testnet) require
+    // push-only scriptSigs with minimal pushes and a clean stack, as consensus
+    // rules rather than relay policy only. This stops a third party (such as a
+    // miner) from changing a txid by adding opcodes, re-encoding pushes or
+    // appending extra stack items. It does not stop every rewrite: a script
+    // that discards an argument (for example with OP_DROP) still lets anyone
+    // swap that argument. Applications that need fixed txids should use
+    // witness outputs.
+    if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
+        flags |= GetScriptSigRuleFlags(block_index.nHeight, consensusparams);
     }
 
     return flags;

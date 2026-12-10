@@ -138,7 +138,7 @@ public:
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
         consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
-        consensus.nScriptSigRulesHeight = 0; // txids cannot be changed by third parties
+        consensus.nScriptSigRulesHeight = 0; // push-only, minimal-push, clean-stack scriptSigs
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         // Suppress unknown versionbit warnings until auxpow activation height.
@@ -229,7 +229,7 @@ public:
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
         consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
-        consensus.nScriptSigRulesHeight = 0; // txids cannot be changed by third parties
+        consensus.nScriptSigRulesHeight = 0; // push-only, minimal-push, clean-stack scriptSigs
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1; // segwit activation height + miner confirmation window

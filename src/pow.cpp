@@ -305,14 +305,27 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
     const int64_t up_num_sq = (100LL - up_pct) * (100LL - up_pct);
     const int64_t down_num_sq = (100LL + down_pct) * (100LL + down_pct);
 
-    arith_uint256 largest_difficulty_target = old_target;
-    largest_difficulty_target *= down_num_sq;
-    largest_difficulty_target /= 10000LL;
+    // Targets near powLimit (about 2^249) overflow 256 bits when multiplied by
+    // the squared bound before dividing, so compute floor(target * num / 10000)
+    // as q * num + floor(r * num / 10000) with target = q * 10000 + r. A valid
+    // previous target never exceeds powLimit, so clamp it first.
+    const auto scale_bound{[&](arith_uint256 target, int64_t num) {
+        if (target > pow_limit) target = pow_limit;
+        const arith_uint256 den{10000};
+        const arith_uint256 q{target / den};
+        arith_uint256 r{target - q * den};
+        arith_uint256 result{q};
+        result *= num;
+        r *= num;
+        r /= den;
+        result += r;
+        return result;
+    }};
+
+    arith_uint256 largest_difficulty_target = scale_bound(old_target, down_num_sq);
     if (largest_difficulty_target > pow_limit) largest_difficulty_target = pow_limit;
 
-    arith_uint256 smallest_difficulty_target = old_target;
-    smallest_difficulty_target *= up_num_sq;
-    smallest_difficulty_target /= 10000LL;
+    arith_uint256 smallest_difficulty_target = scale_bound(old_target, up_num_sq);
 
     arith_uint256 maximum_new_target;
     maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
