@@ -3935,7 +3935,7 @@ namespace {
 //! but the map is bounded (cleared when full) and cleared with the chainstate
 //! manager, so it cannot grow without limit or outlive the chain it describes.
 constexpr size_t MAX_BLOCK_WEIGHT_CACHE_ENTRIES{10'000};
-Mutex g_block_weight_cache_mutex;
+GlobalMutex g_block_weight_cache_mutex;
 std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
 
 /** Work out N for the block after pindex_prev. `complete` is false when an
