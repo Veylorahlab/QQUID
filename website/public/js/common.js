@@ -207,10 +207,11 @@ const Q = (() => {
     requestAnimationFrame(frame);
   }
 
-  // Guides use https://quidpay.example as a stand-in for this site's address.
+  // When the site runs somewhere other than quidpay.org (a test server or a
+  // local copy), point the guide's download commands at that copy instead.
   function fillOrigin() {
     document.querySelectorAll('code').forEach(c => {
-      if (c.textContent.includes('https://quidpay.example')) c.textContent = c.textContent.replaceAll('https://quidpay.example', location.origin);
+      if (location.origin !== 'https://quidpay.org' && c.textContent.includes('https://quidpay.org/downloads')) c.textContent = c.textContent.replaceAll('https://quidpay.org', location.origin);
     });
   }
 

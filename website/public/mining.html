@@ -9,7 +9,11 @@
   <meta name="theme-color" content="#050816">
   <meta property="og:title" content="Mining guide | Quidpay">
   <meta property="og:description" content="Mine Quidpay on your own CPU. A step-by-step guide for Windows and Linux.">
-  <meta property="og:image" content="assets/og-image.png">
+  <meta property="og:image" content="https://quidpay.org/assets/og-image.png">
+  <meta property="og:url" content="https://quidpay.org/mining.html">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://quidpay.org/mining.html">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css?v=1">
   <script src="js/common.js?v=1" defer></script>
@@ -135,7 +139,7 @@
         <h3>Let the node handle more requests <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>echo "rpcthreads=32" &gt;&gt; ~/.quidpay/quidpay.conf &amp;&amp; quidpay-cli stop &amp;&amp; sleep 10 &amp;&amp; quidpayd -daemon</code></pre>
         <h3>Download the miner helper <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fsSLO https://quidpay.example/downloads/quidpay-mine.sh &amp;&amp; chmod +x quidpay-mine.sh</code></pre>
+        <pre><code>curl -fsSLO https://quidpay.org/downloads/quidpay-mine.sh &amp;&amp; chmod +x quidpay-mine.sh</code></pre>
         <p>You can also <a href="downloads/quidpay-mine.sh">read the script</a> first. It is a short shell script that asks your own node to mine with its built-in yespower miner, one address per thread, and it pays every block to your wallet.</p>
         <h3>Start mining <span class="step-label linux">Ubuntu</span></h3>
         <p>Replace 4 with the number of threads you want to use.</p>
