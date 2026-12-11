@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Quidpay CPU miner helper.
+#
+# Mines with the node's built-in yespower miner. Each thread uses its own
+# address from your wallet, so the threads never repeat each other's work.
+# Every round tries a limited number of hashes and then asks the node for a
+# fresh block template, so a thread never keeps working on an old block.
+#
+# Usage:  ./quidpay-mine.sh [threads] [wallet-name]
+# Stop:   press Ctrl+C
+set -euo pipefail
+
+THREADS="${1:-$(nproc)}"
+WALLET="${2:-main}"
+TRIES="${QPAY_TRIES_PER_ROUND:-20000}"
+CLI="${QPAY_CLI:-quidpay-cli}"
+
+if ! "$CLI" getblockchaininfo >/dev/null 2>&1; then
+  echo "Cannot reach quidpayd. Start it first with: quidpayd -daemon" >&2
+  exit 1
+fi
+if [ "$("$CLI" getblockchaininfo | grep -c '"initialblockdownload": false')" -eq 0 ]; then
+  echo "Your node is still syncing. Wait until it has caught up, then run this again." >&2
+  exit 1
+fi
+
+echo "Mining with $THREADS threads into wallet '$WALLET'. Press Ctrl+C to stop."
+pids=()
+cleanup() { echo; echo "Stopping miners..."; kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
+trap cleanup INT TERM
+
+for ((i = 1; i <= THREADS; i++)); do
+  addr="$("$CLI" -rpcwallet="$WALLET" getnewaddress "miner-thread-$i")"
+  (
+    while true; do
+      out="$("$CLI" generatetoaddress 1 "$addr" "$TRIES" 2>&1 || true)"
+      if [[ "$out" =~ [0-9a-f]{64} ]]; then
+        echo "$(date '+%H:%M:%S') thread $i found block ${BASH_REMATCH[0]}"
+      elif [[ "$out" == *error* ]]; then
+        echo "$(date '+%H:%M:%S') thread $i: $out" >&2
+        sleep 5
+      fi
+    done
+  ) &
+  pids+=("$!")
+done
+wait

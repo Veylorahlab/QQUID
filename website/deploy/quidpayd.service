@@ -1,0 +1,16 @@
+[Unit]
+Description=Quidpay node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=quidpay
+Group=quidpay
+Type=forking
+ExecStart=/usr/local/bin/quidpayd -daemon -conf=/home/quidpay/.quidpay/quidpay.conf
+ExecStop=/usr/local/bin/quidpay-cli stop
+Restart=on-failure
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

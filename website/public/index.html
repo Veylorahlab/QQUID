@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quidpay (QPAY) | The quantum coin</title>
+  <meta name="description" content="Quidpay is a CPU-mined cryptocurrency with post-quantum signatures from block 0. Live block explorer, network stats and mining guide.">
+  <meta name="theme-color" content="#050816">
+  <meta property="og:title" content="Quidpay (QPAY) | The quantum coin">
+  <meta property="og:description" content="Quidpay is a CPU-mined cryptocurrency with post-quantum signatures from block 0. Live block explorer, network stats and mining guide.">
+  <meta property="og:image" content="assets/og-image.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="js/common.js?v=1" defer></script>
+  <script src="js/home.js?v=1" defer></script>
+</head>
+<body data-live-page="1">
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Quidpay home">
+        <img src="assets/logo.svg" alt="" width="42" height="42">
+        <span>QUIDPAY</span><small>QPAY</small>
+      </a>
+      <span class="live-pill" aria-live="polite"><span class="live-dot"></span><span class="live-text">Connecting…</span></span>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="explorer.html">Explorer</a>
+        <a href="mining.html">Mining guide</a>
+        <a href="whitepaper.html">Whitepaper</a>
+        <a href="news.html">News</a>
+        <a href="help.html">Help</a>
+        <a class="nav-cta" href="mining.html">Start mining</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <canvas id="lattice" aria-hidden="true"></canvas>
+      <div class="wrap">
+        <div>
+          <span class="eyebrow"><span class="live-dot"></span>The quantum coin</span>
+          <h1>Money built for the <span class="grad">quantum age.</span></h1>
+          <p class="lead">Quidpay (QPAY) signs every payment with NIST post-quantum signatures from the very first block. Mined on ordinary CPUs. No premine. Miners paid forever.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="mining.html">Start mining →</a>
+            <a class="btn btn-ghost" href="whitepaper.html">Read the whitepaper</a>
+            <a class="btn btn-ghost" href="explorer.html">Explore blocks</a>
+          </div>
+          <p class="disclaimer">Designed to resist known quantum attacks; independent audit pending.</p>
+        </div>
+        <aside class="hero-card" aria-label="Live network">
+          <div class="label">Chain height · <span id="network-name">Quidpay</span></div>
+          <div class="big-height" id="hero-height" aria-live="polite">…</div>
+          <div class="small" id="tip-ago">Connecting to the network…</div>
+          <div class="block-clock">
+            <svg class="ring" viewBox="0 0 92 92" aria-hidden="true">
+              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf4ff"/><stop offset="1" stop-color="#ff7ad9"/></linearGradient></defs>
+              <circle class="track" cx="46" cy="46" r="40"/>
+              <circle class="prog" id="ring-prog" cx="46" cy="46" r="40"/>
+              <text id="ring-text" x="46" y="52" text-anchor="middle">—</text>
+            </svg>
+            <div>
+              <strong>Block clock</strong>
+              <div class="small" id="clock-note">Seconds since the last block. The target is one block every 60 seconds.</div>
+            </div>
+          </div>
+          <div class="mini-stats">
+            <div><span>Network hashrate</span><strong id="mini-hashrate">—</strong></div>
+            <div><span>Difficulty</span><strong id="mini-difficulty">—</strong></div>
+            <div><span>Block reward</span><strong id="mini-reward">—</strong></div>
+            <div><span>Connected peers</span><strong id="mini-peers">—</strong></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section" id="network">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="eyebrow">Live network</span>
+            <h2>Follow the chain, <span class="grad">block by block.</span></h2>
+          </div>
+          <button class="btn btn-ghost" id="refresh" type="button">↻ Refresh</button>
+        </div>
+        <div class="stats reveal">
+          <article class="stat"><span>Block height</span><strong id="stat-height">—</strong><em>Blocks mined since genesis</em></article>
+          <article class="stat"><span>Network hashrate</span><strong id="stat-hashrate">—</strong><em>Estimated from the last 120 blocks</em></article>
+          <article class="stat"><span>Difficulty</span><strong id="stat-difficulty">—</strong><em id="stat-difficulty-raw">Retargets every block</em></article>
+          <article class="stat accent"><span>Coins issued</span><strong id="stat-supply">—</strong><em>Calculated from the emission schedule</em></article>
+          <article class="stat"><span>Current block reward</span><strong id="stat-reward">—</strong><em>Plus every transaction fee</em></article>
+          <article class="stat"><span>Next reward change</span><strong id="stat-next">—</strong><em id="stat-next-when">—</em></article>
+          <article class="stat"><span>Average block time</span><strong id="stat-blocktime">—</strong><em>Last 60 blocks · target 60 s</em></article>
+          <article class="stat"><span>Transactions waiting</span><strong id="stat-mempool">—</strong><em id="stat-mempool-bytes">In the mempool</em></article>
+        </div>
+        <div class="status-line">
+          <span>Node: <span class="badge" id="sync">Checking…</span></span>
+          <span>Peers: <strong id="stat-peers">—</strong></span>
+          <span id="observed">—</span>
+        </div>
+        <div class="charts reveal">
+          <div class="chart-card">
+            <h3>Block times <span class="chart-note">Loading…</span></h3>
+            <svg class="chart" id="chart-intervals" role="img" aria-label="Seconds between recent blocks"></svg>
+          </div>
+          <div class="chart-card">
+            <h3>Difficulty <span class="chart-note">Loading…</span></h3>
+            <svg class="chart" id="chart-difficulty" role="img" aria-label="Difficulty of recent blocks"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="blocks-section">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="eyebrow">Explorer</span>
+            <h2>Latest blocks</h2>
+          </div>
+          <a class="btn btn-ghost" href="explorer.html">Open the full explorer →</a>
+        </div>
+        <form class="search" id="search-form" role="search">
+          <label class="sr-only" for="query">Block height or hash</label>
+          <input id="query" name="q" autocomplete="off" spellcheck="false" placeholder="Search a block height, block hash or transaction id">
+          <button class="btn btn-primary" type="submit">Search</button>
+        </form>
+        <div class="table-card reveal">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Height</th><th>Block hash</th><th>Found</th><th class="num">Transactions</th><th class="num">Weight</th><th class="num">Reward, QPAY</th></tr></thead>
+              <tbody id="blocks"><tr><td colspan="6">Loading live blocks…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="small">Genesis block: <span class="mono" id="genesis">—</span></p>
+      </div>
+    </section>
+
+    <section class="section" id="emission">
+      <div class="wrap">
+        <div class="emission">
+          <div class="reveal">
+            <span class="eyebrow">Emission</span>
+            <h2>Miners are <span class="grad">always paid.</span></h2>
+            <p class="section-copy">40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail, so miners are always paid. There is no hard cap: the tail adds a fixed 328,500 QPAY a year, so yearly inflation keeps falling, from about 0.9% when the tail starts.</p>
+            <p class="section-copy">No premine, no founders' reward, no dev tax. The genesis block pays nobody. Every QPAY that exists was mined in public.</p>
+          </div>
+          <div class="chart-card reveal">
+            <h3>Coins issued over 30 years <span>QPAY</span></h3>
+            <svg class="supply-chart" id="supply-chart" role="img" aria-label="Total QPAY issued over time"></svg>
+          </div>
+        </div>
+        <div class="stages reveal">
+          <div class="stage" data-from="1" data-to="512499"><div class="r">40 <small>QPAY / block</small></div><p>Blocks 1 to 512,499 · year 0 to 1</p></div>
+          <div class="stage" data-from="512500" data-to="1537499"><div class="r">10 <small>QPAY / block</small></div><p>Blocks 512,500 to 1,537,499 · year 1 to 2.9</p></div>
+          <div class="stage" data-from="1537500" data-to="3587499"><div class="r">2.5 <small>QPAY / block</small></div><p>Blocks 1,537,500 to 3,587,499 · year 2.9 to 6.8</p></div>
+          <div class="stage tail" data-from="3587500" data-to=""><div class="r">0.625 <small>QPAY / block</small></div><p>Block 3,587,500 onwards · forever</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow">Quantum security</span>
+          <h2>No elliptic curves. <span class="grad">Anywhere.</span></h2>
+          <p class="section-copy">A large quantum computer running Shor's algorithm would break the elliptic-curve signatures behind Bitcoin and most other coins. Quidpay has no ECDSA, Schnorr or secp256k1 code at all. Every spend uses a NIST-standard post-quantum scheme.</p>
+        </div>
+        <div class="cards reveal mt">
+          <article class="card"><div class="icon">✦</div><span class="tag">Default</span><h3>ML-DSA-87 signatures</h3><p>New wallets sign with ML-DSA-87 (FIPS 204), NIST's highest security category, from block 0.</p></article>
+          <article class="card"><div class="icon">⌘</div><span class="tag">Backup</span><h3>SLH-DSA hash-based keys</h3><p>SLH-DSA (FIPS 205) rests only on a hash function. If lattice maths is ever weakened, savings can move to these addresses.</p></article>
+          <article class="card"><div class="icon">⇄</div><span class="tag">Network</span><h3>ML-KEM-1024 encrypted P2P</h3><p>Nodes encrypt their connections with ML-KEM-1024 (FIPS 203), so traffic recorded today cannot be decrypted later.</p></article>
+          <article class="card"><div class="icon">#</div><span class="tag">Addresses</span><h3>512-bit script hashes</h3><p>Default <code>qp1…</code> addresses use SHA-512 script hashes, built for the post-quantum era.</p></article>
+          <article class="card"><div class="icon">⛏</div><span class="tag">Mining</span><h3>yespower on CPUs</h3><p>Memory-hard yespower with its own Quidpay personalisation. Your laptop is a real miner. No ASICs, no merged mining.</p></article>
+          <article class="card"><div class="icon">✓</div><span class="tag">Honest status</span><h3>Audit pending</h3><p>Quidpay is designed to resist known quantum attacks. An independent security audit is under way. We will publish the results.</p></article>
+        </div>
+        <div class="table-card compare reveal">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th></th><th>Quidpay</th><th>Typical coin today</th></tr></thead>
+              <tbody>
+                <tr><td>Spending signatures</td><td>ML-DSA-87, SLH-DSA, Falcon (post-quantum)</td><td>ECDSA or Schnorr (broken by Shor's algorithm)</td></tr>
+                <tr><td>Node-to-node encryption</td><td>ML-KEM-1024</td><td>None, or elliptic-curve key exchange</td></tr>
+                <tr><td>Post-quantum from</td><td>Block 0</td><td>Not yet planned, or a future fork</td></tr>
+                <tr><td>Who can mine</td><td>Anyone with a CPU</td><td>ASIC or GPU farms</td></tr>
+                <tr><td>Premine</td><td>None</td><td>Often</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="get-started">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow">Wallets &amp; mining</span>
+          <h2>Your keys stay <span class="grad">with you.</span></h2>
+        </div>
+        <div class="cards reveal mt">
+          <article class="card"><span class="tag soon">At mainnet launch</span><h3>Node and command-line wallet</h3><p><code>quidpayd</code> and <code>quidpay-cli</code> for Linux, with published checksums. Until then you can build from source.</p></article>
+          <article class="card"><span class="tag soon">In development</span><h3>Desktop and mobile wallets</h3><p>Graphical wallets for Windows, macOS, Android and iPhone are not released yet. Treat any app claiming to be one as fake.</p></article>
+          <article class="card"><span class="tag">CPU mining</span><h3>Mine on your own node</h3><p>Mining is built into the node. Follow the <a href="mining.html">step-by-step mining guide</a>: one command per step.</p></article>
+        </div>
+        <div class="notice reveal"><strong>Protect your coins.</strong> This website never creates wallets and never asks for recovery words or private keys. Nobody from Quidpay will ever ask for them. Quidpay addresses work only on the Quidpay network.</div>
+      </div>
+    </section>
+
+    <section class="section" id="specs">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow">At a glance</span>
+          <h2>Specifications</h2>
+        </div>
+        <div class="table-card reveal mt">
+          <div class="table-scroll">
+            <table>
+              <tbody>
+                <tr><td class="muted">Ticker</td><td>QPAY</td><td class="muted">Smallest unit</td><td>quidlet (0.00000001 QPAY)</td></tr>
+                <tr><td class="muted">Block time</td><td>60 seconds</td><td class="muted">Difficulty</td><td>Retargets every block</td></tr>
+                <tr><td class="muted">Proof of work</td><td>yespower (CPU)</td><td class="muted">Premine</td><td>None</td></tr>
+                <tr><td class="muted">Emission</td><td>40 → 10 → 2.5 → 0.625 forever</td><td class="muted">Supply cap</td><td>None (tail emission)</td></tr>
+                <tr><td class="muted">Default signature</td><td>ML-DSA-87</td><td class="muted">P2P encryption</td><td>ML-KEM-1024</td></tr>
+                <tr><td class="muted">Block size</td><td>Adaptive: 4 MWU base, 16 MWU ceiling</td><td class="muted">Minimum fee</td><td>1 quidlet per vbyte</td></tr>
+                <tr><td class="muted">P2P port</td><td>41410</td><td class="muted">Address prefix</td><td>qp1…</td></tr>
+                <tr><td class="muted">Privacy</td><td>None: a public ledger</td><td class="muted">Code base</td><td>Open source, MIT licence</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <footer>
+    <div class="wrap">
+      <div>
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="36" height="36"><span>QUIDPAY</span></a>
+        <p>The quantum coin. CPU-mined, no premine, post-quantum signatures from the very first block.</p>
+      </div>
+      <div>
+        <h4>Network</h4>
+        <a href="explorer.html">Block explorer</a>
+        <a href="index.html#network">Live stats</a>
+        <a href="index.html#emission">Emission</a>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <a href="mining.html">Mining guide</a>
+        <a href="help.html">Wallet help</a>
+        <a href="news.html">News and roadmap</a>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="whitepaper.html">Whitepaper</a>
+        <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
+        <a href="index.html#security">Quantum security</a>
+      </div>
+      <p class="fine">Quidpay is designed to resist known quantum attacks; independent audit pending. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
+    </div>
+  </footer>
+</body>
+</html>

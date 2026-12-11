@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whitepaper | Quidpay</title>
+  <meta name="description" content="Quidpay: a post-quantum, CPU-mined peer-to-peer currency. Version 1.0.">
+  <meta name="theme-color" content="#050816">
+  <meta property="og:title" content="Whitepaper | Quidpay">
+  <meta property="og:description" content="Quidpay: a post-quantum, CPU-mined peer-to-peer currency. Version 1.0.">
+  <meta property="og:image" content="assets/og-image.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="js/common.js?v=1" defer></script>
+
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Quidpay home">
+        <img src="assets/logo.svg" alt="" width="42" height="42">
+        <span>QUIDPAY</span><small>QPAY</small>
+      </a>
+      <span class="live-pill" aria-live="polite"><span class="live-dot"></span><span class="live-text">Connecting…</span></span>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="explorer.html">Explorer</a>
+        <a href="mining.html">Mining guide</a>
+        <a href="whitepaper.html" aria-current="page">Whitepaper</a>
+        <a href="news.html">News</a>
+        <a href="help.html">Help</a>
+        <a class="nav-cta" href="mining.html">Start mining</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <span class="eyebrow">Whitepaper · Version 1.0, December 2026</span>
+        <h1>Quidpay: a post-quantum, <span class="grad">CPU-mined currency.</span></h1>
+        <p class="lead">How Quidpay protects coins against quantum computers, how it is mined, and how its supply works.</p>
+        <div class="cta-row"><a class="btn btn-primary" href="quidpay-whitepaper.pdf" download>Download PDF ↓</a></div>
+      </div>
+    </section>
+    <div class="wrap article">
+      <nav class="toc" aria-label="Contents"><a href="#abstract">Abstract</a><a href="#1-the-problem">1. The problem</a><a href="#2-design-goals">2. Design goals</a><a href="#3-cryptography">3. Cryptography</a><a href="#4-consensus">4. Consensus</a><a href="#5-monetary-policy">5. Monetary policy</a><a href="#6-fair-launch">6. Fair launch</a><a href="#7-network-parameters">7. Network parameters</a><a href="#8-security-considerations-and-limits">8. Security considerations and limits</a><a href="#9-roadmap">9. Roadmap</a><a href="#10-conclusion">10. Conclusion</a></nav>
+      <article class="prose">
+<h2 id="abstract">Abstract</h2>
+<p>Almost every cryptocurrency in use today protects its coins with elliptic-curve
+signatures. A large enough quantum computer running Shor's algorithm would
+recover private keys from public keys and let an attacker spend other people's
+coins. Quidpay (ticker QPAY) is a proof-of-work currency built so that this
+attack does not apply: every spend, from the genesis block onward, is
+authorised by a signature scheme standardised by NIST for the post-quantum era,
+and nodes encrypt their connections with a post-quantum key exchange. There is
+no elliptic-curve code in the consensus rules or the wallet.</p>
+<p>Quidpay is mined with yespower, a memory-hard function that suits ordinary
+CPUs. There was no premine: the genesis block pays nobody. The block reward runs
+40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail, so miners are
+always paid. Quidpay is a public ledger, not a privacy coin.</p>
+<p>Quidpay is designed to resist known quantum attacks; independent audit pending.</p>
+<h2 id="1-the-problem">1. The problem</h2>
+<h3 id="11-signatures-are-the-weak-point">1.1 Signatures are the weak point</h3>
+<p>A coin is a record on a shared ledger that says which public key may spend it.
+To spend, the owner signs with the matching private key. Bitcoin and most
+other coins use ECDSA or Schnorr signatures over the secp256k1 curve. Their
+security rests on the elliptic-curve discrete logarithm problem, which Shor's
+algorithm solves in polynomial time on a fault-tolerant quantum computer.</p>
+<p>Once such a machine exists, every coin whose public key is visible on chain can
+be stolen. Public keys become visible whenever an address is reused, for some
+older output types at all times, and for every payment in the minutes between
+its broadcast and its confirmation. Hashing a public key into an address only
+delays exposure; it does not remove it.</p>
+<h3 id="12-harvest-now-decrypt-later">1.2 "Harvest now, decrypt later"</h3>
+<p>Network traffic between nodes is also at risk. An observer can record
+encrypted peer-to-peer traffic today and decrypt it once a quantum computer is
+available, learning which node first broadcast which transaction. Key exchange
+based on elliptic curves offers no long-term protection against this.</p>
+<h3 id="13-retrofitting-is-hard">1.3 Retrofitting is hard</h3>
+<p>Moving an existing chain to post-quantum signatures needs a coordinated fork,
+new address types, and every holder to move their coins before an attacker
+can. Coins whose owners have lost their keys or stopped paying attention
+cannot move at all. A chain that starts post-quantum from its first block has
+no such legacy.</p>
+<h2 id="2-design-goals">2. Design goals</h2>
+<ol>
+<li><strong>Post-quantum from block 0.</strong> No elliptic-curve signature is ever valid.</li>
+<li><strong>Use standards, not novelties.</strong> Only NIST-standardised schemes (FIPS 203,
+   204 and 205, and Falcon, selected for FIPS 206).</li>
+<li><strong>A backup that does not share the same assumption.</strong> Offer a hash-based
+   scheme next to the lattice-based ones, in case lattice problems are weakened.</li>
+<li><strong>Open to anyone with a CPU.</strong> A memory-hard proof of work, no merged
+   mining, no ASIC-friendly path.</li>
+<li><strong>A fair launch.</strong> No premine, no founders' reward, no development tax.</li>
+<li><strong>A security budget that never ends.</strong> A permanent tail emission so miners
+   are always paid.</li>
+<li><strong>Honesty about limits.</strong> Say plainly what is designed, what is tested and
+   what is still waiting for independent review.</li>
+</ol>
+<h2 id="3-cryptography">3. Cryptography</h2>
+<h3 id="31-signature-schemes">3.1 Signature schemes</h3>
+<p>Quidpay accepts six signature schemes. Each public key carries a one-byte
+prefix that names its scheme.</p>
+<table>
+<thead>
+<tr>
+<th>Scheme</th>
+<th>Standard</th>
+<th>Basis</th>
+<th>NIST category</th>
+<th>Public key</th>
+<th>Signature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ML-DSA-87</strong> (default)</td>
+<td>FIPS 204</td>
+<td>Module lattices</td>
+<td>5</td>
+<td>2,592 bytes</td>
+<td>4,627 bytes</td>
+</tr>
+<tr>
+<td>ML-DSA-65</td>
+<td>FIPS 204</td>
+<td>Module lattices</td>
+<td>3</td>
+<td>1,952 bytes</td>
+<td>3,309 bytes</td>
+</tr>
+<tr>
+<td>ML-DSA-44</td>
+<td>FIPS 204</td>
+<td>Module lattices</td>
+<td>2</td>
+<td>1,312 bytes</td>
+<td>2,420 bytes</td>
+</tr>
+<tr>
+<td>Falcon-1024</td>
+<td>FIPS 206 (draft)</td>
+<td>NTRU lattices</td>
+<td>5</td>
+<td>1,793 bytes</td>
+<td>about 1,280 bytes</td>
+</tr>
+<tr>
+<td>Falcon-512</td>
+<td>FIPS 206 (draft)</td>
+<td>NTRU lattices</td>
+<td>1</td>
+<td>897 bytes</td>
+<td>about 666 bytes</td>
+</tr>
+<tr>
+<td><strong>SLH-DSA-SHAKE-128s</strong> (backup)</td>
+<td>FIPS 205</td>
+<td>Hash functions only</td>
+<td>1</td>
+<td>32 bytes</td>
+<td>7,856 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>New wallets sign with <strong>ML-DSA-87</strong>, the highest NIST security category.
+Falcon-512 and ML-DSA-44 remain valid for compatibility, but wallets never pick
+them by default and a later soft fork could retire them.</p>
+<p><strong>SLH-DSA</strong> depends only on the security of the SHAKE256 hash function. If a
+future result weakens lattice problems, the basis of both ML-DSA and Falcon,
+holders can move their savings to SLH-DSA addresses, which would be
+unaffected. SLH-DSA signatures are large and slow to make (about one second
+per input), so it is meant for long-term savings rather than everyday
+payments.</p>
+<p>Quidpay applies strict signature verification from genesis. A legacy Falcon-512
+signing mode that the parent code base once allowed is never accepted.</p>
+<h3 id="32-addresses-and-hashing">3.2 Addresses and hashing</h3>
+<p>The default address type, <code>bech32pq</code> (shown as <code>qp1…</code>), is a version 1 witness
+output committing to a <strong>SHA-512</strong> hash of the spending script. A 512-bit hash
+keeps a wide margin against quantum collision search, where a 160-bit hash
+would not. Older 160-bit address types still work for compatibility but are
+not recommended.</p>
+<p>Block and transaction identifiers use double SHA-256. The best known quantum
+collision search against a 256-bit hash still needs on the order of 2^85
+operations, so these identifiers are not the weak point.</p>
+<p>Post-quantum signatures stay secure when the public key is visible, so reusing
+an address does not put the key at risk. The wallet still uses a new address
+for each payment, because reuse links payments together on a public ledger.</p>
+<h3 id="33-encrypted-peer-to-peer-transport">3.3 Encrypted peer-to-peer transport</h3>
+<p>Nodes connect with an encrypted, authenticated-encryption transport whose key
+exchange uses <strong>ML-KEM-1024</strong> (FIPS 203, category 5). Recorded traffic cannot be
+decrypted later with a quantum computer. As in other peer-to-peer currencies,
+peers are not authenticated by identity, and plain unencrypted connections are
+still allowed for compatibility.</p>
+<h3 id="34-wallet-encryption">3.4 Wallet encryption</h3>
+<p>Wallet files are encrypted with AES-256 under a key derived with SHA-512.
+Grover's algorithm at most halves the effective key length, leaving about 128
+bits, the accepted post-quantum target for symmetric encryption.</p>
+<h2 id="4-consensus">4. Consensus</h2>
+<h3 id="41-proof-of-work">4.1 Proof of work</h3>
+<p>Quidpay uses <strong>yespower 1.0</strong> (N = 2048, r = 8) with its own personalisation
+string, <code>Quidpay-yespower-v1</code>. Yespower is memory-hard and favours general
+purpose CPUs. The personalisation means hardware and software built for other
+yespower coins cannot mine Quidpay without change. Merged mining (AuxPoW), which
+would let miners of another chain secure Quidpay as a side effect, is
+permanently disabled on mainnet and testnet.</p>
+<p>Grover's algorithm could in theory give a quadratic speed-up to mining, but
+known quantum hardware is far slower than classical CPUs at this kind of work,
+and faster mining would not let anyone forge signatures or steal coins.</p>
+<h3 id="42-block-time-and-difficulty">4.2 Block time and difficulty</h3>
+<p>The target block interval is <strong>60 seconds</strong>. Difficulty is adjusted at
+<strong>every block from block 1</strong>: the new target is the average target of the last
+17 blocks, scaled by their timespan measured with median-time-past and damped by
+a factor of 4. Each new target must stay between 84% and 132% of that average.
+The first 17 blocks use the minimum difficulty.</p>
+<p>Per-block adjustment matters on a young chain. A slow, periodic retarget would
+let whoever mines first take thousands of blocks in minutes, and a miner who
+arrived, pushed difficulty up and left could stall the chain for weeks. In
+simulation, a tenfold burst of hashrate that leaves after 300 blocks is
+absorbed in about six hours with the per-block rule.</p>
+<h3 id="43-adaptive-block-size">4.3 Adaptive block size</h3>
+<p>Post-quantum signatures are large, so a fixed block size would either be too
+small for future demand or too large to start with. Quidpay's limit adapts to
+real use, in the manner of Monero but with tighter bounds:</p>
+<ul>
+<li>A <strong>penalty-free weight N</strong> starts at 4,000,000 weight units and never falls
+  below that.</li>
+<li>Blocks above <strong>2N</strong> are invalid.</li>
+<li>N is recalculated once per day (every 1,440 blocks) as the median weight of
+  the last 10,080 blocks (about one week), and may rise by at most 10% per day.</li>
+<li>N never exceeds 8,000,000, so no block can ever exceed <strong>16,000,000</strong> weight
+  units.</li>
+<li>A block of weight W above N may claim only
+  <code>subsidy × (1 − ((W − N) / N)²)</code> of the block subsidy. Padding blocks to push
+  the median up therefore costs the miner real coins.</li>
+</ul>
+<p>The built-in miner and block templates never exceed N, so ordinary miners never
+pay the penalty.</p>
+<h3 id="44-bounded-signature-checking">4.4 Bounded signature checking</h3>
+<p>Post-quantum signatures are slower to verify than elliptic-curve ones, and a
+script can repeat a signature check. Quidpay limits the verification work any
+single input can demand: repeated identical checks reuse their first result,
+and every distinct check spends a budget tied to the input's own size. The
+worst block an attacker can build is checked in a few seconds on one CPU core,
+well inside the 60-second interval, while honest payments never come close to
+the limit.</p>
+<h3 id="45-fixed-transaction-identifiers">4.5 Fixed transaction identifiers</h3>
+<p>From genesis, consensus requires every signature script to contain only data
+pushes, each in its shortest encoding, and to leave a clean stack. Together with
+witness outputs, which are the wallet default, this prevents third parties from
+changing a transaction's identifier in transit.</p>
+<h2 id="5-monetary-policy">5. Monetary policy</h2>
+<h3 id="51-emission-schedule">5.1 Emission schedule</h3>
+<p>The reward starts at 40 QPAY per block and quarters three times on a doubling
+interval. It then stays at 0.625 QPAY per block forever.</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Block heights</th>
+<th>Years (approx.)</th>
+<th>Reward per block</th>
+<th>Per day</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1 to 512,499</td>
+<td>0 to 1</td>
+<td>40 QPAY</td>
+<td>57,600 QPAY</td>
+</tr>
+<tr>
+<td>2</td>
+<td>512,500 to 1,537,499</td>
+<td>1 to 2.9</td>
+<td>10 QPAY</td>
+<td>14,400 QPAY</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1,537,500 to 3,587,499</td>
+<td>2.9 to 6.8</td>
+<td>2.5 QPAY</td>
+<td>3,600 QPAY</td>
+</tr>
+<tr>
+<td>Tail</td>
+<td>3,587,500 onwards</td>
+<td>6.8 onwards</td>
+<td>0.625 QPAY</td>
+<td>900 QPAY</td>
+</tr>
+</tbody>
+</table>
+<p>In short: <strong>40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail,
+so miners are always paid.</strong> Miners also receive every transaction fee.</p>
+<h3 id="52-supply">5.2 Supply</h3>
+<table>
+<thead>
+<tr>
+<th>Point in time</th>
+<th>Coins issued</th>
+<th>Yearly inflation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tail start (about year 6.8)</td>
+<td>about 35.87 million QPAY</td>
+<td>about 0.92%</td>
+</tr>
+<tr>
+<td>Year 10</td>
+<td>about 36.9 million QPAY</td>
+<td>about 0.89%</td>
+</tr>
+<tr>
+<td>Year 30</td>
+<td>about 43.5 million QPAY</td>
+<td>about 0.75%</td>
+</tr>
+<tr>
+<td>Year 60</td>
+<td>about 53.4 million QPAY</td>
+<td>about 0.62%</td>
+</tr>
+</tbody>
+</table>
+<p>There is no hard cap. The tail adds a fixed 328,500 QPAY a year, so the rate of
+inflation falls every year and tends towards zero, while the reward paid to
+miners never does.</p>
+<h3 id="53-why-a-tail-emission">5.3 Why a tail emission</h3>
+<p>A chain with 60-second blocks depends on miners for its security every minute.
+If the block reward ran out, security would rely entirely on fees, which can be
+volatile and can make it profitable to re-mine recent blocks to capture them.
+A small permanent reward gives miners a guaranteed income that does not depend
+on fee markets, and it also replaces coins lost over time through forgotten
+keys. Monero adopted a tail emission for the same reasons.</p>
+<h3 id="54-units-and-fees">5.4 Units and fees</h3>
+<p>The smallest unit is the <strong>quidlet</strong>: 1 QPAY = 100,000,000 quidlets. The
+default minimum relay fee is 1 quidlet per virtual byte. A typical ML-DSA-87
+payment is about 2,000 virtual bytes, so it costs about 0.00002 QPAY at the
+minimum rate. The higher floor, compared with older coins, makes it expensive to
+fill blocks with large post-quantum transactions for free. Fee settings are
+node policy, not consensus.</p>
+<h2 id="6-fair-launch">6. Fair launch</h2>
+<ul>
+<li><strong>No premine.</strong> The genesis block's only output is a zero-value data output
+  that nobody can spend.</li>
+<li><strong>No founders' reward or development tax.</strong> Every block reward goes to the
+  miner who found the block.</li>
+<li><strong>CPU mining from block 1.</strong> Anyone can mine with the built-in miner of the
+  reference node.</li>
+<li><strong>Smooth start.</strong> Per-block difficulty adjustment from block 1 stops the
+  first miner from taking a large share of early coins.</li>
+</ul>
+<h2 id="7-network-parameters">7. Network parameters</h2>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Mainnet</th>
+<th>Testnet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ticker</td>
+<td>QPAY</td>
+<td></td>
+</tr>
+<tr>
+<td>Block time</td>
+<td>60 seconds</td>
+<td>60 seconds</td>
+</tr>
+<tr>
+<td>P2P port</td>
+<td>41410</td>
+<td>41420</td>
+</tr>
+<tr>
+<td>Default address prefix</td>
+<td><code>qp1…</code></td>
+<td><code>tqp1…</code></td>
+</tr>
+<tr>
+<td>Coinbase maturity</td>
+<td>100 blocks</td>
+<td>100 blocks</td>
+</tr>
+<tr>
+<td>Reference software</td>
+<td><code>quidpayd</code>, <code>quidpay-cli</code>, <code>quidpay-wallet</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The reference implementation is derived from Tidecoin, which in turn derives
+from Bitcoin Core, and is released under the MIT licence.</p>
+<h2 id="8-security-considerations-and-limits">8. Security considerations and limits</h2>
+<p>Quidpay is designed to resist known quantum attacks; independent audit pending.
+The points below are what users, exchanges and reviewers should know.</p>
+<ul>
+<li><strong>Assumptions.</strong> ML-DSA and Falcon rest on the hardness of lattice problems.
+  These are the most studied post-quantum assumptions, but they are younger than
+  the classical ones. SLH-DSA exists as a backup that rests only on hash
+  functions.</li>
+<li><strong>Size and speed.</strong> Post-quantum transactions are several times larger than
+  elliptic-curve ones and slower to verify. The adaptive block size, the
+  signature-check budget and the fee floor are there to keep that under control.</li>
+<li><strong>Implementation risk.</strong> The cryptographic code uses reference
+  implementations. It is being reviewed for timing side channels and other
+  implementation flaws by an independent auditor, whose report will be
+  published.</li>
+<li><strong>Young-chain risks.</strong> While total hashrate is small, it can be rented or come
+  from a botnet. Exchanges and services should wait for many confirmations and
+  scale the wait to the amount. Seed nodes run by more than one operator, and a
+  minimum-chain-work setting after launch, protect new nodes from fake chains.</li>
+<li><strong>Not private.</strong> Quidpay is a public ledger. Amounts and addresses are visible
+  to everyone. Users who need privacy should look elsewhere; Quidpay will not
+  describe itself as private.</li>
+</ul>
+<h2 id="9-roadmap">9. Roadmap</h2>
+<ol>
+<li>Independent security audit and publication of its findings.</li>
+<li>Public testnet.</li>
+<li>Mainnet launch with signed Linux releases and published checksums.</li>
+<li>Graphical desktop wallets, mobile wallets and a public mining pool.</li>
+<li>Ongoing: track NIST post-quantum standards and retire weaker schemes by soft
+   fork if research calls for it.</li>
+</ol>
+<h2 id="10-conclusion">10. Conclusion</h2>
+<p>Quidpay starts where other coins will eventually have to go: no elliptic curves,
+NIST post-quantum signatures from the first block, a hash-based fallback, and
+post-quantum encrypted networking. It keeps what made early proof-of-work coins
+fair, CPU mining and no premine, and adds a permanent tail so that miners are
+always paid. It is designed to resist known quantum attacks, and it says
+plainly that an independent audit is still pending.</p>
+<hr />
+<p><em>This document describes software and its intended behaviour. It is not an
+offer of securities or financial advice. Cryptocurrencies carry risk, including
+the total loss of funds. Figures for future years are estimates based on the
+target block interval.</em></p>
+      </article>
+    </div>
+
+  </main>
+  <footer>
+    <div class="wrap">
+      <div>
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="36" height="36"><span>QUIDPAY</span></a>
+        <p>The quantum coin. CPU-mined, no premine, post-quantum signatures from the very first block.</p>
+      </div>
+      <div>
+        <h4>Network</h4>
+        <a href="explorer.html">Block explorer</a>
+        <a href="index.html#network">Live stats</a>
+        <a href="index.html#emission">Emission</a>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <a href="mining.html">Mining guide</a>
+        <a href="help.html">Wallet help</a>
+        <a href="news.html">News and roadmap</a>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="whitepaper.html">Whitepaper</a>
+        <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
+        <a href="index.html#security">Quantum security</a>
+      </div>
+      <p class="fine">Quidpay is designed to resist known quantum attacks; independent audit pending. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
+    </div>
+  </footer>
+</body>
+</html>

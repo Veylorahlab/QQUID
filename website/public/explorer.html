@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Block explorer | Quidpay</title>
+  <meta name="description" content="Look up Quidpay blocks and transactions in real time.">
+  <meta name="theme-color" content="#050816">
+  <meta property="og:title" content="Block explorer | Quidpay">
+  <meta property="og:description" content="Look up Quidpay blocks and transactions in real time.">
+  <meta property="og:image" content="assets/og-image.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="js/common.js?v=1" defer></script>
+  <script src="js/explorer.js?v=1" defer></script>
+</head>
+<body data-live-page="1">
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Quidpay home">
+        <img src="assets/logo.svg" alt="" width="42" height="42">
+        <span>QUIDPAY</span><small>QPAY</small>
+      </a>
+      <span class="live-pill" aria-live="polite"><span class="live-dot"></span><span class="live-text">Connecting…</span></span>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="explorer.html" aria-current="page">Explorer</a>
+        <a href="mining.html">Mining guide</a>
+        <a href="whitepaper.html">Whitepaper</a>
+        <a href="news.html">News</a>
+        <a href="help.html">Help</a>
+        <a class="nav-cta" href="mining.html">Start mining</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <span class="eyebrow">Block explorer</span>
+        <h1>Every block. <span class="grad">In the open.</span></h1>
+        <p class="lead">Look up any block by height or hash, or any transaction by its id. Quidpay is a public ledger, so amounts and addresses are visible to everyone.</p>
+      </div>
+    </section>
+    <section class="wrap pad-b">
+      <form class="search" id="search-form" role="search">
+        <label class="sr-only" for="query">Block height, block hash or transaction id</label>
+        <input id="query" name="q" autocomplete="off" spellcheck="false" placeholder="Block height, block hash or transaction id">
+        <button class="btn btn-primary" type="submit">Search</button>
+      </form>
+      <div id="search-status" aria-live="polite"></div>
+      <div class="detail" id="detail" hidden></div>
+    </section>
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="eyebrow">Chain</span><h2>All blocks</h2></div>
+        </div>
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Height</th><th>Block hash</th><th>Time</th><th class="num">Transactions</th><th class="num">Weight, WU</th><th class="num">Difficulty</th><th class="num">Reward, QPAY</th></tr></thead>
+              <tbody id="all-blocks"><tr><td colspan="7">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pager">
+          <button class="btn btn-ghost" id="newer" type="button" hidden>← Newer blocks</button>
+          <button class="btn btn-ghost" id="older" type="button" hidden>Older blocks →</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <footer>
+    <div class="wrap">
+      <div>
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="" width="36" height="36"><span>QUIDPAY</span></a>
+        <p>The quantum coin. CPU-mined, no premine, post-quantum signatures from the very first block.</p>
+      </div>
+      <div>
+        <h4>Network</h4>
+        <a href="explorer.html">Block explorer</a>
+        <a href="index.html#network">Live stats</a>
+        <a href="index.html#emission">Emission</a>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <a href="mining.html">Mining guide</a>
+        <a href="help.html">Wallet help</a>
+        <a href="news.html">News and roadmap</a>
+      </div>
+      <div>
+        <h4>Learn</h4>
+        <a href="whitepaper.html">Whitepaper</a>
+        <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
+        <a href="index.html#security">Quantum security</a>
+      </div>
+      <p class="fine">Quidpay is designed to resist known quantum attacks; independent audit pending. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
+    </div>
+  </footer>
+</body>
+</html>

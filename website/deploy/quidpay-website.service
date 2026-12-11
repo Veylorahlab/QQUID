@@ -1,0 +1,24 @@
+[Unit]
+Description=Quidpay website and explorer API
+After=network-online.target quidpayd.service
+Wants=quidpayd.service
+
+[Service]
+User=quidpay
+Group=quidpay
+WorkingDirectory=/opt/quidpay-website
+Environment=HOST=127.0.0.1
+Environment=PORT=8090
+Environment=QPAY_RPC_URL=http://127.0.0.1:7585
+Environment=QPAY_RPC_COOKIE=/home/quidpay/.quidpay/.cookie
+Environment=QPAY_SERVE_STATIC=1
+ExecStart=/usr/bin/node /opt/quidpay-website/server/explorer.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
