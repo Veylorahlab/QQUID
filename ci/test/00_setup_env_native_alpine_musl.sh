@@ -18,4 +18,4 @@ export TIDECOIN_CONFIG="\
  -DREDUCE_EXPORTS=ON \
  -DCMAKE_BUILD_TYPE=Debug \
 "
-export TIDECOIN_CMD="qquid -m" # Used in functional tests
+export TIDECOIN_CMD="quidpay -m" # Used in functional tests

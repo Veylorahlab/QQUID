@@ -47,8 +47,8 @@ If you are also using Proton Mail, end-to-end PQ encryption is automatic.
 
 ## Scope
 
-This policy covers the Tidecoin node software (`qquidd`, `qquid-qt`,
-`qquid-cli`, `qquid-wallet`, `qquid-tx`, `qquid-util`), including:
+This policy covers the Tidecoin node software (`quidpayd`, `quidpay-qt`,
+`quidpay-cli`, `quidpay-wallet`, `quidpay-tx`, `quidpay-util`), including:
 
 - Post-quantum signature schemes (Falcon-512/1024, ML-DSA-44/65/87)
 - PQHD wallet key derivation

@@ -1,6 +1,6 @@
 # Windows / MSVC Build Guide
 
-This guide describes how to build qquidd, command-line utilities, and GUI on Windows using Microsoft Visual Studio.
+This guide describes how to build quidpayd, command-line utilities, and GUI on Windows using Microsoft Visual Studio.
 
 For cross-compiling options, please see [`build-windows.md`](./build-windows.md).
 

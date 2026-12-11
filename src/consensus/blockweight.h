@@ -1,4 +1,4 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -13,7 +13,7 @@
 #include <vector>
 
 /**
- * QQuid adaptive block weight.
+ * Quidpay adaptive block weight.
  *
  * Every block has a penalty-free weight N and a hard limit of 2N (never above
  * MAX_BLOCK_WEIGHT). N is fixed for a period of blocks and recomputed at each
@@ -75,7 +75,7 @@ inline CAmount PenalizedSubsidy(CAmount subsidy, uint64_t weight, uint64_t penal
     const uint64_t s{static_cast<uint64_t>(subsidy)};
     const uint64_t e{weight - penalty_free};
     const uint64_t n{penalty_free};
-    // Consensus inputs are far inside these bounds (n <= 8,000,000, subsidy <= 40 QQD);
+    // Consensus inputs are far inside these bounds (n <= 8,000,000, subsidy <= 40 QPAY);
     // anything outside them gets no subsidy rather than an inexact one.
     if (n > UINT32_MAX || s > UINT64_MAX / e) return 0;
     const uint64_t x{s * e};

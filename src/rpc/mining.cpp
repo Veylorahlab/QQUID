@@ -823,7 +823,7 @@ static RPCHelpMan getblocktemplate()
          * On mainnet the mempool changes frequently enough that in practice this RPC
          * returns after 60 seconds, or sooner if the best block changes.
          *
-         * getblocktemplate is unlikely to be called by qquid-cli, so
+         * getblocktemplate is unlikely to be called by quidpay-cli, so
          * -rpcclienttimeout is not a concern. BIP22 recommends a long request timeout.
          *
          * The longpollid is assumed to be a tip hash if it has the right format.
@@ -1018,7 +1018,7 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("mutable", std::move(aMutable));
     result.pushKV("noncerange", "00000000ffffffff");
     int64_t nSigOpLimit = MAX_BLOCK_SIGOPS_COST;
-    // QQuid: templates stay within the adaptive penalty-free weight.
+    // Quidpay: templates stay within the adaptive penalty-free weight.
     const uint64_t penalty_free_weight{GetPenaltyFreeBlockWeight(pindexPrev, consensusParams)};
     int64_t nSizeLimit = static_cast<int64_t>(penalty_free_weight / WITNESS_SCALE_FACTOR * WITNESS_SCALE_FACTOR);
     if (fPreSegWit) {
@@ -1030,7 +1030,7 @@ static RPCHelpMan getblocktemplate()
     result.pushKV("sigoplimit", nSigOpLimit);
     result.pushKV("sizelimit", nSizeLimit);
     if (!fPreSegWit) {
-        // QQuid: report the adaptive penalty-free weight; heavier blocks lose subsidy.
+        // Quidpay: report the adaptive penalty-free weight; heavier blocks lose subsidy.
         result.pushKV("weightlimit", static_cast<int64_t>(penalty_free_weight));
     }
     result.pushKV("curtime", block.GetBlockTime());

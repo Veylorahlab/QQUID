@@ -447,7 +447,7 @@ bool HeadersSyncState::CheckWindowAwareRetarget(uint32_t prev_nbits, uint32_t ne
     if (static_cast<int64_t>(m_recent_nbits.size()) < win || static_cast<int64_t>(m_recent_mtp.size()) < win + 1) return true;
 
     // During the first averaging window after per-block retargeting starts
-    // (from QQuid's nPerBlockRetargetHeight or AuxPoW activation), tolerate
+    // (from Quidpay's nPerBlockRetargetHeight or AuxPoW activation), tolerate
     // legacy-era difficulty samples.
     const int64_t per_block_start{std::min<int64_t>(m_consensus_params.nPerBlockRetargetHeight,
                                                     m_consensus_params.nAuxpowStartHeight)};

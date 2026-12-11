@@ -150,7 +150,7 @@ pypy3 contrib/devtools/headerssync-params.py
 gen-tidecoin-conf.sh
 ====================
 
-Generates a tidecoin.conf file in `share/examples/` by parsing the output from `qquidd --help`. This script is run during the
+Generates a tidecoin.conf file in `share/examples/` by parsing the output from `quidpayd --help`. This script is run during the
 release process to include a tidecoin.conf with the release binaries and can also be run by users to generate a file locally.
 Help is read with a temporary data directory, configuration disabled and persistent settings disabled.
 A failed help/version command stops generation before the existing output is opened.

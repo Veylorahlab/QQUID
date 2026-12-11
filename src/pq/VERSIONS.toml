@@ -133,7 +133,7 @@ files = [
 [[patches]]
 id = "ml-kem-1024-local-adaptations"
 patch_file = "src/pq/patches/ml-kem-1024-local-adaptations.patch"
-summary = "QQuid: Tidecoin's ML-KEM-512 integration adaptations ported to the ML-KEM-1024 clean implementation (PQClean 0586a824fc0d49df0b6b6e9179d8d15d06d0974f)."
+summary = "Quidpay: Tidecoin's ML-KEM-512 integration adaptations ported to the ML-KEM-1024 clean implementation (PQClean 0586a824fc0d49df0b6b6e9179d8d15d06d0974f)."
 reason = "Route includes to Tidecoin-local adapters and expose C++-safe declarations used by local transport wrappers; clear owned seed, key, noise and multiplication workspaces, and make modular narrowing and mask conversions explicit."
 owner = "Tidecoin developers"
 consensus_impact = "indirect"
@@ -237,7 +237,7 @@ upstream_path = "crypto_kem/ml-kem-1024/clean"
 upstream_commit = "0586a824fc0d49df0b6b6e9179d8d15d06d0974f"
 import_commit = "aca44f19f642afaaeb715bce5359c1b589a1df09"
 local_patch_set = ["ml-kem-1024-local-adaptations"]
-notes = "QQuid: PQClean ML-KEM-1024 clean implementation (NIST category 5) with the Tidecoin ML-KEM integration deltas ported. Its origin files are preserved in the second snapshot archive."
+notes = "Quidpay: PQClean ML-KEM-1024 clean implementation (NIST category 5) with the Tidecoin ML-KEM integration deltas ported. Its origin files are preserved in the second snapshot archive."
 
 [[native_adapters]]
 name = "pq-randombytes-adapter"

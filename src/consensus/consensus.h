@@ -10,9 +10,9 @@
 #include <cstdlib>
 
 /** The maximum allowed size for a serialized block, in bytes (only for buffer size limits) */
-static const unsigned int MAX_BLOCK_SERIALIZED_SIZE = 16000000; // QQuid: hard ceiling of the adaptive limit (see consensus/blockweight.h)
+static const unsigned int MAX_BLOCK_SERIALIZED_SIZE = 16000000; // Quidpay: hard ceiling of the adaptive limit (see consensus/blockweight.h)
 /** The maximum allowed weight for a block, see BIP 141 (network rule) */
-static const unsigned int MAX_BLOCK_WEIGHT = 16000000; // QQuid: hard ceiling, bounded by the 3-byte v2 transport length field. The per-block limit is adaptive, 8M at launch (consensus/blockweight.h)
+static const unsigned int MAX_BLOCK_WEIGHT = 16000000; // Quidpay: hard ceiling, bounded by the 3-byte v2 transport length field. The per-block limit is adaptive, 8M at launch (consensus/blockweight.h)
 /** The maximum allowed number of signature check operations in a block (network rule) */
 static const int64_t MAX_BLOCK_SIGOPS_COST = 80000;
 /** Coinbase transaction outputs can only be spent after this number of new blocks (network rule) */
@@ -20,7 +20,7 @@ static const int COINBASE_MATURITY = 100;
 
 static const int WITNESS_SCALE_FACTOR = 4;
 /** Necessary size bound for a complete header, whose AuxPoW bytes have no weight discount. */
-static constexpr size_t MAX_BLOCK_HEADER_SIZE{1500000}; // QQuid: fixed at Tidecoin's value; not tied to the adaptive block weight
+static constexpr size_t MAX_BLOCK_HEADER_SIZE{1500000}; // Quidpay: fixed at Tidecoin's value; not tied to the adaptive block weight
 
 static const size_t MIN_TRANSACTION_WEIGHT = WITNESS_SCALE_FACTOR * 60; // 60 is the lower bound for the size of a valid serialized CTransaction
 static const size_t MIN_SERIALIZABLE_TRANSACTION_WEIGHT = WITNESS_SCALE_FACTOR * 10; // 10 is the lower bound for the size of a serialized CTransaction

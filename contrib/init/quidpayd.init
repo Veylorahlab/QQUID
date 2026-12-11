@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+#
+#  quidpayd The Tidecoin Core server.
+#
+#
+# chkconfig: 345 80 20
+# description: quidpayd
+# processname: quidpayd
+#
+
+# Source function library.
+. /etc/init.d/functions
+
+# you can override defaults in /etc/sysconfig/quidpayd, see below
+if [ -f /etc/sysconfig/quidpayd ]; then
+        . /etc/sysconfig/quidpayd
+fi
+
+RETVAL=0
+
+prog=quidpayd
+# you can override the lockfile via TIDECOIND_LOCKFILE in /etc/sysconfig/quidpayd
+lockfile=${TIDECOIND_LOCKFILE-/var/lock/subsys/quidpayd}
+
+# quidpayd defaults to /usr/bin/quidpayd, override with TIDECOIND_BIN
+quidpayd=${TIDECOIND_BIN-/usr/bin/quidpayd}
+
+# quidpayd opts default to -disablewallet, override with TIDECOIND_OPTS
+tidecoind_opts=${TIDECOIND_OPTS--disablewallet}
+
+start() {
+    echo -n $"Starting $prog: "
+    daemon $DAEMONOPTS $quidpayd $tidecoind_opts
+    RETVAL=$?
+    echo
+    [ $RETVAL -eq 0 ] && touch $lockfile
+    return $RETVAL
+}
+
+stop() {
+    echo -n $"Stopping $prog: "
+    killproc $prog -t600
+    RETVAL=$?
+    echo
+    [ $RETVAL -eq 0 ] && rm -f $lockfile
+    return $RETVAL
+}
+
+case "$1" in
+    start)
+        start
+        ;;
+    stop)
+        stop
+        ;;
+    status)
+        status $prog
+        ;;
+    restart)
+        stop
+        start
+        ;;
+    *)
+        echo "Usage: service $prog {start|stop|status|restart}"
+        exit 1
+        ;;
+esac

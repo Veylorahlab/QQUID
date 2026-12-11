@@ -1,16 +1,16 @@
-# QQuid (QQD)
+# Quidpay (QPAY)
 
-QQuid is a CPU-mined cryptocurrency designed to resist known quantum attacks
+Quidpay is a CPU-mined cryptocurrency designed to resist known quantum attacks
 from its first block. It is forked from Tidecoin Core 1.0.0, which is derived
-from Bitcoin Core. No part of QQuid has had an independent security audit yet.
+from Bitcoin Core. No part of Quidpay has had an independent security audit yet.
 
 | | |
 |---|---|
-| **Ticker** | QQD |
-| **Smallest unit** | quidlet (0.00000001 QQD) |
+| **Ticker** | QPAY |
+| **Smallest unit** | quidlet (0.00000001 QPAY) |
 | **Proof of work** | yespower, CPU-friendly and memory-hard |
 | **Block time** | 60 seconds |
-| **Max supply** | 41,000,000 QQD |
+| **Max supply** | 41,000,000 QPAY |
 | **Premine** | None. The genesis output is unspendable |
 | **Default port** | 41410 |
 | **License** | MIT |
@@ -27,16 +27,16 @@ from Bitcoin Core. No part of QQuid has had an independent security audit yet.
 | Wallet key derivation | PQHD (hardened-only, hash-based) | |
 
 All of these are designed to resist known quantum attacks. None has been
-independently audited in QQuid yet. See the checklist in
-[doc/qquid.md](doc/qquid.md).
+independently audited in Quidpay yet. See the checklist in
+[doc/quidpay.md](doc/quidpay.md).
 
-QQuid is not a privacy coin. Amounts, addresses and payments are all public.
+Quidpay is not a privacy coin. Amounts, addresses and payments are all public.
 
 ## Documentation
 
-- [doc/qquid.md](doc/qquid.md): every change from Tidecoin, launch rules,
+- [doc/quidpay.md](doc/quidpay.md): every change from Tidecoin, launch rules,
   fees, SLH-DSA and the quantum resistance checklist.
-- [doc/qquid-audit-scope.md](doc/qquid-audit-scope.md): scope for the outside
+- [doc/quidpay-audit-scope.md](doc/quidpay-audit-scope.md): scope for the outside
   security audit.
 - [doc/](doc/): build guides and developer notes.
 
@@ -47,4 +47,4 @@ Report vulnerabilities privately. Do **not** open a public issue. See
 
 ## License
 
-QQuid is released under the MIT License. See [COPYING](COPYING).
+Quidpay is released under the MIT License. See [COPYING](COPYING).

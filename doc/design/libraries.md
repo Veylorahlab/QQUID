@@ -2,18 +2,18 @@
 
 | Name                     | Description |
 |--------------------------|-------------|
-| *libtidecoin_cli*         | RPC client functionality used by *qquid-cli* executable |
+| *libtidecoin_cli*         | RPC client functionality used by *quidpay-cli* executable |
 | *libtidecoin_common*      | Home for common functionality shared by different executables and libraries. Similar to *libtidecoin_util*, but higher-level (see [Dependencies](#dependencies)). |
 | *libtidecoin_consensus*   | Consensus functionality used by *libtidecoin_node* and *libtidecoin_wallet*. |
 | *libtidecoin_crypto*      | Hardware-optimized functions for data encryption, hashing, message authentication, and key derivation. |
 | *libtidecoin_kernel*      | Consensus engine and support library used for validation by *libtidecoin_node*. |
-| *libtidecoinqt*           | GUI functionality used by *qquid-qt* and *qquid-gui* executables. |
-| *libtidecoin_ipc*         | IPC functionality used by *qquid-node* and *qquid-gui* executables to communicate when [`-DENABLE_IPC=ON`](multiprocess.md) is used. |
-| *libtidecoin_node*        | P2P and RPC server functionality used by *qquidd* and *qquid-qt* executables. |
+| *libtidecoinqt*           | GUI functionality used by *quidpay-qt* and *quidpay-gui* executables. |
+| *libtidecoin_ipc*         | IPC functionality used by *quidpay-node* and *quidpay-gui* executables to communicate when [`-DENABLE_IPC=ON`](multiprocess.md) is used. |
+| *libtidecoin_node*        | P2P and RPC server functionality used by *quidpayd* and *quidpay-qt* executables. |
 | *libtidecoin_util*        | Home for common functionality shared by different executables and libraries. Similar to *libtidecoin_common*, but lower-level (see [Dependencies](#dependencies)). |
-| *libtidecoin_wallet*      | Wallet functionality used by *qquidd* and *qquid-wallet* executables. |
-| *libtidecoin_wallet_tool* | Lower-level wallet functionality used by *qquid-wallet* executable. |
-| *libtidecoin_zmq*         | [ZeroMQ](../zmq.md) functionality used by *qquidd* and *qquid-qt* executables. |
+| *libtidecoin_wallet*      | Wallet functionality used by *quidpayd* and *quidpay-wallet* executables. |
+| *libtidecoin_wallet_tool* | Lower-level wallet functionality used by *quidpay-wallet* executable. |
+| *libtidecoin_zmq*         | [ZeroMQ](../zmq.md) functionality used by *quidpayd* and *quidpay-qt* executables. |
 
 ## Conventions
 
@@ -39,17 +39,17 @@
 
 graph TD;
 
-qquid-cli[qquid-cli]-->libtidecoin_cli;
+quidpay-cli[quidpay-cli]-->libtidecoin_cli;
 
-qquidd[qquidd]-->libtidecoin_node;
-qquidd[qquidd]-->libtidecoin_wallet;
+quidpayd[quidpayd]-->libtidecoin_node;
+quidpayd[quidpayd]-->libtidecoin_wallet;
 
-qquid-qt[qquid-qt]-->libtidecoin_node;
-qquid-qt[qquid-qt]-->libtidecoinqt;
-qquid-qt[qquid-qt]-->libtidecoin_wallet;
+quidpay-qt[quidpay-qt]-->libtidecoin_node;
+quidpay-qt[quidpay-qt]-->libtidecoinqt;
+quidpay-qt[quidpay-qt]-->libtidecoin_wallet;
 
-qquid-wallet[qquid-wallet]-->libtidecoin_wallet;
-qquid-wallet[qquid-wallet]-->libtidecoin_wallet_tool;
+quidpay-wallet[quidpay-wallet]-->libtidecoin_wallet;
+quidpay-wallet[quidpay-wallet]-->libtidecoin_wallet_tool;
 
 libtidecoin_cli-->libtidecoin_util;
 libtidecoin_cli-->libtidecoin_common;
@@ -83,7 +83,7 @@ libtidecoin_wallet_tool-->libtidecoin_wallet;
 libtidecoin_wallet_tool-->libtidecoin_util;
 
 classDef bold stroke-width:2px, font-weight:bold, font-size: smaller;
-class qquid-qt,qquidd,qquid-cli,qquid-wallet bold
+class quidpay-qt,quidpayd,quidpay-cli,quidpay-wallet bold
 ```
 </td></tr><tr><td>
 

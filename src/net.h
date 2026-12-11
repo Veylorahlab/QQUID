@@ -66,11 +66,11 @@ static constexpr auto FEELER_INTERVAL = 2min;
 static constexpr auto EXTRA_BLOCK_RELAY_ONLY_PEER_INTERVAL = 5min;
 /** Maximum length of protocol messages, other than the block-carrying ones below. */
 static const unsigned int MAX_PROTOCOL_MESSAGE_LENGTH = 4 * 1000 * 1000;
-/** QQuid: maximum length of block, cmpctblock, blocktxn and headers messages. Fits
+/** Quidpay: maximum length of block, cmpctblock, blocktxn and headers messages. Fits
  *  MAX_BLOCK_SERIALIZED_SIZE (the 16M adaptive ceiling) and the 3-byte v2 length field. */
 static const unsigned int MAX_BLOCK_MESSAGE_LENGTH = 16 * 1000 * 1000;
 static_assert(MAX_BLOCK_MESSAGE_LENGTH >= MAX_BLOCK_SERIALIZED_SIZE);
-/** QQuid: the largest payload allowed for a message of this type, in either direction. */
+/** Quidpay: the largest payload allowed for a message of this type, in either direction. */
 unsigned int MaxMessageLength(std::string_view msg_type);
 /** Maximum length of the user agent string in `version` message */
 static const unsigned int MAX_SUBVERSION_LENGTH = 256;
@@ -614,7 +614,7 @@ private:
     /** In {VERSION, APP}, the decrypted packet length, if m_recv_buffer.size() >=
      *  BIP324PQCipher::LENGTH_LEN. Unspecified otherwise. */
     uint32_t m_recv_len GUARDED_BY(m_recv_mutex) {0};
-    /** QQuid: whether the message type of a packet longer than the general limit
+    /** Quidpay: whether the message type of a packet longer than the general limit
      *  has been checked (from its first bytes, before the rest is received). */
     bool m_recv_type_checked GUARDED_BY(m_recv_mutex) {false};
     /** Receive buffer; meaning is determined by m_recv_state. */
@@ -662,7 +662,7 @@ private:
     bool ProcessReceivedGarbageBytes() noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
     /** Process bytes in m_recv_buffer, while in VERSION/APP state. */
     bool ProcessReceivedPacketBytes() noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
-    /** QQuid: whether the current packet is long enough that its message type must be checked first. */
+    /** Quidpay: whether the current packet is long enough that its message type must be checked first. */
     bool NeedsV2TypeCheck() const noexcept EXCLUSIVE_LOCKS_REQUIRED(m_recv_mutex);
 
 public:

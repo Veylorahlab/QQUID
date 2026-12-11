@@ -243,7 +243,7 @@ void MinerTestingSetup::TestPackageSelection(const CScript& scriptPubKey, const 
     // at smaller sizes gives us rounded values that are equal to each other, which means we incorrectly include
     // hashFreeTx2 + hashLowFeeTx2.
     BulkTransaction(tx, 4000);
-    // QQuid: clean stack is consensus, so keep output 0 spendable with a bare
+    // Quidpay: clean stack is consensus, so keep output 0 spendable with a bare
     // OP_1 scriptSig and move the padding into the OP_RETURN output.
     const CScript padding{tx.vout[0].scriptPubKey};
     tx.vout.back().scriptPubKey.insert(tx.vout.back().scriptPubKey.end(), padding.begin(), padding.end());
@@ -289,7 +289,7 @@ std::vector<CTransactionRef> CreateBigSigOpsCluster(const CTransactionRef& first
     // block sigops > limit: 1000 CHECKMULTISIG + 1
     tx.vin.resize(1);
     // NOTE: OP_NOP is used to force 20 SigOps for the CHECKMULTISIG
-    // QQuid: scriptSigs must be push-only with a clean stack (consensus), so the
+    // Quidpay: scriptSigs must be push-only with a clean stack (consensus), so the
     // single sigop sits in an extra zero-value output instead of the scriptSig.
     tx.vin[0].scriptSig = CScript() << OP_1;
     tx.vin[0].prevout.hash = first_tx->GetHash();
@@ -315,7 +315,7 @@ std::vector<CTransactionRef> CreateBigSigOpsCluster(const CTransactionRef& first
         tx2.vin.resize(1);
         tx2.vin[0].prevout.hash = parent_tx->GetHash();
         tx2.vin[0].prevout.n = i;
-        tx2.vin[0].scriptSig = CScript(); // QQuid: clean stack is consensus
+        tx2.vin[0].scriptSig = CScript(); // Quidpay: clean stack is consensus
         tx2.vout.resize(20);
         tx2.vout[0].nValue = parent_tx->vout[i].nValue - CENT;
         for (auto &out : tx2.vout) {
@@ -436,7 +436,7 @@ void MinerTestingSetup::TestBasicMining(const CScript& scriptPubKey, const std::
         tx.vout[0].nValue = BLOCKSUBSIDY;
         // 36 * (520char + DROP) + OP_1 = 18757 bytes
         std::vector<unsigned char> vchData(520);
-        // QQuid: scriptSigs must be push-only with a clean stack (consensus), so
+        // Quidpay: scriptSigs must be push-only with a clean stack (consensus), so
         // the output script drops the pushed data.
         CScript bulk_sig;
         for (unsigned int i = 0; i < 18; ++i) {

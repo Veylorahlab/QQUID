@@ -1,4 +1,4 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -22,7 +22,7 @@
 #include <array>
 #include <vector>
 
-// QQuid: the signature check cost limit. Audit findings: one input could make
+// Quidpay: the signature check cost limit. Audit findings: one input could make
 // every node verify the same signature about 101 times (first found with
 // SLH-DSA, then with ML-DSA-87 and Falcon-1024).
 
