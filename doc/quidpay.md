@@ -9,8 +9,8 @@ quantum attacks. No part of Quidpay has had an independent audit yet.
 
 | Rule | Quidpay | Tidecoin |
 | --- | --- | --- |
-| Supply cap | 41,000,000 QPAY (`MAX_MONEY`) | 21,000,000 |
-| Block reward | 40 QPAY, quartering on a doubling interval starting at 512,500 blocks | Same shape, 262,800 blocks |
+| Supply cap | None. Permanent tail emission (see below). `MAX_MONEY` is 200,000,000 QPAY, a per-amount sanity bound only | 21,000,000 cap |
+| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever | Quarters until zero, 262,800 blocks |
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
 | Proof of work | yespower 1.0 (N=2048, r=8), personalization `Quidpay-yespower-v1` | yespower 1.0, no personalization |
@@ -26,8 +26,41 @@ quantum attacks. No part of Quidpay has had an independent audit yet.
 | Max standard witness item | 8,192 bytes | 5,000 bytes |
 | scriptSig rules | Push-only, minimal pushes, clean stack: consensus from genesis | Relay policy only |
 
-Total issuance is 2 × 40 × 512,500 = 41,000,000 QPAY. Satoshi rounding means the
-real total stays a little under the cap (40,99x,xxx QPAY over the first 12 eras).
+## Emission schedule
+
+The reward quarters three times, then stays at 0.625 QPAY per block forever, so
+miners are always paid. There is no hard cap. This is the same reasoning that
+led Monero to add a tail: on a 1-minute chain, a guaranteed miner reward does
+more for security over time than a fixed supply.
+
+| Stage | Heights | Years (approx.) | Reward per block | Per day |
+| --- | --- | --- | --- | --- |
+| 1 | 0 to 512,499 | 0 to 1 | 40 QPAY | 57,600 QPAY |
+| 2 | 512,500 to 1,537,499 | 1 to 2.9 | 10 QPAY | 14,400 QPAY |
+| 3 | 1,537,500 to 3,587,499 | 2.9 to 6.8 | 2.5 QPAY | 3,600 QPAY |
+| Tail | 3,587,500 onwards | 6.8 onwards, forever | 0.625 QPAY | 900 QPAY |
+
+| | Supply | Yearly inflation |
+| --- | --- | --- |
+| Tail start (year ~6.8) | 35,875,000 QPAY | ~0.92% |
+| Year 10 | ~36.9M QPAY | ~0.89% |
+| Year 30 | ~43.5M QPAY | ~0.75% |
+| Year 60 | ~53.4M QPAY | ~0.62%, still falling |
+
+The tail adds a fixed 328,500 QPAY a year, so inflation falls every year. The
+supply passes 41M around year 22.
+
+`GetBlockSubsidy` stops quartering after `TAIL_EMISSION_STEP` (3) steps and
+returns `TAIL_EMISSION` (0.625 QPAY) at every later height, so the reward never
+reaches zero. The block size penalty applies to the tail exactly as to earlier
+stages. Regtest shortens the stages (20, 40 and 80 blocks), so the tail starts
+at height 140; `feature_tail_emission.py` mines past it.
+
+`MAX_MONEY` is not a supply cap in Bitcoin-derived code: it bounds any single
+amount (an output, a transaction's inputs or outputs, a fee). It is set to
+200,000,000 QPAY, which total supply only passes around year 500. Cluster fee
+sums (64 transactions at up to 2 × `MAX_MONEY`) still fit in 64 bits, checked
+by a `static_assert` in `src/txmempool.cpp`.
 
 `nPQRulesStartHeight` (in `src/consensus/params.h`) splits Tidecoin's single
 "AuxPoW era" into two switches. The post-quantum script and signature rules
@@ -75,9 +108,9 @@ grow. It works like Monero's, with stricter bounds. Code:
   hash and could be padded by whoever relays the block.
 
 Limits to know:
-- The penalty is taken from the subsidy, which shrinks each era. Over decades it
-  becomes a weaker brake, and fees must carry more of the cost. This needs
-  review before the subsidy becomes small.
+- The penalty is taken from the subsidy, which shrinks until the tail starts
+  and then stays at 0.625 QPAY. That is a weaker brake than in the early stages,
+  and fees must carry more of the cost, but it never disappears.
 - Each node stores the weight of every block in its block index to compute the
   median. Nodes that skip validating history (for example from a UTXO snapshot)
   would not have these weights. Quidpay ships no snapshot parameters.

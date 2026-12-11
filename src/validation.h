@@ -97,6 +97,14 @@ enum class SynchronizationState {
 /** Documentation for argument 'checklevel'. */
 extern const std::vector<std::string> CHECKLEVEL_DOC;
 
+/** Number of reward steps before the tail emission. The subsidy quarters at
+ *  each step (40 -> 10 -> 2.5 -> 0.625 QPAY) and then stays at the tail
+ *  emission forever. */
+static constexpr int TAIL_EMISSION_STEP{3};
+/** Block subsidy paid forever once the schedule reaches its last step. */
+static constexpr CAmount TAIL_EMISSION{(40 * COIN) >> (TAIL_EMISSION_STEP * 2)};
+static_assert(TAIL_EMISSION == 62'500'000);
+
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
 
 /**

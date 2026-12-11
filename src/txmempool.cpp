@@ -641,6 +641,9 @@ CTransactionRef CTxMemPool::get(const Wtxid& hash) const
     return it->GetSharedTx();
 }
 
+// A full cluster of modified fees, each at most 2 * MAX_MONEY, must fit int64_t.
+static_assert(MAX_MONEY <= std::numeric_limits<CAmount>::max() / (2 * MAX_CLUSTER_COUNT_LIMIT));
+
 void CTxMemPool::PrioritiseTransaction(const Txid& hash, const CAmount& nFeeDelta)
 {
     {

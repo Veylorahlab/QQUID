@@ -23,7 +23,13 @@ static constexpr CAmount COIN = 100000000;
  * critical; in unusual circumstances like a(nother) overflow bug that allowed
  * for the creation of coins out of thin air modification could lead to a fork.
  * */
-static constexpr CAmount MAX_MONEY = 41000000 * COIN; // Quidpay: 41M supply cap
+// There is a permanent tail emission and no hard supply cap, so MAX_MONEY is
+// only a sanity bound on any single amount (one output, one transaction's
+// inputs or outputs, one fee). It is set well above the total supply for
+// centuries: issuance passes 41M around year 22, 100M around year 200 and
+// 200M around year 500. 2 * MAX_MONEY and fee-rate products (done in 128-bit
+// FeeFrac arithmetic) stay inside int64_t.
+static constexpr CAmount MAX_MONEY = 200'000'000 * COIN;
 inline bool MoneyRange(const CAmount& nValue) { return (nValue >= 0 && nValue <= MAX_MONEY); }
 
 #endif // BITCOIN_CONSENSUS_AMOUNT_H

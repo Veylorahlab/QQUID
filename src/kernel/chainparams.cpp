@@ -124,8 +124,10 @@ class CMainParams : public CChainParams {
 public:
     CMainParams() {
         m_chain_type = ChainType::MAIN;
-        // Quidpay: 40 QPAY per block, quartering on a doubling interval.
-        // Total issuance = 2 * 40 * 512500 = 41,000,000 QPAY.
+        // 40 QPAY per block, quartering on a doubling interval three times
+        // (40 -> 10 -> 2.5), then a permanent tail of 0.625 QPAY per block
+        // from height 3,587,500 (~year 6.8, 35,875,000 QPAY issued by then).
+        // There is no hard supply cap.
         consensus.nSubsidyHalvingInterval = 512500; // initial interval
         consensus.BIP34Height = 1;
         consensus.BIP34Hash = uint256{};
