@@ -223,7 +223,6 @@ async function health() {
       avg_block_time: avgBlockTime,
       target_block_time: 60,
       peers: net.connections,
-      version: net.subversion,
       mempool_tx: mempool.size,
       mempool_bytes: mempool.bytes,
       synchronized: !chain.initialblockdownload && chain.headers === chain.blocks,
