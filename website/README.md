@@ -43,20 +43,20 @@ Without a running node the site still loads and shows "Network offline".
 
 ## Put it on a server (Ubuntu)
 
-The site runs at https://quidpay.org. www.quidpay.org, quippay.co.uk and
-www.quippay.co.uk all redirect there. Everything Quidpay installs lives in
+The site runs at https://quidpay.org. www.quidpay.org, quippay.org,
+www.quippay.org, quippay.co.uk and www.quippay.co.uk all redirect there. Everything Quidpay installs lives in
 `/opt/quidpay` and runs as its own `quidpay` user, so other programs on the
 server are not touched.
 
-1. Point DNS for quidpay.org and quippay.co.uk (`@` and `www`, A and AAAA
-   records) at the website server.
+1. Point DNS for quidpay.org, quippay.org and quippay.co.uk (`@` and `www`,
+   A and AAAA records) at the website server.
 2. Get the code onto the server, for example with `git clone`.
 3. Build and start the node, giving the IP addresses of your other Quidpay
    servers: `sudo bash website/deploy/install-node.sh <other-server-ip> ...`
 4. Install the website, nginx and certbot:
    `sudo bash website/deploy/install-website.sh`
 5. Get the certificate:
-   `sudo certbot certonly --webroot -w /var/www/html -d quidpay.org -d www.quidpay.org -d quippay.co.uk -d www.quippay.co.uk`
+   `sudo certbot certonly --webroot -w /var/www/html --cert-name quidpay.org -d quidpay.org -d www.quidpay.org -d quippay.org -d www.quippay.org -d quippay.co.uk -d www.quippay.co.uk`
 6. Switch on HTTPS and the redirects:
    `sudo bash website/deploy/install-website.sh https`
 7. Reload nginx after each certificate renewal:
