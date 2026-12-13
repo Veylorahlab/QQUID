@@ -20,7 +20,7 @@ using util::Join;
  * for both quidpayd and quidpay-qt, to make it harder for attackers to
  * target servers or GUI users specifically.
  */
-const std::string UA_NAME("Tidecoin");
+const std::string UA_NAME("Quidpay");
 
 
 #include <tidecoin-build-info.h>
