@@ -44,37 +44,25 @@ Without a running node the site still loads and shows "Network offline".
 ## Put it on a server (Ubuntu)
 
 The site runs at https://quidpay.org. www.quidpay.org, quippay.co.uk and
-www.quippay.co.uk all redirect there.
+www.quippay.co.uk all redirect there. Everything Quidpay installs lives in
+`/opt/quidpay` and runs as its own `quidpay` user, so other programs on the
+server are not touched.
 
-1. At each domain's registrar, add DNS records pointing to the server's
-   public IP address: an `A` record for `@` and one for `www` (plus `AAAA`
-   records if the server has an IPv6 address). Do this for quidpay.org and
-   for quippay.co.uk.
-2. Install Node.js 18 or newer, nginx and certbot:
-   `sudo apt install -y nodejs nginx certbot`
-3. Create a user for the node and the site:
-   `sudo adduser --disabled-password --gecos "" quidpay`
-4. Install `quidpayd` and `quidpay-cli` in `/usr/local/bin` (see the mining guide).
-5. Copy `deploy/quidpay.conf` to `/home/quidpay/.quidpay/quidpay.conf`.
-6. Copy this `website` folder to `/opt/quidpay-website`.
-7. Copy `deploy/quidpayd.service` and `deploy/quidpay-website.service` to
-   `/etc/systemd/system/`, then run
-   `sudo systemctl daemon-reload && sudo systemctl enable --now quidpayd quidpay-website`.
-8. Copy `deploy/nginx-quidpay-first-run.conf` to
-   `/etc/nginx/sites-available/quidpay`, link it with
-   `sudo ln -s /etc/nginx/sites-available/quidpay /etc/nginx/sites-enabled/`,
-   remove the default site with `sudo rm /etc/nginx/sites-enabled/default`,
-   and run `sudo nginx -t && sudo systemctl reload nginx`.
-9. Once the DNS records from step 1 work (check with `ping quidpay.org`),
-   get the certificates:
+1. Point DNS for quidpay.org and quippay.co.uk (`@` and `www`, A and AAAA
+   records) at the website server.
+2. Get the code onto the server, for example with `git clone`.
+3. Build and start the node, giving the IP addresses of your other Quidpay
+   servers: `sudo bash website/deploy/install-node.sh <other-server-ip> ...`
+4. Install the website, nginx and certbot:
+   `sudo bash website/deploy/install-website.sh`
+5. Get the certificate:
    `sudo certbot certonly --webroot -w /var/www/html -d quidpay.org -d www.quidpay.org -d quippay.co.uk -d www.quippay.co.uk`
-10. Copy `deploy/nginx-quidpay.conf` over `/etc/nginx/sites-available/quidpay`
-    and run `sudo nginx -t && sudo systemctl reload nginx`.
-11. Open https://quidpay.org, then https://quippay.co.uk, which should land on
-    quidpay.org.
+6. Switch on HTTPS and the redirects:
+   `sudo bash website/deploy/install-website.sh https`
+7. Reload nginx after each certificate renewal:
+   `echo 'deploy-hook = systemctl reload nginx' | sudo tee -a /etc/letsencrypt/cli.ini`
 
-Certbot renews the certificates by itself. To reload nginx after each renewal:
-`echo 'deploy-hook = systemctl reload nginx' | sudo tee -a /etc/letsencrypt/cli.ini`
+Check the node with `/opt/quidpay/cli getblockchaininfo`.
 
 ## Editing
 
