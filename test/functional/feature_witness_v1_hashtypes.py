@@ -87,7 +87,7 @@ class WitnessV1HashTypesTest(BitcoinTestFramework):
     def run_test(self):
         node = self.nodes[0]
         if not self.is_tidecoin_tx_compiled():
-            self.log.info('Skipping utility verification: qquid-tx was not built')
+            self.log.info('Skipping utility verification: quidpay-tx was not built')
         mini = MiniWallet(node)
         self.generate(mini, 101)
         rows = []

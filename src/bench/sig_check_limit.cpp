@@ -1,4 +1,4 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -17,7 +17,6 @@
 
 #include <array>
 #include <cassert>
-#include <cstdio>
 #include <optional>
 #include <vector>
 
@@ -31,7 +30,7 @@ namespace {
 CKey MakeKey(pq::SchemeId scheme)
 {
     std::array<unsigned char, 64> material{};
-    CSHA512().Write(reinterpret_cast<const unsigned char*>("qquid-bench"), 11).Finalize(material.data());
+    CSHA512().Write(reinterpret_cast<const unsigned char*>("quidpay-bench"), 11).Finalize(material.data());
     std::vector<unsigned char> pk;
     pq::SecureKeyBytes sk;
     const bool ok{pq::KeyGenFromSeed(1, scheme, material, pk, sk)};
@@ -80,14 +79,6 @@ void Run(benchmark::Bench& bench, pq::SchemeId scheme, Shape shape)
     assert(signed_ok);
     sig.push_back(static_cast<unsigned char>(SIGHASH_ALL));
     spend.vin[0].scriptWitness.stack = {sig, std::vector<unsigned char>(witness_script.begin(), witness_script.end())};
-
-    static bool printed[8][3]{};
-    bool& p{printed[static_cast<int>(scheme) & 7][static_cast<int>(shape)]};
-    if (!p) {
-        p = true;
-        std::fprintf(stderr, "input weight %lld, sigops %u\n", static_cast<long long>(GetTransactionInputWeight(spend.vin[0])),
-                     witness_script.GetSigOpCount(true));
-    }
 
     const unsigned int flags{SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_PQ_STRICT};
     const PrecomputedTransactionData txdata{CTransaction{spend}};

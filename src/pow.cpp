@@ -48,11 +48,16 @@ bool UsePostAuxpowPowRules(const Consensus::Params& params, int candidate_height
     return candidate_height >= params.nAuxpowStartHeight;
 }
 
+bool UsePerBlockRetarget(const Consensus::Params& params, int candidate_height)
+{
+    return candidate_height >= params.nPerBlockRetargetHeight || UsePostAuxpowPowRules(params, candidate_height);
+}
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
     const int candidate_height = pindexLast->nHeight + 1;
-    if (!UsePostAuxpowPowRules(params, candidate_height)) {
+    if (!UsePerBlockRetarget(params, candidate_height)) {
         return GetNextWorkRequiredOld(pindexLast, pblock, params);
     }
     return GetNextWorkRequiredNew(pindexLast, pblock, params);
@@ -62,7 +67,7 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 {
     assert(pindexLast != nullptr);
     const int candidate_height = pindexLast->nHeight + 1;
-    if (!UsePostAuxpowPowRules(params, candidate_height)) {
+    if (!UsePerBlockRetarget(params, candidate_height)) {
         return CalculateNextWorkRequiredOld(pindexLast, nFirstBlockTime, params);
     }
 
@@ -234,7 +239,7 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
     // Allow everything when min-difficulty is allowed (regtest/test modes).
     if (params.fPowAllowMinDifficultyBlocks) return true;
 
-    if (!UsePostAuxpowPowRules(params, height)) {
+    if (!UsePerBlockRetarget(params, height)) {
         if (height % params.DifficultyAdjustmentInterval() == 0) {
             int64_t smallest_timespan = params.nPowTargetTimespan/4;
             int64_t largest_timespan = params.nPowTargetTimespan*4;
@@ -300,14 +305,27 @@ bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t heig
     const int64_t up_num_sq = (100LL - up_pct) * (100LL - up_pct);
     const int64_t down_num_sq = (100LL + down_pct) * (100LL + down_pct);
 
-    arith_uint256 largest_difficulty_target = old_target;
-    largest_difficulty_target *= down_num_sq;
-    largest_difficulty_target /= 10000LL;
+    // Targets near powLimit (about 2^249) overflow 256 bits when multiplied by
+    // the squared bound before dividing, so compute floor(target * num / 10000)
+    // as q * num + floor(r * num / 10000) with target = q * 10000 + r. A valid
+    // previous target never exceeds powLimit, so clamp it first.
+    const auto scale_bound{[&](arith_uint256 target, int64_t num) {
+        if (target > pow_limit) target = pow_limit;
+        const arith_uint256 den{10000};
+        const arith_uint256 q{target / den};
+        arith_uint256 r{target - q * den};
+        arith_uint256 result{q};
+        result *= num;
+        r *= num;
+        r /= den;
+        result += r;
+        return result;
+    }};
+
+    arith_uint256 largest_difficulty_target = scale_bound(old_target, down_num_sq);
     if (largest_difficulty_target > pow_limit) largest_difficulty_target = pow_limit;
 
-    arith_uint256 smallest_difficulty_target = old_target;
-    smallest_difficulty_target *= up_num_sq;
-    smallest_difficulty_target /= 10000LL;
+    arith_uint256 smallest_difficulty_target = scale_bound(old_target, up_num_sq);
 
     arith_uint256 maximum_new_target;
     maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());

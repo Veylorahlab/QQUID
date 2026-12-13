@@ -91,11 +91,13 @@ EXTENDED_SCRIPTS = [
 ]
 
 BASE_SCRIPTS = [
+    'feature_quidpay_scriptsig_rules.py',
     # Scripts that are run by default.
     # Longest test should go first, to favor running tests in parallel
     # vv Tests less than 5m vv
     'feature_fee_estimation.py',
     'feature_block.py',
+    'feature_tail_emission.py',
     'mempool_ephemeral_dust.py',
     'wallet_conflicts.py',
     'p2p_opportunistic_1p1c.py',
@@ -615,11 +617,11 @@ def run_tests(*, test_list, build_dir, src_dir, tmpdir, jobs=1, enable_coverage=
     # Set this before spawning cache builders or tests so their children inherit it.
     os.environ["PYTHON_GIL"] = "1"
 
-    # Warn if qquidd is already running
+    # Warn if quidpayd is already running
     try:
         # pgrep exits with code zero when one or more matching processes found
-        if subprocess.run(["pgrep", "-x", "qquidd"], stdout=subprocess.DEVNULL).returncode == 0:
-            print("%sWARNING!%s There is already a qquidd process running on this system. Tests may fail unexpectedly due to resource contention!" % (BOLD[1], BOLD[0]))
+        if subprocess.run(["pgrep", "-x", "quidpayd"], stdout=subprocess.DEVNULL).returncode == 0:
+            print("%sWARNING!%s There is already a quidpayd process running on this system. Tests may fail unexpectedly due to resource contention!" % (BOLD[1], BOLD[0]))
     except OSError:
         # pgrep not supported
         pass
@@ -915,7 +917,7 @@ class RPCCoverage():
     Coverage calculation works by having each test script subprocess write
     coverage files into a particular directory. These files contain the RPC
     commands invoked during testing, as well as a complete listing of RPC
-    commands per `qquid-cli help` (`rpc_interface.txt`).
+    commands per `quidpay-cli help` (`rpc_interface.txt`).
 
     After all tests complete, the commands run are combined and diff'd against
     the complete list to calculate uncovered RPC commands.

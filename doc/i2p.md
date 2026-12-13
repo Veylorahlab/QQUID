@@ -41,7 +41,7 @@ Core configuration options:
 In a typical situation, this suffices:
 
 ```
-qquidd -i2psam=127.0.0.1:7656
+quidpayd -i2psam=127.0.0.1:7656
 ```
 
 ## Additional configuration options related to I2P
@@ -51,7 +51,7 @@ qquidd -i2psam=127.0.0.1:7656
 ```
 
 Set the `debug=i2p` config logging option to see additional information in the
-debug log about your I2P configuration and connections. Run `qquid-cli help
+debug log about your I2P configuration and connections. Run `quidpay-cli help
 logging` for more information.
 
 ```
@@ -62,7 +62,7 @@ Make automatic outbound connections only to I2P addresses. Inbound and manual
 connections are not affected by this option. It can be specified multiple times
 to allow multiple networks, e.g. onlynet=onion, onlynet=i2p.
 
-You can use `qquid-cli -addrinfo` to see the number of I2P addresses known
+You can use `quidpay-cli -addrinfo` to see the number of I2P addresses known
 to your node.
 
 Another consideration with `onlynet=i2p` is that the initial blocks download
@@ -121,10 +121,10 @@ incoming I2P connections (`-i2pacceptincoming`):
 - in the "localaddresses" output of RPC `getnetworkinfo`
 - in the debug log (grep for `AddLocal`; the I2P address ends in `.b32.i2p`)
 
-To see which I2P peers your node is connected to, use `qquid-cli -netinfo 4`
-or the `getpeerinfo` RPC (e.g. `qquid-cli getpeerinfo`).
+To see which I2P peers your node is connected to, use `quidpay-cli -netinfo 4`
+or the `getpeerinfo` RPC (e.g. `quidpay-cli getpeerinfo`).
 
-You can use the `getnodeaddresses` RPC to fetch a number of I2P peers known to your node; run `qquid-cli help getnodeaddresses` for details.
+You can use the `getnodeaddresses` RPC to fetch a number of I2P peers known to your node; run `quidpay-cli help getnodeaddresses` for details.
 
 ## Compatibility
 

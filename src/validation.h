@@ -97,22 +97,30 @@ enum class SynchronizationState {
 /** Documentation for argument 'checklevel'. */
 extern const std::vector<std::string> CHECKLEVEL_DOC;
 
+/** Number of reward steps before the tail emission. The subsidy quarters at
+ *  each step (40 -> 10 -> 2.5 -> 0.625 QPAY) and then stays at the tail
+ *  emission forever. */
+static constexpr int TAIL_EMISSION_STEP{3};
+/** Block subsidy paid forever once the schedule reaches its last step. */
+static constexpr CAmount TAIL_EMISSION{(40 * COIN) >> (TAIL_EMISSION_STEP * 2)};
+static_assert(TAIL_EMISSION == 62'500'000);
+
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams);
 
 /**
- * QQuid: penalty-free block weight N for the block after pindex_prev. The block's
+ * Quidpay: penalty-free block weight N for the block after pindex_prev. The block's
  * hard weight limit is MaxBlockWeightFor(N). See consensus/blockweight.h.
  * Requires nBlockWeight to be set on the ancestors (true for any connected chain).
  */
 uint64_t GetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
-/** QQuid: as GetPenaltyFreeBlockWeight, but nullopt if an ancestor's weight is not known yet. */
+/** Quidpay: as GetPenaltyFreeBlockWeight, but nullopt if an ancestor's weight is not known yet. */
 std::optional<uint64_t> TryGetPenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Consensus::Params& params);
-/** QQuid: empty the penalty-free weight cache (done when a ChainstateManager is destroyed). */
+/** Quidpay: empty the penalty-free weight cache (done when a ChainstateManager is destroyed). */
 void ResetPenaltyFreeBlockWeightCache();
-/** QQuid: number of cached penalty-free weights (for tests). */
+/** Quidpay: number of cached penalty-free weights (for tests). */
 size_t PenaltyFreeBlockWeightCacheSize();
 
-/** QQuid: block weight used for the adaptive limit and penalty (excludes any AuxPoW proof). */
+/** Quidpay: block weight used for the adaptive limit and penalty (excludes any AuxPoW proof). */
 uint64_t AdaptiveBlockWeight(const CBlock& block);
 
 bool FatalError(kernel::Notifications& notifications, BlockValidationState& state, const bilingual_str& message);

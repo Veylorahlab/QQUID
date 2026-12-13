@@ -228,28 +228,7 @@ std::optional<uint8_t> ParsePQSchemePrefix(const UniValue& value)
         }
         scheme = static_cast<uint64_t>(numeric);
     } else if (value.isStr()) {
-        std::string input = value.get_str();
-        std::string normalized;
-        normalized.reserve(input.size());
-        for (char ch : input) {
-            if (ch == '-' || ch == '_' || ch == ' ') continue;
-            normalized.push_back(ToLower(ch));
-        }
-        if (auto parsed = ToIntegral<uint64_t>(normalized)) {
-            scheme = *parsed;
-        } else if (normalized == "falcon512") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::FALCON_512);
-        } else if (normalized == "falcon1024") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::FALCON_1024);
-        } else if (normalized == "mldsa44") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::MLDSA_44);
-        } else if (normalized == "mldsa65") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::MLDSA_65);
-        } else if (normalized == "mldsa87") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::MLDSA_87);
-        } else if (normalized == "slhdsa128s" || normalized == "slhdsashake128s" || normalized == "slhdsa") {
-            scheme = static_cast<uint64_t>(pq::SchemeId::SLHDSA_128S);
-        }
+        if (const auto parsed{ParsePQSchemeName(value.get_str())}) scheme = *parsed;
     } else {
         throw JSONRPCError(RPC_INVALID_PARAMETER, "Scheme id must be a string or number");
     }

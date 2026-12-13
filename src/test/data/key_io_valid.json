@@ -102,7 +102,7 @@
         }
     ],
     [
-        "qqd1qvyq0cc6rahyvsazfdje0twl7ez82ndmunsrgdw",
+        "qpay1qvyq0cc6rahyvsazfdje0twl7ez82ndmupev20u",
         "00146100fc6343edc8c874496cb2f5bbfec88ea9b77c",
         {
             "chain": "main",
@@ -111,7 +111,7 @@
         }
     ],
     [
-        "qqd1qyucykdlhp62tezs0hagqury402qwhk589q80tqs5myh3rxq34nwq3su3zd",
+        "qpay1qyucykdlhp62tezs0hagqury402qwhk589q80tqs5myh3rxq34nwq4v8769",
         "002027304b37f70e94bc8a0fbf500e0c957a80ebda87280ef58214d92f119811acdc",
         {
             "chain": "main",
@@ -120,7 +120,7 @@
         }
     ],
     [
-        "tqqd1qcrh3yqn4nlleplcez2yndq2ry8h9ncg3nt07xw",
+        "tqpay1qcrh3yqn4nlleplcez2yndq2ry8h9ncg3wt32av",
         "0014c0ef1202759fff90ff19128936814321ee59e111",
         {
             "chain": "test",
@@ -129,7 +129,7 @@
         }
     ],
     [
-        "tqqd1quyl9ujpgwr2chdzdnnalen48sup245vdfnh2jxhsuq3yx80rrwlqwkr7ju",
+        "tqpay1quyl9ujpgwr2chdzdnnalen48sup245vdfnh2jxhsuq3yx80rrwlq7ygvj2",
         "0020e13e5e482870d58bb44d9cfbfccea78702aad18d4ceea91af0e022431de31bbe",
         {
             "chain": "test",
@@ -258,7 +258,7 @@
         }
     ],
     [
-        "qqd1qhxt04s5xnpy0kxw4x99n5hpdf5pmtzpq7urw2g",
+        "qpay1qhxt04s5xnpy0kxw4x99n5hpdf5pmtzpqv4vvg6",
         "0014b996fac2869848fb19d5314b3a5c2d4d03b58820",
         {
             "chain": "main",
@@ -267,7 +267,7 @@
         }
     ],
     [
-        "qqd1qgc9ljrvdf2e0zg9rmmq86xklqwfys7r6wptjlacdgrcdc7sa6ggq6nj9g6",
+        "qpay1qgc9ljrvdf2e0zg9rmmq86xklqwfys7r6wptjlacdgrcdc7sa6ggq70f2sj",
         "0020460bf90d8d4ab2f120a3dec07d1adf039248787a70572ff70d40f0dc7a1dd210",
         {
             "chain": "main",
@@ -276,7 +276,7 @@
         }
     ],
     [
-        "tqqd1ql4k5ayv7p7w0t0ge7tpntgpkgw53g2pah68asc",
+        "tqpay1ql4k5ayv7p7w0t0ge7tpntgpkgw53g2pa26eft6",
         "0014fd6d4e919e0f9cf5bd19f2c335a03643a914283d",
         {
             "chain": "test",
@@ -285,7 +285,7 @@
         }
     ],
     [
-        "tqqd1q9jx3x2qqdpempxrcfgyrkjd5fzeacaqj4ua7cs7fe2sfd2wdaueqw0sa3d",
+        "tqpay1q9jx3x2qqdpempxrcfgyrkjd5fzeacaqj4ua7cs7fe2sfd2wdaueq7am03m",
         "00202c8d1328006873b098784a083b49b448b3dc7412af3bec43c9caa096a9cdef32",
         {
             "chain": "test",

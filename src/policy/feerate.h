@@ -15,15 +15,15 @@
 #include <string>
 #include <type_traits>
 
-const std::string CURRENCY_UNIT = "QQD"; // One formatted unit
-const std::string CURRENCY_ATOM = "quidlet"; // One indivisible minimum value unit (1e-8 QQD)
+const std::string CURRENCY_UNIT = "QPAY"; // One formatted unit
+const std::string CURRENCY_ATOM = "quidlet"; // One indivisible minimum value unit (1e-8 QPAY)
 
 /* Used to determine type of fee estimation requested */
 enum class FeeEstimateMode {
     UNSET,        //!< Use default settings based on other criteria
     ECONOMICAL,   //!< Force estimateSmartFee to use non-conservative estimates
     CONSERVATIVE, //!< Force estimateSmartFee to use conservative estimates
-    TDC_KVB,      //!< Use QQD/kvB fee rate unit
+    TDC_KVB,      //!< Use QPAY/kvB fee rate unit
     TID_VB,       //!< Use quidlet/vB fee rate unit
 };
 

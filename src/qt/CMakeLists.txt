@@ -238,43 +238,43 @@ endif()
 
 add_subdirectory(locale)
 
-add_executable(qquid-qt
+add_executable(quidpay-qt
   main.cpp
-  ../init/qquid-qt.cpp
+  ../init/quidpay-qt.cpp
 )
-set_target_properties(qquid-qt PROPERTIES OUTPUT_NAME qquid-qt)
+set_target_properties(quidpay-qt PROPERTIES OUTPUT_NAME quidpay-qt)
 
-add_windows_resources(qquid-qt res/qquid-qt-res.rc)
-add_windows_application_manifest(qquid-qt)
+add_windows_resources(quidpay-qt res/quidpay-qt-res.rc)
+add_windows_application_manifest(quidpay-qt)
 
-target_link_libraries(qquid-qt
+target_link_libraries(quidpay-qt
   core_interface
   tidecoinqt
   tidecoin_node
 )
 
-import_plugins(qquid-qt)
-install_binary_component(qquid-qt HAS_MANPAGE)
+import_plugins(quidpay-qt)
+install_binary_component(quidpay-qt HAS_MANPAGE)
 if(WIN32)
-  set_target_properties(qquid-qt PROPERTIES WIN32_EXECUTABLE TRUE)
+  set_target_properties(quidpay-qt PROPERTIES WIN32_EXECUTABLE TRUE)
 endif()
 
 if(ENABLE_IPC)
-  add_executable(qquid-gui
+  add_executable(quidpay-gui
     main.cpp
-    ../init/qquid-gui.cpp
+    ../init/quidpay-gui.cpp
   )
-  set_target_properties(qquid-gui PROPERTIES OUTPUT_NAME qquid-gui)
-  target_link_libraries(qquid-gui
+  set_target_properties(quidpay-gui PROPERTIES OUTPUT_NAME quidpay-gui)
+  target_link_libraries(quidpay-gui
     core_interface
     tidecoinqt
     tidecoin_node
     tidecoin_ipc
   )
-  import_plugins(qquid-gui)
-  install_binary_component(qquid-gui INTERNAL)
+  import_plugins(quidpay-gui)
+  install_binary_component(quidpay-gui INTERNAL)
   if(WIN32)
-    set_target_properties(qquid-gui PROPERTIES WIN32_EXECUTABLE TRUE)
+    set_target_properties(quidpay-gui PROPERTIES WIN32_EXECUTABLE TRUE)
   endif()
 endif()
 

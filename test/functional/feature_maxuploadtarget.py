@@ -29,7 +29,7 @@ from test_framework.util import (
 from test_framework.wallet import MiniWallet
 
 
-# QQuid reserves one penalty-free floor block (4 MB) for every 60-second block
+# Quidpay reserves one penalty-free floor block (4 MB) for every 60-second block
 # interval left in the 24h cycle (1440 blocks, 5.76 GB, at the start of a cycle).
 # The test moves the clock to CYCLE_TIME_LEFT before the end of the cycle, so the
 # buffer is 150 blocks (600 MB), and the target must be larger than that.

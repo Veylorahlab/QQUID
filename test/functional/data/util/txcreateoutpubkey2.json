@@ -14,9 +14,9 @@
             "n": 0,
             "scriptPubKey": {
                 "asm": "0 5a2f1784c55a322ffe4cc3ca9fea8dfb44cdea11",
-                "desc": "addr(qqd1qtgh30px9tgezlljvc09fl65dldzvm6s3cnnenu)#gw0pcv0w",
+                "desc": "addr(qpay1qtgh30px9tgezlljvc09fl65dldzvm6s326um3w)#q28m0vlf",
                 "hex": "00145a2f1784c55a322ffe4cc3ca9fea8dfb44cdea11",
-                "address": "qqd1qtgh30px9tgezlljvc09fl65dldzvm6s3cnnenu",
+                "address": "qpay1qtgh30px9tgezlljvc09fl65dldzvm6s326um3w",
                 "type": "witness_v0_keyhash"
             }
         }

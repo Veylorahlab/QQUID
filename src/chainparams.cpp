@@ -41,6 +41,14 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
         LogInfo("Setting regtest AuxPoW activation height to %s\n", *value);
     }
 
+    if (const auto value = args.GetArg("-scriptsigrulesheight")) {
+        const auto height = ToIntegral<int32_t>(*value);
+        if (!height || *height < 0 || *height >= Consensus::AUXPOW_DISABLED) {
+            throw std::runtime_error(strprintf("Invalid value (%s) for -scriptsigrulesheight: expected an integer from 0 to %d.", *value, Consensus::AUXPOW_DISABLED - 1));
+        }
+        options.scriptsig_rules_height = *height;
+    }
+
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
         if (found == std::string::npos) {
@@ -113,6 +121,9 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
 {
     if (chain != ChainType::REGTEST && args.IsArgSet("-auxpowactivationheight")) {
         throw std::runtime_error("-auxpowactivationheight is only supported on regtest.");
+    }
+    if (chain != ChainType::REGTEST && args.IsArgSet("-scriptsigrulesheight")) {
+        throw std::runtime_error("-scriptsigrulesheight is only supported on regtest.");
     }
     switch (chain) {
     case ChainType::MAIN:

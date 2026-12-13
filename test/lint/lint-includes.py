@@ -23,7 +23,8 @@ EXCLUDED_DIRS = ["contrib/devtools/tidecoin-tidy/",
                  "src/pq/ml-dsa-44/",
                  "src/pq/ml-dsa-65/",
                  "src/pq/ml-dsa-87/",
-                 "src/pq/ml-kem-512/",
+                 "src/pq/ml-kem-1024/",
+                 "src/pq/slh-dsa/",
                 ] + SHARED_EXCLUDED_SUBTREES
 
 EXPECTED_BOOST_INCLUDES = [

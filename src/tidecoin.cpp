@@ -20,24 +20,24 @@ const TranslateFn G_TRANSLATION_FUN{nullptr};
 static constexpr auto HELP_USAGE = R"(Usage: %s [OPTIONS] COMMAND...
 
 Options:
-  -m, --multiprocess     Run multiprocess binaries qquid-node, qquid-gui.
-  -M, --monolithic       Run monolithic binaries qquidd, qquid-qt. (Default behavior)
+  -m, --multiprocess     Run multiprocess binaries quidpay-node, quidpay-gui.
+  -M, --monolithic       Run monolithic binaries quidpayd, quidpay-qt. (Default behavior)
   -v, --version          Show version information
   -h, --help             Show full help message
 
 Commands:
-  gui [ARGS]     Start GUI, equivalent to running 'qquid-qt [ARGS]' or 'qquid-gui [ARGS]'.
-  node [ARGS]    Start node, equivalent to running 'qquidd [ARGS]' or 'qquid-node [ARGS]'.
-  rpc [ARGS]     Call RPC method, equivalent to running 'qquid-cli -named [ARGS]'.
-  wallet [ARGS]  Call wallet command, equivalent to running 'qquid-wallet [ARGS]'.
-  tx [ARGS]      Manipulate hex-encoded transactions, equivalent to running 'qquid-tx [ARGS]'.
+  gui [ARGS]     Start GUI, equivalent to running 'quidpay-qt [ARGS]' or 'quidpay-gui [ARGS]'.
+  node [ARGS]    Start node, equivalent to running 'quidpayd [ARGS]' or 'quidpay-node [ARGS]'.
+  rpc [ARGS]     Call RPC method, equivalent to running 'quidpay-cli -named [ARGS]'.
+  wallet [ARGS]  Call wallet command, equivalent to running 'quidpay-wallet [ARGS]'.
+  tx [ARGS]      Manipulate hex-encoded transactions, equivalent to running 'quidpay-tx [ARGS]'.
   help           Show full help message.
 )";
 
 static constexpr auto HELP_FULL = R"(
 Additional less commonly used commands:
   bench [ARGS]      Run bench command, equivalent to running 'bench_tidecoin [ARGS]'.
-  chainstate [ARGS] Run tidecoin kernel chainstate util, equivalent to running 'qquid-chainstate [ARGS]'.
+  chainstate [ARGS] Run tidecoin kernel chainstate util, equivalent to running 'quidpay-chainstate [ARGS]'.
   test [ARGS]       Run unit tests, equivalent to running 'test_tidecoin [ARGS]'.
   test-gui [ARGS]   Run GUI unit tests, equivalent to running 'test_tidecoin-qt [ARGS]'.
 )";
@@ -78,12 +78,12 @@ int main(int argc, char* argv[])
                 return EXIT_FAILURE;
             }
         } else if (cmd.command == "gui") {
-            args.emplace_back(cmd.use_multiprocess ? "qquid-gui" : "qquid-qt");
+            args.emplace_back(cmd.use_multiprocess ? "quidpay-gui" : "quidpay-qt");
         } else if (cmd.command == "node") {
-            args.emplace_back(cmd.use_multiprocess ? "qquid-node" : "qquidd");
+            args.emplace_back(cmd.use_multiprocess ? "quidpay-node" : "quidpayd");
         } else if (cmd.command == "rpc") {
-            args.emplace_back("qquid-cli");
-            // Since "qquid rpc" is a new interface that doesn't need to be
+            args.emplace_back("quidpay-cli");
+            // Since "quidpay rpc" is a new interface that doesn't need to be
             // backward compatible, enable -named by default so it is convenient
             // for callers to use a mix of named and unnamed parameters. Callers
             // can override this by specifying -nonamed, but should not need to
@@ -91,19 +91,19 @@ int main(int argc, char* argv[])
             // as unnamed parameters.
             args.emplace_back("-named");
         } else if (cmd.command == "wallet") {
-            args.emplace_back("qquid-wallet");
+            args.emplace_back("quidpay-wallet");
         } else if (cmd.command == "tx") {
-            args.emplace_back("qquid-tx");
+            args.emplace_back("quidpay-tx");
         } else if (cmd.command == "bench") {
             args.emplace_back("bench_tidecoin");
         } else if (cmd.command == "chainstate") {
-            args.emplace_back("qquid-chainstate");
+            args.emplace_back("quidpay-chainstate");
         } else if (cmd.command == "test") {
             args.emplace_back("test_tidecoin");
         } else if (cmd.command == "test-gui") {
             args.emplace_back("test_tidecoin-qt");
         } else if (cmd.command == "util") {
-            args.emplace_back("qquid-util");
+            args.emplace_back("quidpay-util");
         } else {
             throw std::runtime_error(strprintf("Unrecognized command: '%s'", cmd.command));
         }
@@ -143,12 +143,12 @@ CommandLine ParseCommandLine(int argc, char* argv[])
     return cmd;
 }
 
-//! Execute the specified qquidd, qquid-qt or other command line in `args`
+//! Execute the specified quidpayd, quidpay-qt or other command line in `args`
 //! using src, bin and libexec directory paths relative to this executable, where
 //! the path to this executable is specified in `wrapper_argv0`.
 //!
 //! @param args Command line arguments to execute, where first argument should
-//!             be a relative path to a qquidd, qquid-qt or other executable
+//!             be a relative path to a quidpayd, quidpay-qt or other executable
 //!             that will be located on the PATH or relative to wrapper_argv0.
 //!
 //! @param wrapper_argv0 String containing first command line argument passed to

@@ -368,7 +368,7 @@ class FullBlockTest(BitcoinTestFramework):
         self.send_blocks([b23], True)
         self.save_spendable_output()
 
-        # QQuid: the weight limit is adaptive. The hard limit is twice the
+        # Quidpay: the weight limit is adaptive. The hard limit is twice the
         # penalty-free weight, and a block over it is rejected as soon as it
         # arrives, before it is stored or connected.
         self.log.info("Reject a block of weight MAX_BLOCK_WEIGHT_HARD + 4")

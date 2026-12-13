@@ -5,19 +5,19 @@ PSBTs.
 
 ## Requirements
 
-- Built binaries (`qquidd`, `qquid-cli`)
+- Built binaries (`quidpayd`, `quidpay-cli`)
 - `jq`
 
 ## 1. Start a local regtest node
 
 ```bash
-./build/bin/qquidd -regtest -daemon
+./build/bin/quidpayd -regtest -daemon
 ```
 
 Set a CLI helper:
 
 ```bash
-CLI="./build/bin/qquid-cli -regtest"
+CLI="./build/bin/quidpay-cli -regtest"
 ```
 
 ## 2. Create signer and multisig wallets

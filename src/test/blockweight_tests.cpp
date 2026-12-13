@@ -1,7 +1,8 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <arith_uint256.h>
 #include <chain.h>
 #include <consensus/blockweight.h>
 #include <consensus/params.h>
@@ -9,6 +10,7 @@
 #include <node/miner.h>
 #include <pow.h>
 #include <primitives/block.h>
+#include <random.h>
 #include <script/script.h>
 #include <test/util/setup_common.h>
 #include <uint256.h>
@@ -71,6 +73,27 @@ BOOST_AUTO_TEST_CASE(subsidy_penalty)
         prev = cur;
     }
     BOOST_CHECK_EQUAL(PenalizedSubsidy(0, 2 * N, N), 0);
+}
+
+BOOST_AUTO_TEST_CASE(subsidy_penalty_tail_emission)
+{
+    // The size penalty applies to the 0.625 QPAY tail exactly as to earlier
+    // stages, at the largest penalty-free weight too.
+    constexpr CAmount T{TAIL_EMISSION};
+    for (const uint64_t N : {uint64_t{BLOCK_WEIGHT_PENALTY_FREE_FLOOR}, uint64_t{MAX_BLOCK_WEIGHT / 2}}) {
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N, N), T);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + N / 2, N), T * 3 / 4);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + N / 10, N), T * 99 / 100);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, N + 1, N), T - 1);
+        BOOST_CHECK(PenalizedSubsidy(T, 2 * N - 1, N) < T / 10000);
+        BOOST_CHECK_EQUAL(PenalizedSubsidy(T, 2 * N, N), 0);
+        CAmount prev{T};
+        for (uint64_t w = N; w <= 2 * N; w += N / 256) {
+            const CAmount cur{PenalizedSubsidy(T, w, N)};
+            BOOST_CHECK(cur >= 0 && cur <= prev);
+            prev = cur;
+        }
+    }
 }
 
 namespace {
@@ -160,7 +183,6 @@ BOOST_AUTO_TEST_CASE(limit_cache_reset_and_missing_weights)
     Consensus::Params params;
     params.nBlockWeightPeriod = 10;
     params.nBlockWeightWindow = 10;
-    constexpr uint64_t F{BLOCK_WEIGHT_PENALTY_FREE_FLOOR};
 
     ResetPenaltyFreeBlockWeightCache();
     BOOST_CHECK_EQUAL(PenaltyFreeBlockWeightCacheSize(), 0U);
@@ -293,6 +315,31 @@ BOOST_FIXTURE_TEST_CASE(over_limit_block_rejected_on_arrival, TestChain100Setup)
     BOOST_CHECK(index->nStatus & BLOCK_FAILED_VALID);
     BOOST_CHECK(!(index->nStatus & BLOCK_HAVE_DATA));
     BOOST_CHECK(m_node.chainman->ActiveChain().Tip()->GetBlockHash() != hash);
+}
+
+BOOST_AUTO_TEST_CASE(penalized_subsidy_matches_exact_math)
+{
+    // The 64-bit computation must equal ceil(s * e^2 / n^2) exactly.
+    FastRandomContext rng{/*fDeterministic=*/true};
+    for (int i = 0; i < 200000; ++i) {
+        const uint64_t n{1 + rng.randrange(MAX_BLOCK_WEIGHT / 2)};
+        const uint64_t w{n + rng.randrange(n + 1)};
+        const CAmount s{static_cast<CAmount>(rng.randrange(uint64_t{40} * COIN + 1))};
+        const CAmount got{PenalizedSubsidy(s, w, n)};
+        if (w <= n || s == 0) {
+            BOOST_CHECK_EQUAL(got, s);
+            continue;
+        }
+        if (w >= 2 * n) {
+            BOOST_CHECK_EQUAL(got, 0);
+            continue;
+        }
+        const arith_uint256 e{w - n};
+        const arith_uint256 num{arith_uint256{static_cast<uint64_t>(s)} * e * e};
+        const arith_uint256 den{arith_uint256{n} * arith_uint256{n}};
+        const arith_uint256 penalty{(num + den - 1) / den};
+        BOOST_CHECK_EQUAL(got, s - static_cast<CAmount>(penalty.GetLow64()));
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -93,19 +93,21 @@ assert_equal(uint256_from_compact(DIFF_4_N_BITS), DIFF_4_TARGET)
 TIDECOIN_SUBSIDY_INTERVAL = 20
 TIDECOIN_INITIAL_SUBSIDY = 40
 
+TAIL_EMISSION_STEP = 3
+TAIL_EMISSION = (TIDECOIN_INITIAL_SUBSIDY * COIN) >> (2 * TAIL_EMISSION_STEP)  # 0.625 coin
+
+
 def _tidecoin_subsidy(height, interval):
-    """Compute Tidecoin subsidy with doubling interval and quartering per step."""
+    """Block subsidy: quarters on a doubling interval three times, then stays at the 0.625 tail."""
     subsidy = TIDECOIN_INITIAL_SUBSIDY * COIN
-    if height < 0 or subsidy <= 0:
+    if height < 0:
         return 0
     step_interval = interval
     boundary = interval
-    for _ in range(65):
+    for _ in range(TAIL_EMISSION_STEP):
         if height < boundary:
             break
         subsidy >>= 2
-        if subsidy == 0:
-            break
         step_interval *= 2
         boundary += step_interval
     return subsidy

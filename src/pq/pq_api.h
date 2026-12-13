@@ -347,7 +347,7 @@ inline bool ComputePublicKeyFromSecret(const SchemeInfo& info,
     case SchemeId::MLDSA_87:
         return ComputeMLDSA87PublicKey(sk, pk_out);
     case SchemeId::SLHDSA_128S:
-        return qquid_slhdsa128s_pk_from_sk(pk_out.data(), sk.data()) == 0;
+        return quidpay_slhdsa128s_pk_from_sk(pk_out.data(), sk.data()) == 0;
     default:
         break;
     }
@@ -388,7 +388,7 @@ inline bool GenerateKeyPair(const SchemeInfo& info,
     case SchemeId::MLDSA_87:
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_keypair(pk.data(), sk.data()) == 0;
     case SchemeId::SLHDSA_128S:
-        return qquid_slhdsa128s_keypair(pk.data(), sk.data()) == 0;
+        return quidpay_slhdsa128s_keypair(pk.data(), sk.data()) == 0;
     default:
         return false;
     }
@@ -490,7 +490,7 @@ inline bool Sign(const SchemeInfo& info,
     case SchemeId::SLHDSA_128S: {
         size_t sig_len = 0;
         sig_out.resize(info.sig_bytes_max);
-        if (qquid_slhdsa128s_sign(sig_out.data(), &sig_len, msg32.data(), msg32.size(), sk.data()) != 0) {
+        if (quidpay_slhdsa128s_sign(sig_out.data(), &sig_len, msg32.data(), msg32.size(), sk.data()) != 0) {
             sig_out.clear();
             return false;
         }
@@ -551,7 +551,7 @@ inline bool Sign64(const SchemeInfo& info,
     case SchemeId::SLHDSA_128S: {
         size_t sig_len = 0;
         sig_out.resize(info.sig_bytes_max);
-        if (qquid_slhdsa128s_sign(sig_out.data(), &sig_len, msg64.data(), msg64.size(), sk.data()) != 0) {
+        if (quidpay_slhdsa128s_sign(sig_out.data(), &sig_len, msg64.data(), msg64.size(), sk.data()) != 0) {
             sig_out.clear();
             return false;
         }
@@ -592,7 +592,7 @@ inline bool Verify(const SchemeInfo& info,
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_verify(
             sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
     case SchemeId::SLHDSA_128S:
-        return qquid_slhdsa128s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
+        return quidpay_slhdsa128s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
     default:
         return false;
     }
@@ -627,7 +627,7 @@ inline bool Verify64(const SchemeInfo& info,
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_verify(
             sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
     case SchemeId::SLHDSA_128S:
-        return qquid_slhdsa128s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
+        return quidpay_slhdsa128s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
     default:
         return false;
     }

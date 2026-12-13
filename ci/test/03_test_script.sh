@@ -216,7 +216,7 @@ if [ "${RUN_TIDY}" = "true" ]; then
   # * third-party PQClean vendor sources
   jq 'map(select(
     (.file | test("src/qt/.*_autogen/.*\\.cpp$") | not) and
-    (.file | test("src/pq/(falcon-512|falcon-1024|ml-dsa-44|ml-dsa-65|ml-dsa-87|ml-kem-512)/") | not)
+    (.file | test("src/pq/(falcon-512|falcon-1024|ml-dsa-44|ml-dsa-65|ml-dsa-87|ml-kem-1024|slh-dsa)/") | not)
   ))' "${BASE_BUILD_DIR}/compile_commands.json" > tmp.json
   mv tmp.json "${BASE_BUILD_DIR}/compile_commands.json"
 

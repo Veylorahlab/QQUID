@@ -76,7 +76,7 @@ BOOST_AUTO_TEST_CASE(headers_message_byte_budget)
 
 BOOST_AUTO_TEST_CASE(message_length_limits_by_type)
 {
-    // QQuid: only block-carrying messages may use the block-sized limit.
+    // Quidpay: only block-carrying messages may use the block-sized limit.
     for (const char* type : {NetMsgType::BLOCK, NetMsgType::CMPCTBLOCK, NetMsgType::BLOCKTXN, NetMsgType::HEADERS}) {
         BOOST_CHECK_EQUAL(MaxMessageLength(type), MAX_BLOCK_MESSAGE_LENGTH);
     }
@@ -128,7 +128,7 @@ BOOST_AUTO_TEST_CASE(outgoing_payload_limit)
         BOOST_CHECK_EQUAL(node.m_send_memusage, memory);
         BOOST_CHECK_EQUAL(node.nSendBytes, sent);
     }
-    // QQuid: a block may be sent up to the block-sized limit, and no further.
+    // Quidpay: a block may be sent up to the block-sized limit, and no further.
     for (const bool v2 : {false, true}) {
         CNode node{1, std::make_shared<ZeroSock>(), CAddress{}, 0, 0, CAddress{}, "",
                    ConnectionType::INBOUND, false, {.use_v2transport = v2}};
@@ -1762,7 +1762,7 @@ BOOST_AUTO_TEST_CASE(v2transport_test)
         BOOST_CHECK(!ret);
     }
 
-    // QQuid: a packet longer than the general limit is refused from its first
+    // Quidpay: a packet longer than the general limit is refused from its first
     // bytes (length, header and message type) unless it carries a block, so a
     // peer cannot make the node receive and hold up to 16 MB first.
     {
@@ -1822,7 +1822,7 @@ BOOST_AUTO_TEST_CASE(v2transport_test)
         }
     }
 
-    // QQuid: a block message may be larger than the general limit.
+    // Quidpay: a block message may be larger than the general limit.
     {
         V2TransportTester tester(m_rng, false);
         tester.SendKey();

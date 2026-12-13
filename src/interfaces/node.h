@@ -65,7 +65,7 @@ public:
     virtual std::string getName() = 0;
 };
 
-//! Top-level interface for a Tidecoin node (qquidd process).
+//! Top-level interface for a Tidecoin node (quidpayd process).
 class Node
 {
 public:

@@ -1294,11 +1294,11 @@ bool V2Transport::ProcessReceivedGarbageBytes() noexcept
 }
 
 namespace {
-//! QQuid: bytes of message type encoding read before a long v2 packet is received.
+//! Quidpay: bytes of message type encoding read before a long v2 packet is received.
 constexpr size_t V2_TYPE_PEEK_LEN{1 + CMessageHeader::MESSAGE_TYPE_SIZE};
-//! QQuid: receive buffer size at which that check is made (length, header, type).
+//! Quidpay: receive buffer size at which that check is made (length, header, type).
 constexpr size_t V2_TYPE_CHECK_BYTES{BIP324PQCipher::LENGTH_LEN + BIP324PQCipher::HEADER_LEN + V2_TYPE_PEEK_LEN};
-//! QQuid: the longest v2 packet contents allowed without that check.
+//! Quidpay: the longest v2 packet contents allowed without that check.
 constexpr size_t V2_GENERAL_CONTENTS_LEN{1 + CMessageHeader::MESSAGE_TYPE_SIZE + MAX_PROTOCOL_MESSAGE_LENGTH};
 } // namespace
 
@@ -1331,7 +1331,7 @@ bool V2Transport::ProcessReceivedPacketBytes() noexcept
             return false;
         }
     } else if (NeedsV2TypeCheck() && m_recv_buffer.size() == V2_TYPE_CHECK_BYTES) {
-        // QQuid: a packet longer than the general limit must be an application
+        // Quidpay: a packet longer than the general limit must be an application
         // message of a block-carrying type. Read its header and message type from
         // the first bytes and refuse it now, rather than after receiving and
         // holding up to 16 MB. These bytes are not authenticated yet; that is
@@ -1381,7 +1381,7 @@ bool V2Transport::ProcessReceivedPacketBytes() noexcept
                 break;
             case RecvState::APP:
             {
-                // QQuid: the packet length is checked against the largest message type
+                // Quidpay: the packet length is checked against the largest message type
                 // before decryption; now that the type is known, apply its own limit.
                 std::span<const uint8_t> contents{m_recv_decode_buffer};
                 const auto msg_type{GetMessageType(contents)};
@@ -1448,7 +1448,7 @@ size_t V2Transport::GetMaxBytesToProcess() noexcept
             // and encoded packet size, which includes the 3 bytes due to the packet length.
             // When transitioning from receiving the packet length to receiving its ciphertext,
             // the encrypted packet length is left in the receive buffer.
-            // QQuid: for a packet longer than the general limit, stop after its
+            // Quidpay: for a packet longer than the general limit, stop after its
             // message type, which is checked before the rest is received.
             if (NeedsV2TypeCheck()) return V2_TYPE_CHECK_BYTES - m_recv_buffer.size();
             return BIP324PQCipher::EXPANSION + m_recv_len - m_recv_buffer.size();
@@ -3921,7 +3921,7 @@ bool CConnman::OutboundTargetReached(bool historicalBlockServingLimit) const
     if (historicalBlockServingLimit)
     {
         // keep a large enough buffer to at least relay each block once.
-        // QQuid: count the blocks left in the cycle at this chain's own block
+        // Quidpay: count the blocks left in the cycle at this chain's own block
         // interval (60 seconds, so 1,440 a day), not Bitcoin's 10 minutes.
         // Blocks above the penalty-free floor are the exception, so reserve for
         // floor-sized blocks rather than the 16 MB ceiling.

@@ -134,6 +134,7 @@ public:
      */
     struct RegTestOptions {
         int auxpow_start_height{0};
+        int scriptsig_rules_height{Consensus::AUXPOW_DISABLED};
         std::unordered_map<Consensus::DeploymentPos, VersionBitsParameters> version_bits_parameters{};
         std::unordered_map<Consensus::BuriedDeployment, int> activation_heights{};
         bool fastprune{false};

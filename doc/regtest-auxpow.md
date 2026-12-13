@@ -8,8 +8,8 @@ scrypt mining behavior. Override the height to test the mainnet-style yespower
 path or a transition between the two rule sets:
 
 ```sh
-qquidd -regtest -datadir=/path/to/fresh-test-data -auxpowactivationheight=500
-qquidd -regtest -datadir=/path/to/fresh-test-data -auxpowactivationheight=never
+quidpayd -regtest -datadir=/path/to/fresh-test-data -auxpowactivationheight=500
+quidpayd -regtest -datadir=/path/to/fresh-test-data -auxpowactivationheight=never
 ```
 
 The same setting is available in `tidecoin.conf`:
@@ -60,7 +60,7 @@ Tests:
 
 ```sh
 cmake -B build
-cmake --build build --target qquidd test_tidecoin -j4
+cmake --build build --target quidpayd test_tidecoin -j4
 ctest --test-dir build --output-on-failure -R '^(pow_tests|auxpow_tests|auxpow_serialization_tests|yespower_tests|argsman_tests|getarg_tests|versionbits_tests|blockmanager_tests)$'
 python3 build/test/functional/test_runner.py feature_auxpow_activation.py auxpow_mining.py auxpow_invalidpow.py auxpow_zerohash.py feature_config_args.py --jobs=3
 ```

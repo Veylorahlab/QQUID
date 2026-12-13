@@ -14,7 +14,7 @@
 class ArgsManager;
 
 /**
- * CBaseChainParams defines the base parameters (shared between qquid-cli and qquidd)
+ * CBaseChainParams defines the base parameters (shared between quidpay-cli and quidpayd)
  * of a given instance of the Bitcoin system.
  */
 class CBaseChainParams

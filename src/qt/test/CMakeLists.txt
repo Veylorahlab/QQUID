@@ -11,7 +11,7 @@ add_executable(test_tidecoin-qt
   test_main.cpp
   uritests.cpp
   util.cpp
-  ../../init/qquid-qt.cpp
+  ../../init/quidpay-qt.cpp
 )
 set_target_properties(test_tidecoin-qt PROPERTIES OUTPUT_NAME test_tidecoin-qt)
 

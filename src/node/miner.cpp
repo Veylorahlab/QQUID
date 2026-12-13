@@ -158,7 +158,7 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
 
     pblock->nTime = TicksSinceEpoch<std::chrono::seconds>(NodeClock::now());
     m_lock_time_cutoff = pindexPrev->GetMedianTimePast();
-    // QQuid: never build a template above the penalty-free weight, so the
+    // Quidpay: never build a template above the penalty-free weight, so the
     // coinbase can always claim the full subsidy.
     m_max_weight = std::min<uint64_t>(m_options.nBlockMaxWeight, GetPenaltyFreeBlockWeight(pindexPrev, chainparams.GetConsensus()));
 

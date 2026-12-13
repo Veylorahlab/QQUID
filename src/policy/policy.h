@@ -50,7 +50,7 @@ static constexpr bool DEFAULT_PERMIT_BAREMULTISIG{false};
 /** The maximum number of witness stack items in a standard P2WSH script */
 static constexpr unsigned int MAX_STANDARD_P2WSH_STACK_ITEMS{100};
 /** The maximum size in bytes of each witness stack item in a standard P2WSH script */
-// QQuid: 8192 (= MAX_SCRIPT_ELEMENT_SIZE) so SLH-DSA-SHAKE-128s signatures
+// Quidpay: 8192 (= MAX_SCRIPT_ELEMENT_SIZE) so SLH-DSA-SHAKE-128s signatures
 // (7,856 bytes + sighash byte) are standard; Tidecoin used 5000.
 static constexpr unsigned int MAX_STANDARD_P2WSH_STACK_ITEM_SIZE{8192};
 /** The maximum size in bytes of a standard witnessScript */

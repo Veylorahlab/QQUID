@@ -167,15 +167,15 @@ if(ENABLE_WALLET)
   add_subdirectory(wallet)
 
   if(BUILD_WALLET_TOOL)
-    add_executable(qquid-wallet
-      qquid-wallet.cpp
-      init/qquid-wallet.cpp
+    add_executable(quidpay-wallet
+      quidpay-wallet.cpp
+      init/quidpay-wallet.cpp
       wallet/wallettool.cpp
     )
-    set_target_properties(qquid-wallet PROPERTIES OUTPUT_NAME qquid-wallet)
-    add_windows_resources(qquid-wallet qquid-wallet-res.rc)
-    add_windows_application_manifest(qquid-wallet)
-    target_link_libraries(qquid-wallet
+    set_target_properties(quidpay-wallet PROPERTIES OUTPUT_NAME quidpay-wallet)
+    add_windows_resources(quidpay-wallet quidpay-wallet-res.rc)
+    add_windows_application_manifest(quidpay-wallet)
+    target_link_libraries(quidpay-wallet
       core_interface
       tidecoin_wallet
       tidecoin_node
@@ -183,12 +183,12 @@ if(ENABLE_WALLET)
       tidecoin_util
       Boost::headers
     )
-    install_binary_component(qquid-wallet HAS_MANPAGE)
+    install_binary_component(quidpay-wallet HAS_MANPAGE)
   endif()
 endif()
 
 
-# P2P and RPC server functionality used by `qquidd` and `qquid-qt` executables.
+# P2P and RPC server functionality used by `quidpayd` and `quidpay-qt` executables.
 add_library(tidecoin_node STATIC EXCLUDE_FROM_ALL
   addrdb.cpp
   addrman.cpp
@@ -304,7 +304,7 @@ target_link_libraries(tidecoin_node
 # Bitcoin wrapper executable that can call other executables.
 if(BUILD_TIDECOIN_BIN)
   add_executable(tidecoin tidecoin.cpp)
-  set_target_properties(tidecoin PROPERTIES OUTPUT_NAME qquid)
+  set_target_properties(tidecoin PROPERTIES OUTPUT_NAME quidpay)
   add_windows_resources(tidecoin tidecoin-res.rc)
   add_windows_application_manifest(tidecoin)
   target_link_libraries(tidecoin core_interface tidecoin_util)
@@ -313,33 +313,33 @@ endif()
 
 # Tidecoin daemon.
 if(BUILD_DAEMON)
-  add_executable(qquidd
-    qquidd.cpp
-    init/qquidd.cpp
+  add_executable(quidpayd
+    quidpayd.cpp
+    init/quidpayd.cpp
   )
-  set_target_properties(qquidd PROPERTIES OUTPUT_NAME qquidd)
-  add_windows_resources(qquidd qquidd-res.rc)
-  add_windows_application_manifest(qquidd)
-  target_link_libraries(qquidd
+  set_target_properties(quidpayd PROPERTIES OUTPUT_NAME quidpayd)
+  add_windows_resources(quidpayd quidpayd-res.rc)
+  add_windows_application_manifest(quidpayd)
+  target_link_libraries(quidpayd
     core_interface
     tidecoin_node
     $<TARGET_NAME_IF_EXISTS:tidecoin_wallet>
   )
-  install_binary_component(qquidd HAS_MANPAGE)
+  install_binary_component(quidpayd HAS_MANPAGE)
 endif()
 if(ENABLE_IPC AND BUILD_DAEMON)
-  add_executable(qquid-node
-    qquidd.cpp
-    init/qquid-node.cpp
+  add_executable(quidpay-node
+    quidpayd.cpp
+    init/quidpay-node.cpp
   )
-  set_target_properties(qquid-node PROPERTIES OUTPUT_NAME qquid-node)
-  target_link_libraries(qquid-node
+  set_target_properties(quidpay-node PROPERTIES OUTPUT_NAME quidpay-node)
+  target_link_libraries(quidpay-node
     core_interface
     tidecoin_node
     tidecoin_ipc
     $<TARGET_NAME_IF_EXISTS:tidecoin_wallet>
   )
-  install_binary_component(qquid-node INTERNAL)
+  install_binary_component(quidpay-node INTERNAL)
 endif()
 
 if(ENABLE_IPC AND BUILD_TESTS)
@@ -372,11 +372,11 @@ target_link_libraries(tidecoin_cli
 
 # Bitcoin Core RPC client
 if(BUILD_CLI)
-  add_executable(qquid-cli qquid-cli.cpp)
-  set_target_properties(qquid-cli PROPERTIES OUTPUT_NAME qquid-cli)
-  add_windows_resources(qquid-cli qquid-cli-res.rc)
-  add_windows_application_manifest(qquid-cli)
-  target_link_libraries(qquid-cli
+  add_executable(quidpay-cli quidpay-cli.cpp)
+  set_target_properties(quidpay-cli PROPERTIES OUTPUT_NAME quidpay-cli)
+  add_windows_resources(quidpay-cli quidpay-cli-res.rc)
+  add_windows_application_manifest(quidpay-cli)
+  target_link_libraries(quidpay-cli
     core_interface
     tidecoin_cli
     tidecoin_common
@@ -384,36 +384,36 @@ if(BUILD_CLI)
     libevent::core
     libevent::extra
   )
-  install_binary_component(qquid-cli HAS_MANPAGE)
+  install_binary_component(quidpay-cli HAS_MANPAGE)
 endif()
 
 
 if(BUILD_TX)
-  add_executable(qquid-tx qquid-tx.cpp)
-  set_target_properties(qquid-tx PROPERTIES OUTPUT_NAME qquid-tx)
-  add_windows_resources(qquid-tx qquid-tx-res.rc)
-  add_windows_application_manifest(qquid-tx)
-  target_link_libraries(qquid-tx
+  add_executable(quidpay-tx quidpay-tx.cpp)
+  set_target_properties(quidpay-tx PROPERTIES OUTPUT_NAME quidpay-tx)
+  add_windows_resources(quidpay-tx quidpay-tx-res.rc)
+  add_windows_application_manifest(quidpay-tx)
+  target_link_libraries(quidpay-tx
     core_interface
     tidecoin_common
     tidecoin_util
     univalue
   )
-  install_binary_component(qquid-tx HAS_MANPAGE)
+  install_binary_component(quidpay-tx HAS_MANPAGE)
 endif()
 
 
 if(BUILD_UTIL)
-  add_executable(qquid-util qquid-util.cpp)
-  set_target_properties(qquid-util PROPERTIES OUTPUT_NAME qquid-util)
-  add_windows_resources(qquid-util qquid-util-res.rc)
-  add_windows_application_manifest(qquid-util)
-  target_link_libraries(qquid-util
+  add_executable(quidpay-util quidpay-util.cpp)
+  set_target_properties(quidpay-util PROPERTIES OUTPUT_NAME quidpay-util)
+  add_windows_resources(quidpay-util quidpay-util-res.rc)
+  add_windows_application_manifest(quidpay-util)
+  target_link_libraries(quidpay-util
     core_interface
     tidecoin_common
     tidecoin_util
   )
-  install_binary_component(qquid-util HAS_MANPAGE)
+  install_binary_component(quidpay-util HAS_MANPAGE)
 endif()
 
 
@@ -427,25 +427,25 @@ if(BUILD_KERNEL_LIB)
 endif()
 
 if(BUILD_UTIL_CHAINSTATE)
-  add_executable(qquid-chainstate
-    qquid-chainstate.cpp
+  add_executable(quidpay-chainstate
+    quidpay-chainstate.cpp
   )
-  set_target_properties(qquid-chainstate PROPERTIES OUTPUT_NAME qquid-chainstate)
+  set_target_properties(quidpay-chainstate PROPERTIES OUTPUT_NAME quidpay-chainstate)
   # TODO: The `SKIP_BUILD_RPATH` property setting can be deleted
   #       in the future after reordering Guix script commands to
   #       perform binary checks after the installation step.
   # Relevant discussions:
   # - https://github.com/hebasto/bitcoin/pull/236#issuecomment-2183120953
   # - https://github.com/bitcoin/bitcoin/pull/30312#issuecomment-2191235833
-  set_target_properties(qquid-chainstate PROPERTIES
+  set_target_properties(quidpay-chainstate PROPERTIES
     SKIP_BUILD_RPATH OFF
   )
-  target_link_libraries(qquid-chainstate
+  target_link_libraries(quidpay-chainstate
     PRIVATE
       core_interface
       tidecoinkernel
   )
-  install_binary_component(qquid-chainstate INTERNAL)
+  install_binary_component(quidpay-chainstate INTERNAL)
 endif()
 
 

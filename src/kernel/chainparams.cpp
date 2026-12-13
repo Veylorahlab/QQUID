@@ -78,41 +78,41 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 }
 
 /**
- * QQuid genesis. The single output is an OP_RETURN, so the genesis block
- * creates no spendable coins: QQuid has no premine. Every coin comes from
+ * Quidpay genesis. The single output is an OP_RETURN, so the genesis block
+ * creates no spendable coins: Quidpay has no premine. Every coin comes from
  * public CPU mining after launch.
  */
-// QQuid genesis parameters. Nonces were found by mining the genesis header
-// with QQuid's yespower (rebuild with -DQQUID_MINE_GENESIS to re-mine).
-static constexpr uint32_t QQUID_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
-static constexpr uint32_t QQUID_MAIN_GENESIS_NONCE{53};
-static constexpr uint32_t QQUID_TEST_GENESIS_NONCE{733};
+// Quidpay genesis parameters. Nonces were found by mining the genesis header
+// with Quidpay's yespower (rebuild with -DQUIDPAY_MINE_GENESIS to re-mine).
+static constexpr uint32_t QUIDPAY_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
+static constexpr uint32_t QUIDPAY_MAIN_GENESIS_NONCE{286};
+static constexpr uint32_t QUIDPAY_TEST_GENESIS_NONCE{850};
 
-#ifdef QQUID_MINE_GENESIS
+#ifdef QUIDPAY_MINE_GENESIS
 #include <arith_uint256.h>
-#include <cstdio>
-static void QQuidMineGenesis(CBlock& genesis, const Consensus::Params&, const char* label)
+#include <iostream>
+static void QuidpayMineGenesis(CBlock& genesis, const Consensus::Params&, const char* label)
 {
     arith_uint256 target;
     target.SetCompact(genesis.nBits);
     while (UintToArith256(genesis.GetPoWHash()) > target) ++genesis.nNonce;
-    fprintf(stderr, "QQUID_GENESIS %s nonce=%u hash=%s merkle=%s\n", label, genesis.nNonce,
-            genesis.GetHash().ToString().c_str(), genesis.hashMerkleRoot.ToString().c_str());
+    std::cerr << strprintf("QUIDPAY_GENESIS %s nonce=%u hash=%s merkle=%s\n", label, genesis.nNonce,
+                           genesis.GetHash().ToString(), genesis.hashMerkleRoot.ToString());
 }
-#define QQUID_GENESIS_ASSERTS_MAIN QQuidMineGenesis(genesis, consensus, "main"); consensus.hashGenesisBlock = genesis.GetHash();
-#define QQUID_GENESIS_ASSERTS_TEST QQuidMineGenesis(genesis, consensus, "test"); consensus.hashGenesisBlock = genesis.GetHash();
+#define QUIDPAY_GENESIS_ASSERTS_MAIN QuidpayMineGenesis(genesis, consensus, "main"); consensus.hashGenesisBlock = genesis.GetHash();
+#define QUIDPAY_GENESIS_ASSERTS_TEST QuidpayMineGenesis(genesis, consensus, "test"); consensus.hashGenesisBlock = genesis.GetHash();
 #else
-#define QQUID_GENESIS_ASSERTS_MAIN \
-    assert(consensus.hashGenesisBlock == uint256{"ab80afac886166ef49c663217ccb748487d2660982771f75e8d36d17844d6b86"}); \
-    assert(genesis.hashMerkleRoot == uint256{"109fcd5b0ce9d8600ac44e0f3e1e1902264cfbd29c82980e1401d6642f50ba9e"});
-#define QQUID_GENESIS_ASSERTS_TEST \
-    assert(consensus.hashGenesisBlock == uint256{"0ad354fdfc327f1e56ea2b1fa0c9031119d68084a76ccc002eeff4c0fa427e22"}); \
-    assert(genesis.hashMerkleRoot == uint256{"109fcd5b0ce9d8600ac44e0f3e1e1902264cfbd29c82980e1401d6642f50ba9e"});
+#define QUIDPAY_GENESIS_ASSERTS_MAIN \
+    assert(consensus.hashGenesisBlock == uint256{"c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36"}); \
+    assert(genesis.hashMerkleRoot == uint256{"dc36fded72eb8d598e10ac404427735010f8a21e38f0b1574b923bda44028757"});
+#define QUIDPAY_GENESIS_ASSERTS_TEST \
+    assert(consensus.hashGenesisBlock == uint256{"107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14"}); \
+    assert(genesis.hashMerkleRoot == uint256{"dc36fded72eb8d598e10ac404427735010f8a21e38f0b1574b923bda44028757"});
 #endif
 
-static CBlock CreateQQuidGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits)
+static CBlock CreateQuidpayGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits)
 {
-    const char* pszTimestamp = "QQuid 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero";
+    const char* pszTimestamp = "Quidpay 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero";
     const CScript genesisOutputScript = CScript() << OP_RETURN;
     return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, /*nVersion=*/1, /*genesisReward=*/0);
 }
@@ -124,8 +124,10 @@ class CMainParams : public CChainParams {
 public:
     CMainParams() {
         m_chain_type = ChainType::MAIN;
-        // QQuid: 40 QQD per block, quartering on a doubling interval.
-        // Total issuance = 2 * 40 * 512500 = 41,000,000 QQD.
+        // 40 QPAY per block, quartering on a doubling interval three times
+        // (40 -> 10 -> 2.5), then a permanent tail of 0.625 QPAY per block
+        // from height 3,587,500 (~year 6.8, 35,875,000 QPAY issued by then).
+        // There is no hard supply cap.
         consensus.nSubsidyHalvingInterval = 512500; // initial interval
         consensus.BIP34Height = 1;
         consensus.BIP34Hash = uint256{};
@@ -133,10 +135,12 @@ public:
         consensus.BIP66Height = 1;
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 1;
-        // QQuid: CPU-only forever. AuxPoW (scrypt merged mining) is never
+        // Quidpay: CPU-only forever. AuxPoW (scrypt merged mining) is never
         // activated on mainnet; the PQ rule era applies from genesis.
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
+        consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
+        consensus.nScriptSigRulesHeight = 0; // push-only, minimal-push, clean-stack scriptSigs
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         // Suppress unknown versionbit warnings until auxpow activation height.
@@ -176,29 +180,29 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateQQuidGenesisBlock(QQUID_GENESIS_TIME, QQUID_MAIN_GENESIS_NONCE, 0x2001ffff);
+        genesis = CreateQuidpayGenesisBlock(QUIDPAY_GENESIS_TIME, QUIDPAY_MAIN_GENESIS_NONCE, 0x2001ffff);
         consensus.hashGenesisBlock = genesis.GetHash();
-        QQUID_GENESIS_ASSERTS_MAIN
+        QUIDPAY_GENESIS_ASSERTS_MAIN
 
         // Note that of those which support the service bits prefix, most only support a subset of
         // possible options.
         // This is fine at runtime as we'll fall back to using them as an addrfetch if they don't support the
         // service bits we want, but we should get them updated to support all service bits wanted by any
         // release ASAP to avoid it where possible.
-        // QQuid has no public seed nodes yet; add DNS seeds before launch.
+        // Quidpay has no public seed nodes yet; add DNS seeds before launch.
 
 
-        // QQuid prefixes; chosen to not collide with testnet or regtest.
+        // Quidpay prefixes; chosen to not collide with testnet or regtest.
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,58);  // 'Q'
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,50);
         base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,52);
         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,190);
 
-        bech32_hrp = "qqd";
-        bech32_pq_hrp = "qq";
+        bech32_hrp = "qpay";
+        bech32_pq_hrp = "qp";
         m_pqhd_coin_type = pqhd::COIN_TYPE_MAIN;
 
-        vFixedSeeds.clear(); // QQuid: no fixed seeds yet
+        vFixedSeeds.clear(); // Quidpay: no fixed seeds yet
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -223,9 +227,11 @@ public:
         consensus.BIP66Height = 1;
         consensus.CSVHeight = 1;
         consensus.SegwitHeight = 1;
-        // QQuid: CPU-only forever, PQ rule era from genesis.
+        // Quidpay: CPU-only forever, PQ rule era from genesis.
         consensus.nAuxpowStartHeight = Consensus::AUXPOW_DISABLED;
         consensus.nPQRulesStartHeight = 0;
+        consensus.nPerBlockRetargetHeight = 0; // difficulty follows hashrate every block from launch
+        consensus.nScriptSigRulesHeight = 0; // push-only, minimal-push, clean-stack scriptSigs
         consensus.nAuxpowChainId = 8;
         consensus.fStrictChainId = true;
         consensus.MinBIP9WarningHeight = 1; // segwit activation height + miner confirmation window
@@ -235,7 +241,7 @@ public:
         consensus.fPowAllowMinDifficultyBlocks = true;
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
-        consensus.nPowAllowMinDifficultyBlocksAfterHeight = std::nullopt;
+        consensus.nPowAllowMinDifficultyBlocksAfterHeight = 0; // testnet: a block 6 spacings late may use minimum difficulty
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
@@ -258,9 +264,9 @@ public:
         m_assumed_blockchain_size = 22;
         m_assumed_chain_state_size = 3;
 
-        genesis = CreateQQuidGenesisBlock(QQUID_GENESIS_TIME + 1, QQUID_TEST_GENESIS_NONCE, 0x2001ffff);
+        genesis = CreateQuidpayGenesisBlock(QUIDPAY_GENESIS_TIME + 1, QUIDPAY_TEST_GENESIS_NONCE, 0x2001ffff);
         consensus.hashGenesisBlock = genesis.GetHash();
-        QQUID_GENESIS_ASSERTS_TEST
+        QUIDPAY_GENESIS_ASSERTS_TEST
 
         vFixedSeeds.clear();
         vSeeds.clear();
@@ -272,11 +278,11 @@ public:
         base58Prefixes[SCRIPT_ADDRESS2] = std::vector<unsigned char>(1,198);
         base58Prefixes[SECRET_KEY] =     std::vector<unsigned char>(1,239);
 
-        bech32_hrp = "tqqd";
-        bech32_pq_hrp = "tqq";
+        bech32_hrp = "tqpay";
+        bech32_pq_hrp = "tqp";
         m_pqhd_coin_type = pqhd::COIN_TYPE_TEST;
 
-        vFixedSeeds.clear(); // QQuid: no fixed seeds yet
+        vFixedSeeds.clear(); // Quidpay: no fixed seeds yet
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -308,6 +314,9 @@ public:
         // Regtest keeps the PQ rule era tied to the (configurable) AuxPoW
         // height so the inherited test suite exercises both eras.
         consensus.nPQRulesStartHeight = opts.auxpow_start_height;
+        // Off by default so the inherited test suite can build arbitrary scriptSigs;
+        // enable with -scriptsigrulesheight=<n>.
+        consensus.nScriptSigRulesHeight = opts.scriptsig_rules_height;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;

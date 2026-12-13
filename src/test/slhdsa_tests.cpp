@@ -1,4 +1,4 @@
-// Copyright (c) 2026-present QQUID
+// Copyright (c) 2026-present QUIDPAY
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -35,21 +35,21 @@ std::array<uint8_t, 48> CountingSeed()
 BOOST_AUTO_TEST_CASE(slhdsa128s_keygen_kat)
 {
     const auto seed{CountingSeed()};
-    std::array<uint8_t, QQUID_SLHDSA128S_PUBLICKEYBYTES> pk{};
-    std::array<uint8_t, QQUID_SLHDSA128S_SECRETKEYBYTES> sk{};
-    BOOST_REQUIRE_EQUAL(qquid_slhdsa128s_keypair_from_seed(pk.data(), sk.data(), seed.data(), seed.size()), 0);
+    std::array<uint8_t, QUIDPAY_SLHDSA128S_PUBLICKEYBYTES> pk{};
+    std::array<uint8_t, QUIDPAY_SLHDSA128S_SECRETKEYBYTES> sk{};
+    BOOST_REQUIRE_EQUAL(quidpay_slhdsa128s_keypair_from_seed(pk.data(), sk.data(), seed.data(), seed.size()), 0);
     BOOST_CHECK_EQUAL(HexStr(pk), "202122232425262728292a2b2c2d2e2f89fd81fdbb5b94129b14761bdc6bf682");
     BOOST_CHECK_EQUAL(HexStr(sk), "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
                                   "202122232425262728292a2b2c2d2e2f89fd81fdbb5b94129b14761bdc6bf682");
 
     // Deterministic (addrnd = PK.seed) pure signature over 32 bytes of 0x51.
     const std::vector<uint8_t> msg(32, 0x51);
-    std::vector<uint8_t> sig(QQUID_SLHDSA128S_BYTES);
-    BOOST_REQUIRE_EQUAL(slh_sign(sig.data(), msg.data(), msg.size(), nullptr, 0, sk.data(), nullptr, &slh_dsa_shake_128s), size_t{QQUID_SLHDSA128S_BYTES});
+    std::vector<uint8_t> sig(QUIDPAY_SLHDSA128S_BYTES);
+    BOOST_REQUIRE_EQUAL(slh_sign(sig.data(), msg.data(), msg.size(), nullptr, 0, sk.data(), nullptr, &slh_dsa_shake_128s), size_t{QUIDPAY_SLHDSA128S_BYTES});
     std::array<uint8_t, 32> digest{};
     CSHA256().Write(sig.data(), sig.size()).Finalize(digest.data());
     BOOST_CHECK_EQUAL(HexStr(digest), "50eebdec63c389a69ff457d2cdc369ff3556c38447180fc973d7d97236e15a2d");
-    BOOST_CHECK_EQUAL(qquid_slhdsa128s_verify(sig.data(), sig.size(), msg.data(), msg.size(), pk.data()), 0);
+    BOOST_CHECK_EQUAL(quidpay_slhdsa128s_verify(sig.data(), sig.size(), msg.data(), msg.size(), pk.data()), 0);
 }
 
 BOOST_AUTO_TEST_CASE(slhdsa128s_sign_verify_and_reject)

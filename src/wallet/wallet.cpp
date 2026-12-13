@@ -62,6 +62,7 @@
 #include <util/fs_helpers.h>
 #include <util/moneystr.h>
 #include <util/result.h>
+#include <util/strencodings.h>
 #include <util/string.h>
 #include <util/time.h>
 #include <util/translation.h>
@@ -70,7 +71,6 @@
 #include <wallet/crypter.h>
 #include <wallet/db.h>
 #include <wallet/external_signer_scriptpubkeyman.h>
-#include <wallet/rpc/util.h>
 #include <wallet/scriptpubkeyman.h>
 #include <wallet/transaction.h>
 #include <wallet/types.h>
@@ -1260,7 +1260,7 @@ bool CWallet::LoadToWallet(const Txid& hash, const UpdateWalletTxFn& fill_wtx)
     if (!fill_wtx(wtx, ins.second)) {
         return false;
     }
-    // If wallet doesn't have a chain (e.g when using qquid-wallet tool),
+    // If wallet doesn't have a chain (e.g when using quidpay-wallet tool),
     // don't bother to update txn.
     if (HaveChain()) {
       wtx.updateState(chain());
@@ -2305,6 +2305,26 @@ PQHDResult<void> CWallet::RemovePQHDSeed(const uint256& seed_id)
     m_pqhd_seeds.erase(it);
     m_pqhd_seed_ids.Erase(seed_id);
     return {};
+}
+
+std::optional<uint64_t> ParsePQSchemeName(std::string_view input)
+{
+    std::string normalized;
+    normalized.reserve(input.size());
+    for (char ch : input) {
+        if (ch == '-' || ch == '_' || ch == ' ') continue;
+        normalized.push_back(ToLower(ch));
+    }
+    if (auto parsed = ToIntegral<uint64_t>(normalized)) return *parsed;
+    if (normalized == "falcon512") return static_cast<uint64_t>(pq::SchemeId::FALCON_512);
+    if (normalized == "falcon1024") return static_cast<uint64_t>(pq::SchemeId::FALCON_1024);
+    if (normalized == "mldsa44") return static_cast<uint64_t>(pq::SchemeId::MLDSA_44);
+    if (normalized == "mldsa65") return static_cast<uint64_t>(pq::SchemeId::MLDSA_65);
+    if (normalized == "mldsa87") return static_cast<uint64_t>(pq::SchemeId::MLDSA_87);
+    if (normalized == "slhdsa128s" || normalized == "slhdsashake128s" || normalized == "slhdsa") {
+        return static_cast<uint64_t>(pq::SchemeId::SLHDSA_128S);
+    }
+    return std::nullopt;
 }
 
 uint8_t CWallet::DefaultSchemeForNewPolicy() const
@@ -3623,10 +3643,8 @@ std::shared_ptr<CWallet> CWallet::Create(WalletContext& context, const std::stri
 
     if (const auto scheme_arg{args.GetArg("-walletdefaultscheme")}) {
         std::optional<uint8_t> prefix;
-        try {
-            prefix = ParsePQSchemePrefix(UniValue{*scheme_arg});
-        } catch (const std::exception&) {
-        } catch (const UniValue&) {
+        if (const auto parsed{ParsePQSchemeName(*scheme_arg)}; parsed && *parsed <= std::numeric_limits<uint8_t>::max()) {
+            prefix = static_cast<uint8_t>(*parsed);
         }
         if (!prefix || pq::SchemeFromPrefix(*prefix) == nullptr) {
             error = strprintf(_("Unknown signature scheme '%s'"), *scheme_arg);
@@ -3940,7 +3958,7 @@ bool CWallet::AttachChain(const std::shared_ptr<CWallet>& walletInstance, interf
             // Wallet is assumed to be from another chain, if genesis block in the active
             // chain differs from the genesis block known to the wallet.
             if (chain.getBlockHash(0) != locator.vHave.back()) {
-                error = Untranslated("Wallet files should not be reused across chains. Restart qquidd with -walletcrosschain to override.");
+                error = Untranslated("Wallet files should not be reused across chains. Restart quidpayd with -walletcrosschain to override.");
                 return false;
             }
         }

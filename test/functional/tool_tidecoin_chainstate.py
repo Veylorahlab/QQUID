@@ -45,7 +45,7 @@ class BitcoinChainstateTest(BitcoinTestFramework):
         return stdout
 
     def get_tidecoin_mainnet_block_one(self):
-        data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_qquid_alt.json")
+        data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_quidpay_alt.json")
         with open(data_path, encoding="utf8") as f:
             return json.load(f)["blocks"][0]["hex"]
 
@@ -54,7 +54,7 @@ class BitcoinChainstateTest(BitcoinTestFramework):
         datadir = node.cli.datadir
         node.stop_node()
 
-        self.log.info(f"Testing qquid-chainstate {self.get_binaries().chainstate_argv()} with datadir: {datadir}")
+        self.log.info(f"Testing quidpay-chainstate {self.get_binaries().chainstate_argv()} with datadir: {datadir}")
         block_one = self.get_tidecoin_mainnet_block_one()
         self.add_block(datadir, block_one, "Block has not yet been rejected")
         self.add_block(datadir, block_one, "duplicate")

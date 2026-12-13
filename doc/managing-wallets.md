@@ -9,10 +9,10 @@ Wallets can be created with the `createwallet` RPC or with the `Create wallet` G
 
 In the GUI, the `Create a new wallet` button is displayed on the main screen when there is no wallet loaded. Alternatively, there is the option `File` ->`Create wallet`.
 
-The following command, for example, creates a descriptor wallet. More information about this command may be found by running `qquid-cli help createwallet`.
+The following command, for example, creates a descriptor wallet. More information about this command may be found by running `quidpay-cli help createwallet`.
 
 ```
-$ qquid-cli createwallet "wallet-01"
+$ quidpay-cli createwallet "wallet-01"
 ```
 
 `tidecoin rpc` can also be used as a newer alternative for named RPC calls.
@@ -57,13 +57,13 @@ Keep them until you have verified the new backup.
 The wallet's private key may be encrypted with the following command:
 
 ```
-$ qquid-cli -rpcwallet="wallet-01" encryptwallet "passphrase"
+$ quidpay-cli -rpcwallet="wallet-01" encryptwallet "passphrase"
 ```
 
 Once encrypted, the passphrase can be changed with the `walletpassphrasechange` command.
 
 ```
-$ qquid-cli -rpcwallet="wallet-01" walletpassphrasechange "oldpassphrase" "newpassphrase"
+$ quidpay-cli -rpcwallet="wallet-01" walletpassphrasechange "oldpassphrase" "newpassphrase"
 ```
 
 The argument passed to `-rpcwallet` is the name of the wallet to be encrypted.
@@ -73,7 +73,7 @@ Only the wallet's private key is encrypted. All other wallet information, such a
 The wallet's private key can also be encrypted in the `createwallet` command via the `passphrase` argument:
 
 ```
-$ qquid-cli -named createwallet wallet_name="wallet-01" passphrase="passphrase"
+$ quidpay-cli -named createwallet wallet_name="wallet-01" passphrase="passphrase"
 ```
 
 Note that if the passphrase is lost, all the coins in the wallet will also be lost forever.
@@ -83,7 +83,7 @@ Note that if the passphrase is lost, all the coins in the wallet will also be lo
 If the wallet is encrypted and the user tries any operation related to private keys, such as sending coins, an error message will be displayed.
 
 ```
-$ qquid-cli -rpcwallet="wallet-01" sendtoaddress "<recipient_address>" 0.01
+$ quidpay-cli -rpcwallet="wallet-01" sendtoaddress "<recipient_address>" 0.01
 error code: -13
 error message:
 Error: Please enter the wallet passphrase with walletpassphrase first.
@@ -94,7 +94,7 @@ To unlock the wallet and allow it to run these operations, the `walletpassphrase
 This command takes the passphrase and an argument called `timeout`, which specifies the time in seconds that the wallet decryption key is stored in memory. After this period expires, the user needs to execute this RPC again.
 
 ```
-$ qquid-cli -rpcwallet="wallet-01" walletpassphrase "passphrase" 120
+$ quidpay-cli -rpcwallet="wallet-01" walletpassphrase "passphrase" 120
 ```
 
 In the GUI, there is no specific menu item to unlock the wallet. When the user sends coins, the passphrase will be prompted automatically.
@@ -106,7 +106,7 @@ To backup the wallet, the `backupwallet` RPC or the `Backup Wallet` GUI menu ite
 In the RPC, the destination parameter must include the name of the file. Otherwise, the command will return an error message like "Error: Wallet backup failed!".
 
 ```
-$ qquid-cli -rpcwallet="wallet-01" backupwallet /home/node01/Backups/backup-01.dat
+$ quidpay-cli -rpcwallet="wallet-01" backupwallet /home/node01/Backups/backup-01.dat
 ```
 
 In the GUI, the wallet is selected in the `Wallet` drop-down list in the upper right corner. If this list is not present, the wallet can be loaded in `File` ->`Open Wallet` if necessary. Then, the backup can be done in `File` -> `Backup Wallet…`.
@@ -138,13 +138,13 @@ may not contain them. Verify that you can restore a backup before relying on it.
 To restore a wallet, the `restorewallet` RPC or the `Restore Wallet` GUI menu item (`File` -> `Restore Wallet…`) must be used.
 
 ```
-$ qquid-cli restorewallet "restored-wallet" /home/node01/Backups/backup-01.dat
+$ quidpay-cli restorewallet "restored-wallet" /home/node01/Backups/backup-01.dat
 ```
 
 After that, `getwalletinfo` can be used to check if the wallet has been fully restored.
 
 ```
-$ qquid-cli -rpcwallet="restored-wallet" getwalletinfo
+$ quidpay-cli -rpcwallet="restored-wallet" getwalletinfo
 ```
 
 The restored wallet can also be loaded in the GUI via `File` ->`Open wallet`.

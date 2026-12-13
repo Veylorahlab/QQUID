@@ -11,6 +11,10 @@ implementation licenses and upstream Makefiles. It contains no Tidecoin changes.
 The checked-in archive's SHA-256 digest and selection paths are recorded in
 `../VERSIONS.toml`. Original per-file license terms still apply.
 
+A second archive preserves the original ML-KEM-1024 clean implementation from
+PQClean commit `0586a824fc0d49df0b6b6e9179d8d15d06d0974f` (26 files under
+`crypto_kem/ml-kem-1024/clean`), because the first revision does not contain it.
+
 The compatibility header is preserved so its Clang version-macro correction is
 also reconstructed. Its original contents match Tidecoin's imported header
 exactly. Adding it does not change the origin revision or any of the other
@@ -50,7 +54,7 @@ import tomllib
 
 origin_repo = Path('/path/to/PQClean')
 manifest = tomllib.loads(Path('src/pq/VERSIONS.toml').read_text(encoding='utf8'))
-snapshot = manifest['snapshots'][0]
+snapshot = manifest['snapshots'][0]  # or [1] for the ML-KEM-1024 archive
 data = subprocess.check_output([
     'git', '-C', str(origin_repo), 'archive', '--format=tar',
     snapshot['upstream_commit'], '--', *snapshot['paths'],

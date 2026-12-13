@@ -55,7 +55,7 @@ const std::vector<std::string> CONNECTION_TYPE_DOC{
 const std::vector<std::string> TRANSPORT_TYPE_DOC{
     "detecting (peer could be v1 or v2)",
     "v1 (plaintext transport protocol)",
-    "v2 (QQuid encrypted transport using ML-KEM-1024)"
+    "v2 (Quidpay encrypted transport using ML-KEM-1024)"
 };
 
 static RPCHelpMan getconnectioncount()
@@ -323,7 +323,7 @@ static RPCHelpMan addnode()
                 {
                     {"node", RPCArg::Type::STR, RPCArg::Optional::NO, "The address of the peer to connect to"},
                     {"command", RPCArg::Type::STR, RPCArg::Optional::NO, "'add' to add a node to the list, 'remove' to remove a node from the list, 'onetry' to try a connection to the node once"},
-                    {"v2transport", RPCArg::Type::BOOL, RPCArg::DefaultHint{"set by -v2transport"}, "Attempt a QQuid v2 connection using ML-KEM-1024 (ignored for 'remove' command)"},
+                    {"v2transport", RPCArg::Type::BOOL, RPCArg::DefaultHint{"set by -v2transport"}, "Attempt a Quidpay v2 connection using ML-KEM-1024 (ignored for 'remove' command)"},
                 },
                 RPCResult{RPCResult::Type::NONE, "", ""},
                 RPCExamples{
@@ -382,7 +382,7 @@ static RPCHelpMan addconnection()
         {
             {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "The IP address and port to attempt connecting to."},
             {"connection_type", RPCArg::Type::STR, RPCArg::Optional::NO, "Type of connection to open (\"outbound-full-relay\", \"block-relay-only\", \"addr-fetch\" or \"feeler\")."},
-            {"v2transport", RPCArg::Type::BOOL, RPCArg::Optional::NO, "Attempt a QQuid v2 connection using ML-KEM-1024"},
+            {"v2transport", RPCArg::Type::BOOL, RPCArg::Optional::NO, "Attempt a Quidpay v2 connection using ML-KEM-1024"},
         },
         RPCResult{
             RPCResult::Type::OBJ, "", "",

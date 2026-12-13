@@ -31,10 +31,10 @@ from test_framework.util import (
     assert_equal,
 )
 
-# QQuid accepts up to 4 MB for most messages; only block-carrying messages
+# Quidpay accepts up to 4 MB for most messages; only block-carrying messages
 # (block, cmpctblock, blocktxn, headers) may be up to 16 MB (src/net.h).
-QQUID_MAX_PROTOCOL_MESSAGE_LENGTH = 4 * 1000 * 1000
-VALID_DATA_LIMIT = QQUID_MAX_PROTOCOL_MESSAGE_LENGTH - 5  # Account for the 5-byte length prefix
+QUIDPAY_MAX_PROTOCOL_MESSAGE_LENGTH = 4 * 1000 * 1000
+VALID_DATA_LIMIT = QUIDPAY_MAX_PROTOCOL_MESSAGE_LENGTH - 5  # Account for the 5-byte length prefix
 
 
 class msg_unrecognized:
@@ -337,7 +337,7 @@ class InvalidMessagesTest(BitcoinTestFramework):
         conn = self.nodes[0].add_p2p_connection(P2PDataStore(), supports_v2_p2p=False)
         conn2 = self.nodes[0].add_p2p_connection(P2PDataStore(), supports_v2_p2p=False)
         msg_at_size = msg_unrecognized(str_data="b" * VALID_DATA_LIMIT)
-        assert len(msg_at_size.serialize()) == QQUID_MAX_PROTOCOL_MESSAGE_LENGTH
+        assert len(msg_at_size.serialize()) == QUIDPAY_MAX_PROTOCOL_MESSAGE_LENGTH
 
         self.log.info("(a) Send 80 messages, each of maximum valid data size")
         for _ in range(80):

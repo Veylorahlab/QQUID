@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test external signer.
 
-Verify that a qquidd node can use an external signer command.
+Verify that a quidpayd node can use an external signer command.
 See also wallet_signer.py for tests that require wallet context.
 """
 import os
@@ -52,7 +52,7 @@ class RPCSignerTest(BitcoinTestFramework):
     def run_test(self):
         self.log.debug(f"-signer={self.mock_signer_path()}")
 
-        assert_raises_rpc_error(-1, 'Error: restart qquidd with -signer=<cmd>',
+        assert_raises_rpc_error(-1, 'Error: restart quidpayd with -signer=<cmd>',
             self.nodes[0].enumeratesigners
         )
 
@@ -112,10 +112,10 @@ class RPCSignerTest(BitcoinTestFramework):
             self.restart_node(1, extra_args=[f'-signer={command}'])
             assert_raises_rpc_error(-1, error, self.nodes[1].enumeratesigners)
 
-        # The same quoting works in qquid.conf; no outer shell quoting is needed.
+        # The same quoting works in quidpay.conf; no outer shell quoting is needed.
         command = self.quote_command_arg(sys.executable) + ' -u ' + self.quote_command_arg(signer_path)
         self.stop_node(1)
-        with open(self.nodes[1].datadir_path / 'qquid.conf', 'a', encoding='utf8') as config:
+        with open(self.nodes[1].datadir_path / 'quidpay.conf', 'a', encoding='utf8') as config:
             config.write(f'\nsigner={command}\n')
         self.start_node(1, extra_args=[])
         assert_equal(self.nodes[1].enumeratesigners()['signers'], expected)

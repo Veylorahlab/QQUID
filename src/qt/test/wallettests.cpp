@@ -801,7 +801,7 @@ void TestGUI(interfaces::Node& node, const std::shared_ptr<CWallet>& wallet)
             QVERIFY(!address.isEmpty());
 
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("scheme_tag")->text(), QString("Scheme:"));
-            QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("scheme_content")->text(), QString("Falcon-512"));
+            QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("scheme_content")->text(), QString("ML-DSA-87"));
 
             QCOMPARE(uri.count("amount=0.00000001"), 2);
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("amount_tag")->text(), QString("Amount:"));

@@ -32,7 +32,7 @@ from test_framework.crypto.siphash import siphash256
 from test_framework.util import assert_equal
 
 MAX_LOCATOR_SZ = 101
-# QQuid: adaptive limit. Blocks up to 4M weight earn the full subsidy at launch;
+# Quidpay: adaptive limit. Blocks up to 4M weight earn the full subsidy at launch;
 # blocks up to 8M are valid but lose part of the subsidy.
 MAX_BLOCK_WEIGHT = 4000000
 MAX_BLOCK_WEIGHT_HARD = 8000000
@@ -44,7 +44,7 @@ MAX_BLOOM_FILTER_SIZE = 36000
 MAX_BLOOM_HASH_FUNCS = 50
 
 COIN = 100000000  # 1 btc in satoshis
-MAX_MONEY = 41000000 * COIN
+MAX_MONEY = 200000000 * COIN
 
 MAX_BIP125_RBF_SEQUENCE = 0xfffffffd  # Sequence number that is rbf-opt-in (BIP 125) and csv-opt-out (BIP 68)
 MAX_SEQUENCE_NONFINAL = 0xfffffffe  # Sequence number that is csv-opt-out (BIP 68)

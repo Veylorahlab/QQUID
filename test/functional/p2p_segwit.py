@@ -951,7 +951,7 @@ class SegWitTest(BitcoinTestFramework):
             i += 1
 
         block.vtx[0].vout.pop()  # Remove old commitment
-        # QQuid: claim the child's 100000 fee in the coinbase, so that going over
+        # Quidpay: claim the child's 100000 fee in the coinbase, so that going over
         # the penalty-free weight (even by 1) makes the coinbase too high.
         block.vtx[0].vout[0].nValue += 100000
         add_witness_commitment(block)
@@ -961,7 +961,7 @@ class SegWitTest(BitcoinTestFramework):
         # limit
         assert len(block.serialize()) > 2 * 1024 * 1024
 
-        # QQuid: above the penalty-free weight the full-subsidy coinbase is too high.
+        # Quidpay: above the penalty-free weight the full-subsidy coinbase is too high.
         test_witness_block(self.nodes[0], self.test_node, block, accepted=False, reason='bad-cb-amount')
 
         # Now resize the second transaction to make the block fit.
@@ -1494,7 +1494,7 @@ class SegWitTest(BitcoinTestFramework):
     def test_non_standard_witness(self):
         """Test detection of non-standard P2WSH witness"""
         pad = chr(1).encode('latin-1')
-        # QQuid: 8192 so SLH-DSA signatures are standard (Tidecoin: 5000).
+        # Quidpay: 8192 so SLH-DSA signatures are standard (Tidecoin: 5000).
         max_std_witness_item_size = 8192
         script_push_size = 5000
 
@@ -1551,7 +1551,7 @@ class SegWitTest(BitcoinTestFramework):
         # Stack element size over MAX_STANDARD_P2WSH_STACK_ITEM_SIZE is non-standard
         p2wsh_txs[1].wit.vtxinwit[0].scriptWitness.stack = [pad * (max_std_witness_item_size + 1)] + [pad] * 99 + [scripts[1]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[1], True, False, 'bad-witness-nonstandard')
-        # QQuid: the 8192-byte policy limit equals the consensus element limit, so
+        # Quidpay: the 8192-byte policy limit equals the consensus element limit, so
         # an oversized item is invalid everywhere.
         test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[1], True, False)
         # Standard nodes should accept if element size is at most MAX_STANDARD_P2WSH_STACK_ITEM_SIZE

@@ -279,22 +279,39 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
 static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
 
 static constexpr unsigned int AUXPOW_SCRIPT_FLAGS{SCRIPT_VERIFY_PQ_STRICT | SCRIPT_VERIFY_WITNESS_V1_512 | SCRIPT_VERIFY_SHA512};
+static constexpr unsigned int NONMALLEABLE_SCRIPT_FLAGS{SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA | SCRIPT_VERIFY_CLEANSTACK};
 
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
     return height >= params.nPQRulesStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
 }
 
-static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const ChainstateManager& chainman)
+static unsigned int GetScriptSigRuleFlags(int height, const Consensus::Params& params)
 {
-    return (GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
-           GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus());
+    return height >= params.nScriptSigRulesHeight ? NONMALLEABLE_SCRIPT_FLAGS : 0;
 }
 
-static bool AuxpowScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
+static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const ChainstateManager& chainman)
 {
-    return GetAuxpowScriptFlags(old_tip ? old_tip->nHeight + 1 : 0, params) !=
-           GetAuxpowScriptFlags(new_tip ? new_tip->nHeight + 1 : 0, params);
+    // Mempool transactions target the next block, so height-activated rules use
+    // tip height + 1.
+    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
+                       GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus())};
+    // CLEANSTACK requires P2SH and WITNESS.
+    if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
+        flags |= GetScriptSigRuleFlags(tip.nHeight + 1, chainman.GetConsensus());
+    }
+    return flags;
+}
+
+static bool MempoolScriptFlagsChanged(const CBlockIndex* old_tip, const CBlockIndex* new_tip, const Consensus::Params& params)
+{
+    // Height-activated script rules (PQ rules, Quidpay scriptSig rules) can
+    // invalidate mempool entries when they switch on or off.
+    const int old_height{old_tip ? old_tip->nHeight + 1 : 0};
+    const int new_height{new_tip ? new_tip->nHeight + 1 : 0};
+    return GetAuxpowScriptFlags(old_height, params) != GetAuxpowScriptFlags(new_height, params) ||
+           GetScriptSigRuleFlags(old_height, params) != GetScriptSigRuleFlags(new_height, params);
 }
 
 static void LimitMempoolSize(CTxMemPool& pool, CCoinsViewCache& coins_cache)
@@ -1249,6 +1266,10 @@ bool MemPoolAccept::PolicyScriptChecks(const ATMPArgs& args, Workspace& ws)
     // and the separate consensus checks below.
     unsigned int scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS | SCRIPT_VERIFY_DEFINED_HASHTYPE | SCRIPT_VERIFY_FALCON_CANONICAL;
     scriptVerifyFlags |= GetAuxpowScriptFlags(next_height, consensus_params);
+    // Policy must be at least as strict as the consensus scriptSig rules, even
+    // with -acceptnonstdtxn, or ConsensusScriptChecks would fail after policy
+    // passed.
+    scriptVerifyFlags |= GetScriptSigRuleFlags(next_height, consensus_params);
 
     // Check input scripts and signatures.
     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
@@ -1955,10 +1976,10 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
         }
         interval *= 2;
     }
-    // Force block reward to zero when right shift is undefined.
-    if ((halvings * 2) >= 64) {
-        return 0;
-    }
+    // Quidpay tail emission: the subsidy quarters three times (40 -> 10 ->
+    // 2.5 -> 0.625 QPAY) and then stays at 0.625 QPAY per block forever, so
+    // miners are always paid. There is no hard supply cap.
+    halvings = std::min(halvings, TAIL_EMISSION_STEP);
 
     CAmount nSubsidy = 40 * COIN;
     // Subsidy quarters each step with a doubling interval schedule.
@@ -2398,6 +2419,18 @@ static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
     // Activate additional PQ schemes, strict Falcon verification and new scripts.
     flags |= GetAuxpowScriptFlags(block_index.nHeight, consensusparams);
 
+    // Quidpay: from nScriptSigRulesHeight (0 on mainnet and testnet) require
+    // push-only scriptSigs with minimal pushes and a clean stack, as consensus
+    // rules rather than relay policy only. This stops a third party (such as a
+    // miner) from changing a txid by adding opcodes, re-encoding pushes or
+    // appending extra stack items. It does not stop every rewrite: a script
+    // that discards an argument (for example with OP_DROP) still lets anyone
+    // swap that argument. Applications that need fixed txids should use
+    // witness outputs.
+    if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
+        flags |= GetScriptSigRuleFlags(block_index.nHeight, consensusparams);
+    }
+
     return flags;
 }
 
@@ -2455,7 +2488,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
         return true;
     }
 
-    // QQuid adaptive block weight: enforce the hard limit 2N before spending any
+    // Quidpay adaptive block weight: enforce the hard limit 2N before spending any
     // time on the block's inputs and scripts. ContextualCheckBlock() already
     // rejects most oversized blocks on arrival; this covers blocks that arrived
     // before their ancestors' data.
@@ -2714,7 +2747,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
              Ticks<SecondsDouble>(m_chainman.time_connect),
              Ticks<MillisecondsDouble>(m_chainman.time_connect) / m_chainman.num_blocks_total);
 
-    // QQuid adaptive block weight: the subsidy penalty above N (the 2N hard
+    // Quidpay adaptive block weight: the subsidy penalty above N (the 2N hard
     // limit was checked before any transaction was validated).
     CAmount blockReward = nFees + PenalizedSubsidy(GetBlockSubsidy(pindex->nHeight, params.GetConsensus()), block_weight, penalty_free_weight);
     if (block.vtx[0]->GetValueOut() > blockReward && state.IsValid()) {
@@ -3372,7 +3405,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
         if (!DisconnectTip(state, &disconnectpool)) {
             // This is likely a fatal error, but keep the mempool consistent,
             // just in case. Only remove from the mempool in this case.
-            MaybeUpdateMempoolForReorg(disconnectpool, false, AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
+            MaybeUpdateMempoolForReorg(disconnectpool, false, MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
 
             // If we're unable to disconnect a block during normal operation,
             // then that is a failure of our local system -- we should abort
@@ -3416,7 +3449,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
                     // A system error occurred (disk space, database error, ...).
                     // Make the mempool consistent with the current tip, just in case
                     // any observers try to use it before shutdown.
-                    MaybeUpdateMempoolForReorg(disconnectpool, false, AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
+                    MaybeUpdateMempoolForReorg(disconnectpool, false, MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus()));
                     return false;
                 }
             } else {
@@ -3430,7 +3463,7 @@ bool Chainstate::ActivateBestChainStep(BlockValidationState& state, CBlockIndex*
         }
     }
 
-    const bool recheck_scripts{AuxpowScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus())};
+    const bool recheck_scripts{MempoolScriptFlagsChanged(pindexOldTip, m_chain.Tip(), m_chainman.GetConsensus())};
     if (fBlocksDisconnected || recheck_scripts) {
         // If any blocks were disconnected, disconnectpool may be non empty.  Add
         // any disconnected transactions back to the mempool.
@@ -3750,7 +3783,7 @@ bool Chainstate::InvalidateBlock(BlockValidationState& state, CBlockIndex* pinde
         // and we're not doing a very deep invalidation (in which case
         // keeping the mempool up to date is probably futile anyway).
         MaybeUpdateMempoolForReorg(disconnectpool, /*fAddToMempool=*/(++disconnected <= 10) && ret,
-                                  AuxpowScriptFlagsChanged(disconnected_tip, m_chain.Tip(), m_chainman.GetConsensus()));
+                                  MempoolScriptFlagsChanged(disconnected_tip, m_chain.Tip(), m_chainman.GetConsensus()));
         if (!ret) return false;
         CBlockIndex* new_tip{m_chain.Tip()};
         assert(disconnected_tip->pprev == new_tip);
@@ -3920,12 +3953,12 @@ void Chainstate::TryAddBlockIndexCandidate(CBlockIndex* pindex)
 
 /** Mark a block as having its data received and checked (up to BLOCK_VALID_TRANSACTIONS). */
 namespace {
-//! QQuid: penalty-free weights already worked out, keyed by the hash of the last
+//! Quidpay: penalty-free weights already worked out, keyed by the hash of the last
 //! block of the period before. An entry depends only on that block's ancestors,
 //! but the map is bounded (cleared when full) and cleared with the chainstate
 //! manager, so it cannot grow without limit or outlive the chain it describes.
 constexpr size_t MAX_BLOCK_WEIGHT_CACHE_ENTRIES{10'000};
-Mutex g_block_weight_cache_mutex;
+GlobalMutex g_block_weight_cache_mutex;
 std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
 
 /** Work out N for the block after pindex_prev. `complete` is false when an
@@ -4614,7 +4647,7 @@ static bool ContextualCheckBlock(const CBlock& block, BlockValidationState& stat
         return state.Invalid(result, "bad-blk-weight", strprintf("%s : weight limit failed", __func__));
     }
 
-    // QQuid adaptive block weight: reject a block over its hard limit 2N as soon
+    // Quidpay adaptive block weight: reject a block over its hard limit 2N as soon
     // as it arrives, before it is stored or its transactions are checked. N needs
     // the weights of earlier blocks, so this only runs when they are all known;
     // otherwise ConnectBlock() checks it, still before any script is run.

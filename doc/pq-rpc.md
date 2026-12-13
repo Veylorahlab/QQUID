@@ -24,13 +24,13 @@ particular AuxPoW merge-mining flows and PQHD wallet policy/seed management.
 Create a merge-mining candidate with a specified payout address.
 
 ```bash
-qquid-cli createauxblock "<tidecoin_address>"
+quidpay-cli createauxblock "<tidecoin_address>"
 ```
 
 Example:
 
 ```bash
-qquid-cli createauxblock "tTidecoinAddressHere"
+quidpay-cli createauxblock "tTidecoinAddressHere"
 ```
 
 Notes:
@@ -45,13 +45,13 @@ Notes:
 Submit solved auxpow for a candidate from `createauxblock`.
 
 ```bash
-qquid-cli submitauxblock "<block_hash>" "<auxpow_hex>"
+quidpay-cli submitauxblock "<block_hash>" "<auxpow_hex>"
 ```
 
 Example:
 
 ```bash
-qquid-cli submitauxblock \
+quidpay-cli submitauxblock \
   "0000000000000000000000000000000000000000000000000000000000000000" \
   "<serialized_auxpow_hex>"
 ```
@@ -69,13 +69,13 @@ Wallet-assisted AuxPoW flow.
 Create:
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" getauxblock
+quidpay-cli -rpcwallet="<wallet>" getauxblock
 ```
 
 Submit:
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" getauxblock "<block_hash>" "<auxpow_hex>"
+quidpay-cli -rpcwallet="<wallet>" getauxblock "<block_hash>" "<auxpow_hex>"
 ```
 
 Notes:
@@ -95,14 +95,14 @@ reorg can still change which outputs are eligible.
 Set default PQ scheme for new receive/change addresses.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" setpqhdpolicy "<receive_scheme>" "<change_scheme>"
+quidpay-cli -rpcwallet="<wallet>" setpqhdpolicy "<receive_scheme>" "<change_scheme>"
 ```
 
 Examples:
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" setpqhdpolicy "falcon-512" "falcon-512"
-qquid-cli -rpcwallet="<wallet>" setpqhdpolicy "mldsa65" "mldsa65"
+quidpay-cli -rpcwallet="<wallet>" setpqhdpolicy "falcon-512" "falcon-512"
+quidpay-cli -rpcwallet="<wallet>" setpqhdpolicy "mldsa65" "mldsa65"
 ```
 
 Accepted scheme inputs:
@@ -132,7 +132,7 @@ leaves the previous policy and active bindings in place.
 List PQHD seeds known to the wallet.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" listpqhdseeds
+quidpay-cli -rpcwallet="<wallet>" listpqhdseeds
 ```
 
 Each entry contains:
@@ -149,7 +149,7 @@ Generate a new seed inside the wallet and save it before returning its identifie
 This command takes no arguments and never returns the seed bytes.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" createpqhdseed
+quidpay-cli -rpcwallet="<wallet>" createpqhdseed
 ```
 
 The result contains only `seed_id`. Existing receive/change defaults and active
@@ -189,7 +189,7 @@ seed you can import as written. Do not use seeds copied from public examples for
 funded wallets. To generate new seed material, use `createpqhdseed` instead.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" importpqhdseed "<your_private_32_byte_seed_hex>"
+quidpay-cli -rpcwallet="<wallet>" importpqhdseed "<your_private_32_byte_seed_hex>"
 ```
 
 Returns derived `seed_id` and whether a new record was inserted.
@@ -199,7 +199,7 @@ Returns derived `seed_id` and whether a new record was inserted.
 Set default receive/change seed ids for PQHD derivation policy.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" setpqhdseed "<receive_seed_id>" "<change_seed_id>"
+quidpay-cli -rpcwallet="<wallet>" setpqhdseed "<receive_seed_id>" "<change_seed_id>"
 ```
 
 If `change_seed_id` is omitted, receive seed id is used for both.
@@ -224,7 +224,7 @@ An encrypted wallet must be unlocked. The removed seed cannot be recovered
 from this wallet afterwards.
 
 ```bash
-qquid-cli -rpcwallet="<wallet>" removepqhdseed "<seed_id>"
+quidpay-cli -rpcwallet="<wallet>" removepqhdseed "<seed_id>"
 ```
 
 Returns removed `seed_id` and `removed=true` on success.

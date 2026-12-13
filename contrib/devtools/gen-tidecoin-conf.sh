@@ -9,7 +9,7 @@ set -euo pipefail
 TOPDIR=${TOPDIR:-$(git rev-parse --show-toplevel)}
 BUILDDIR=${BUILDDIR:-$TOPDIR/build}
 BINDIR=${BINDIR:-$BUILDDIR/bin}
-TIDECOIND=${TIDECOIND:-$BINDIR/qquidd}
+TIDECOIND=${TIDECOIND:-$BINDIR/quidpayd}
 SHARE_EXAMPLES_DIR=${SHARE_EXAMPLES_DIR:-$TOPDIR/share/examples}
 EXAMPLE_CONF_FILE=${EXAMPLE_CONF_FILE:-$SHARE_EXAMPLES_DIR/tidecoin.conf}
 
@@ -52,7 +52,7 @@ cat > "${EXAMPLE_CONF_FILE}" << 'EOF'
 ### Options
 EOF
 
-# parse the output from qquidd --help
+# parse the output from quidpayd --help
 # adding newlines is a bit funky to ensure portability for BSD
 # see here for more details: https://stackoverflow.com/a/24575385
 printf '%s\n\n' "$HELP_OUTPUT" \

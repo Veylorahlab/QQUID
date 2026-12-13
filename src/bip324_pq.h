@@ -71,7 +71,7 @@ public:
      */
     bool Decrypt(std::span<const std::byte> input, std::span<const std::byte> aad, bool& ignore, std::span<std::byte> contents) noexcept;
 
-    /** QQuid: read the header and the first contents.size() bytes of the next packet
+    /** Quidpay: read the header and the first contents.size() bytes of the next packet
      *  without authenticating it or moving on to the next packet. Only after
      *  Initialize() and DecryptLength(). The result is not authenticated: use it only
      *  to refuse a packet early, never to accept one.
