@@ -270,6 +270,7 @@ from Bitcoin Core, and is released under the MIT licence.
 ## 8. Security considerations and limits
 
 Quidpay is designed to resist known quantum attacks; independent audit pending.
+The audit is being carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
 The points below are what users, exchanges and reviewers should know.
 
 * **Assumptions.** ML-DSA and Falcon rest on the hardness of lattice problems.
@@ -281,8 +282,7 @@ The points below are what users, exchanges and reviewers should know.
   signature-check budget and the fee floor are there to keep that under control.
 * **Implementation risk.** The cryptographic code uses reference
   implementations. It is being reviewed for timing side channels and other
-  implementation flaws by an independent auditor, whose report will be
-  published.
+  implementation flaws by Ashar Iqbal, Independent Cyber Blockchain Security Auditor. The report will be published.
 * **Young-chain risks.** While total hashrate is small, it can be rented or come
   from a botnet. Exchanges and services should wait for many confirmations and
   scale the wait to the amount. Seed nodes run by more than one operator, and a
@@ -293,7 +293,8 @@ The points below are what users, exchanges and reviewers should know.
 
 ## 9. Roadmap
 
-1. Independent security audit and publication of its findings.
+1. Independent security audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor, and publication of
+   its findings.
 2. Public testnet.
 3. Mainnet launch with signed Linux releases and published checksums.
 4. Graphical desktop wallets, mobile wallets and a public mining pool.
