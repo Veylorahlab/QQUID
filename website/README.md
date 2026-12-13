@@ -43,13 +43,13 @@ Without a running node the site still loads and shows "Network offline".
 
 ## Put it on a server (Ubuntu)
 
-The site runs at https://quidpay.org. www.quidpay.org, quidpay.co.uk and
-www.quidpay.co.uk all redirect there.
+The site runs at https://quidpay.org. www.quidpay.org, quippay.co.uk and
+www.quippay.co.uk all redirect there.
 
 1. At each domain's registrar, add DNS records pointing to the server's
    public IP address: an `A` record for `@` and one for `www` (plus `AAAA`
    records if the server has an IPv6 address). Do this for quidpay.org and
-   for quidpay.co.uk.
+   for quippay.co.uk.
 2. Install Node.js 18 or newer, nginx and certbot:
    `sudo apt install -y nodejs nginx certbot`
 3. Create a user for the node and the site:
@@ -67,10 +67,10 @@ www.quidpay.co.uk all redirect there.
    and run `sudo nginx -t && sudo systemctl reload nginx`.
 9. Once the DNS records from step 1 work (check with `ping quidpay.org`),
    get the certificates:
-   `sudo certbot certonly --webroot -w /var/www/html -d quidpay.org -d www.quidpay.org -d quidpay.co.uk -d www.quidpay.co.uk`
+   `sudo certbot certonly --webroot -w /var/www/html -d quidpay.org -d www.quidpay.org -d quippay.co.uk -d www.quippay.co.uk`
 10. Copy `deploy/nginx-quidpay.conf` over `/etc/nginx/sites-available/quidpay`
     and run `sudo nginx -t && sudo systemctl reload nginx`.
-11. Open https://quidpay.org, then https://quidpay.co.uk, which should land on
+11. Open https://quidpay.org, then https://quippay.co.uk, which should land on
     quidpay.org.
 
 Certbot renews the certificates by itself. To reload nginx after each renewal:
