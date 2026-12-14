@@ -10,6 +10,10 @@
 # Every round tries a limited number of hashes and then asks the node for a
 # fresh block template, so a thread never keeps working on an old block.
 #
+# It uses quidpay-cli from your PATH (the release package or your own build).
+# Set QPAY_CLI to use another one. Rewards go to new addresses from your own
+# wallet; the script contains no address.
+#
 # Usage:  ./quidpay-mine.sh [threads] [wallet-name]
 # Stop:   press Ctrl+C
 export LC_ALL=C
@@ -24,7 +28,10 @@ if ! "$CLI" getblockchaininfo >/dev/null 2>&1; then
   echo "Cannot reach quidpayd. Start it first with: quidpayd -daemon" >&2
   exit 1
 fi
-if [ "$("$CLI" getblockchaininfo | grep -c '"initialblockdownload": false')" -eq 0 ]; then
+# A brand-new chain has no recent block, so the node reports that it is still
+# syncing until the first blocks exist. Set QPAY_SKIP_SYNC_CHECK=1 only then.
+if [ "${QPAY_SKIP_SYNC_CHECK:-0}" != "1" ] &&
+   [ "$("$CLI" getblockchaininfo | grep -c '"initialblockdownload": false')" -eq 0 ]; then
   echo "Your node is still syncing. Wait until it has caught up, then run this again." >&2
   exit 1
 fi

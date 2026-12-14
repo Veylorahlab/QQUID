@@ -63,7 +63,7 @@
         <a href="#safety">Protect your coins</a>
       </nav>
       <article class="prose">
-        <div class="notice"><strong>Before mainnet launch:</strong> ready-made downloads and checksums will be published on this page at launch. Until then, section B shows how to build the software from source. The steps after that stay the same.</div>
+        <div class="notice"><strong>Before mainnet launch:</strong> ready-made downloads and their checksums appear on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a> at launch. Until then, use option 2 in section B to build the software from source. The steps after that stay the same.</div>
 
         <h2 id="how">How this guide works</h2>
         <p>Each step has one command. The label shows where to type it:</p>
@@ -92,9 +92,30 @@
         <pre><code>wsl -d Ubuntu-24.04</code></pre>
 
         <h2 id="b">B. Get the software</h2>
+        <p>Use the ready-made download once the first release is published. Until then, or if you prefer, build from source further down. Do one or the other, not both.</p>
         <h3>Check your processor <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>uname -m</code></pre>
         <p>It must say <code>x86_64</code>.</p>
+
+        <h3>Option 1: download the release</h3>
+        <p>Set the version you want. The newest one is listed on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a>.</p>
+        <h3>Set the version <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>VERSION=1.0.0</code></pre>
+        <h3>Download the package <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>curl -fsSLO "https://github.com/Veylorahlab/QQUID/releases/download/v${VERSION}/quidpay-${VERSION}-x86_64-pc-linux-gnu.tar.gz"</code></pre>
+        <h3>Download the checksums <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>curl -fsSLO "https://github.com/Veylorahlab/QQUID/releases/download/v${VERSION}/SHA256SUMS"</code></pre>
+        <h3>Check the download <span class="step-label linux">Ubuntu</span></h3>
+        <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
+        <pre><code>sha256sum --ignore-missing -c SHA256SUMS</code></pre>
+        <h3>Unpack it <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>tar -xzf "quidpay-${VERSION}-x86_64-pc-linux-gnu.tar.gz"</code></pre>
+        <h3>Install the programs <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>sudo install -m 755 "quidpay-${VERSION}-x86_64-pc-linux-gnu"/bin/quidpay* /usr/local/bin/</code></pre>
+        <h3>Check the version <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>quidpayd -version</code></pre>
+
+        <h3>Option 2: build from source</h3>
         <h3>Update Ubuntu's package list <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>sudo apt update</code></pre>
         <h3>Install the build tools <span class="step-label linux">Ubuntu</span></h3>
