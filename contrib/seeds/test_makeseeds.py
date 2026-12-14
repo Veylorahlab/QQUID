@@ -21,12 +21,11 @@ def crawler_line(address, agent, *, services="40d", blocks=3000000, uptime=99, g
 
 class SeedAgentTest(unittest.TestCase):
     def test_supported_agents(self):
-        # Derived from current UA_NAME/CLIENT_VERSION and the legacy 0.18.3 sources.
+        # Derived from current UA_NAME/CLIENT_VERSION.
         for agent in (
             "/Quidpay:1.0.0/",
-            "/QuidpayCore:0.18.3/",
             "/Quidpay:1.0.0(node one; archive)/",
-            "/QuidpayCore:0.18.3(legacy node; operator@example.test)/",
+            "/Quidpay:1.0.0(node two; operator@example.test)/",
             "/Quidpay:1.0.0()/",
         ):
             with self.subTest(agent=agent):
@@ -37,8 +36,8 @@ class SeedAgentTest(unittest.TestCase):
             "/Satoshi:29.0.0/",
             "/Satoshi:0.18.3/",
             "/Other:1.0.0/",
-            "/QuidpayCore:0.18.2/",
-            "/QuidpayCore:0.18.30/",
+            "/Quidpay:0.18.3/",
+            "/Quidpay:1.0.1/",
             "/Quidpay:1.0.00/",
             "/Quidpay:1x0x0/",
             "/Quidpay:1.0.0evil/",
@@ -54,9 +53,8 @@ class SeedAgentTest(unittest.TestCase):
     def test_parser_preserves_comments(self):
         for agent in (
             "/Quidpay:1.0.0/",
-            "/QuidpayCore:0.18.3/",
             "/Quidpay:1.0.0(node one; node two)/",
-            "/QuidpayCore:0.18.3(legacy node; backup)/",
+            "/Quidpay:1.0.0(node three; backup)/",
         ):
             with self.subTest(agent=agent):
                 parsed = makeseeds.parseline(crawler_line("1.1.1.1:8755", agent))
@@ -82,13 +80,13 @@ class SeedAgentTest(unittest.TestCase):
             fixtures = [
                 crawler_line("1.1.1.1:8755", "/Quidpay:1.0.0/"),
                 crawler_line("1.1.1.2:8755", "/Quidpay:1.0.0(node one; archive)/"),
-                crawler_line("2.1.1.1:8755", "/QuidpayCore:0.18.3/"),
-                crawler_line("2.1.1.2:8755", "/QuidpayCore:0.18.3(legacy node)/"),
+                crawler_line("2.1.1.1:8755", "/Quidpay:1.0.0/"),
+                crawler_line("2.1.1.2:8755", "/Quidpay:1.0.0(second node)/"),
                 crawler_line("3.1.1.1:8755", "/Satoshi:29.0.0/"),
                 crawler_line("3.1.1.2:8755", "/Quidpay:1.0.0/", services="0"),
-                crawler_line("3.1.1.3:8755", "/QuidpayCore:0.18.3/", blocks=999),
+                crawler_line("3.1.1.3:8755", "/Quidpay:1.0.0/", blocks=999),
                 crawler_line("3.1.1.4:8755", "/Quidpay:1.0.0/", uptime=50),
-                crawler_line("3.1.1.5:8755", "/QuidpayCore:0.18.3/", good=0),
+                crawler_line("3.1.1.5:8755", "/Quidpay:1.0.0/", good=0),
                 crawler_line("3.1.1.6:8755", "/Quidpay:1.0.0/extra"),
             ]
             (root / "crawler.txt").write_text("".join(fixtures), encoding="utf8")

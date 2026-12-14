@@ -1092,7 +1092,7 @@ Signing is only possible with addresses of the type &apos;legacy&apos;.</source>
     </message>
     <message>
         <location line="+147"/>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -272,7 +272,6 @@ public:
         vFixedSeeds.clear();
         vSeeds.clear();
         // nodes with support for servicebits filtering should be at the top
-        //vSeeds.emplace_back("tidetest.ddnsgeek.com");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -397,17 +396,17 @@ public:
         // The height-299 entry is used by feature_assumeutxo.py.
         m_assumeutxo_data = {
             {.height = 110,
-             .hash_serialized = AssumeutxoHash{uint256{"6cdd7e279d1552f1bee12232d1ab64465d9d34b8bc952da931419e33b5f2f8e5"}},
+             .hash_serialized = AssumeutxoHash{uint256{"ce0b9b56f2138751bf65bd90e57a2167be543e4e6474a7746bca79fb71d61d68"}},
              .m_chain_tx_count = 111,
-             .blockhash = consteval_ctor(uint256{"28c79d24d42b39e86e9cd981e3b08c940c0d1413225e4eb49d2911ed721a0b99"})},
+             .blockhash = consteval_ctor(uint256{"9d05cba2cd230339cea9eb165fabf698c6007aaa84c216c9b3beaae0568897dd"})},
             {.height = 200,
-             .hash_serialized = AssumeutxoHash{uint256{"30e3eb80545e3c4c12ab6528a9f32ddd09644822ce9d1fd3fd0fee04ab0d1af0"}},
+             .hash_serialized = AssumeutxoHash{uint256{"c98bd5c4849e578be0350de474ed116a466d9904259e56dc8be8ffaa5f71f3a1"}},
              .m_chain_tx_count = 202,
-             .blockhash = consteval_ctor(uint256{"2b322de3c65d567ccbd15cb84724fcfbc4f82520bc287bedcb7d1652fe98a754"})},
+             .blockhash = consteval_ctor(uint256{"aa1a5ef824634ac172e8a45764645565ae94c6c64b82c9091823022d966440e0"})},
             {.height = 299,
-             .hash_serialized = AssumeutxoHash{uint256{"127bbb92ff31cd9bc4a23f63d15841f2c1b9eac91b43db9a9a10853365f25c9e"}},
+             .hash_serialized = AssumeutxoHash{uint256{"09a82c1be5bcc5f679eb8d0803c30db16e3bb6cb5444bcddf9da979cd02a60e1"}},
              .m_chain_tx_count = 334,
-             .blockhash = consteval_ctor(uint256{"919971d2ad79095dc0aaaed1a135062b61d14d4f533104d1b23658cbe8dd359e"})},
+             .blockhash = consteval_ctor(uint256{"b90366390fd976525e702ab7f541c360d8c9ed858d46bf8ab4239e1345e5c1ea"})},
         };
 
         chainTxData = ChainTxData{};

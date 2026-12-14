@@ -13,11 +13,11 @@
 namespace pqhd {
 namespace {
 
-constexpr const char* PQHD_MASTER_KEY = "Tidecoin PQHD seed";
-constexpr const char* PQHD_HKDF_SALT = "Tidecoin PQHD hkdf v1";
-constexpr const char* PQHD_STREAM_INFO = "Tidecoin PQHD stream key v1";
-constexpr const char* PQHD_RNG_PREFIX = "Tidecoin PQHD rng v1";
-constexpr const char* PQHD_SEEDID_TAG = "Tidecoin PQHD seedid v1";
+constexpr const char* PQHD_MASTER_KEY = "Quidpay PQHD seed";
+constexpr const char* PQHD_HKDF_SALT = "Quidpay PQHD hkdf v1";
+constexpr const char* PQHD_STREAM_INFO = "Quidpay PQHD stream key v1";
+constexpr const char* PQHD_RNG_PREFIX = "Quidpay PQHD rng v1";
+constexpr const char* PQHD_SEEDID_TAG = "Quidpay PQHD seedid v1";
 
 KeygenStreamKey64 HmacSha512(std::span<const uint8_t> key, std::span<const uint8_t> msg)
 {

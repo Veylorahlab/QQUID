@@ -333,8 +333,8 @@
         <translation type="unfinished">Avrita vekslipening</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Kann vera ymiskt +/- %1 tideoshi fyri hvørt ískoyti.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Kann vera ymiskt +/- %1 quidlet fyri hvørt ískoyti.</translation>
     </message>
     <message>
         <source>(no label)</source>

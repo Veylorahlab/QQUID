@@ -32,11 +32,11 @@ PATTERN_IPV4 = re.compile(r"^(([0-2]?\d{1,2})\.([0-2]?\d{1,2})\.([0-2]?\d{1,2})\
 PATTERN_IPV6 = re.compile(r"^\[([\da-f:]+)]:(\d{1,5})$", re.IGNORECASE)
 PATTERN_ONION = re.compile(r"^([a-z2-7]{56}\.onion):(\d+)$")
 PATTERN_I2P = re.compile(r"^([a-z2-7]{52}\.b32\.i2p):(\d{1,5})$")
-# Explicitly supported clients: current UA_NAME/CLIENT_VERSION and legacy 0.18.3.
-# Comments use SAFE_CHARS_UA_COMMENT from both implementations. Review this list
+# Explicitly supported clients: current UA_NAME/CLIENT_VERSION.
+# Comments use SAFE_CHARS_UA_COMMENT. Review this list
 # when releasing another version; user agents are claims, not authentication.
 PATTERN_AGENT = re.compile(
-    r"/(?:Quidpay:1\.0\.0|QuidpayCore:0\.18\.3)"
+    r"/Quidpay:1\.0\.0"
     r"(?:\([A-Za-z0-9 .,;_?@-]*\))?/")
 
 def parseline(line: str) -> Union[dict, None]:
@@ -232,7 +232,7 @@ def main():
     }
     ips = [ip for ip in ips if ip['uptime'] > req_uptime[ip['net']]]
     print(f'{ip_stats(ips):s} Require minimum uptime', file=sys.stderr)
-    # Require an explicitly supported Quidpay user agent, including legacy nodes.
+    # Require an explicitly supported Quidpay user agent.
     ips = [ip for ip in ips if PATTERN_AGENT.fullmatch(ip['agent'])]
     print(f'{ip_stats(ips):s} Require a supported Quidpay user agent', file=sys.stderr)
     # Sort by availability (and use last success as tie breaker)

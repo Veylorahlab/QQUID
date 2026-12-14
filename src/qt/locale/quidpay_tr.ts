@@ -977,8 +977,8 @@ Cüzdan kilidini aç.</translation>
         <translation type="unfinished">(%1'i kilitli)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Her girdi için +/- %1 tideoshi değişebilir.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Her girdi için +/- %1 quidlet değişebilir.</translation>
     </message>
     <message>
         <source>(no label)</source>

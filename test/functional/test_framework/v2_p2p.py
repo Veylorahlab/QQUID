@@ -190,7 +190,7 @@ class EncryptedP2PState:
     def initialize_v2_transport(self, shared_secret):
         """Derive stream/AEAD keys and session fields from shared secret."""
         peer = {}
-        salt = b"tidecoin_v2_kem" + MAGIC_BYTES[self.net]
+        salt = b"quidpay_v2_kem" + MAGIC_BYTES[self.net]
         for name in (
             "initiator_L",
             "initiator_P",

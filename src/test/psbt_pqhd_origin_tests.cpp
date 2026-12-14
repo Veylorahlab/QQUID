@@ -34,7 +34,7 @@ namespace {
 
 constexpr uint32_t HARDENED = 0x80000000U;
 
-CPubKey MakeDummyTidePubKey(pq::SchemeId scheme_id)
+CPubKey MakeDummyQuidpayPubKey(pq::SchemeId scheme_id)
 {
     const pq::SchemeInfo* scheme = pq::SchemeFromId(scheme_id);
     BOOST_REQUIRE(scheme);
@@ -213,7 +213,7 @@ BOOST_FIXTURE_TEST_CASE(psbt_partial_signature_signing_data, BasicTestingSetup)
 
 BOOST_AUTO_TEST_CASE(psbt_analysis_missing_data_with_partial_issue)
 {
-    const auto pub = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
+    const auto pub = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
     const CScript script = CScript{} << ToByteVector(pub) << OP_CHECKSIG;
     constexpr unsigned flags{STANDARD_SCRIPT_VERIFY_FLAGS | SCRIPT_VERIFY_WITNESS_V1_512};
     for (int kind : {0, 1, 2, 3}) {
@@ -521,7 +521,7 @@ BOOST_AUTO_TEST_CASE(psbt_verified_input_bounds)
 
 BOOST_AUTO_TEST_CASE(pqhd_origin_conflicts_reject_before_merge)
 {
-    const auto key = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
+    const auto key = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
     const auto path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     auto left = MakeMinimalPSBT();
     BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256::ONE, path));
@@ -555,8 +555,8 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_roundtrip_input_and_output)
 {
     auto psbtx = MakeMinimalPSBT();
 
-    const auto pubkey_in = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
-    const auto pubkey_out = MakeDummyTidePubKey(pq::SchemeId::MLDSA_65);
+    const auto pubkey_in = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
+    const auto pubkey_out = MakeDummyQuidpayPubKey(pq::SchemeId::MLDSA_65);
     const uint256 seed_id = uint256::ONE;
 
     const auto path_in = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
@@ -614,7 +614,7 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_wrong_identifier_or_subtype)
 
 BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_malformed_values)
 {
-    const auto pubkey = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
+    const auto pubkey = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
     PSBTProprietary entry;
     entry.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
     entry.subtype = psbt::quidpay::SUBTYPE_PQHD_ORIGIN;
@@ -680,10 +680,10 @@ BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
     const uint256 seed_id_a = uint256::ONE;
     const uint256 seed_id_b{uint8_t{2}};
 
-    const auto in_pubkey_a = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
-    const auto in_pubkey_b = MakeDummyTidePubKey(pq::SchemeId::MLDSA_65);
-    const auto out_pubkey_a = MakeDummyTidePubKey(pq::SchemeId::FALCON_1024);
-    const auto out_pubkey_b = MakeDummyTidePubKey(pq::SchemeId::MLDSA_87);
+    const auto in_pubkey_a = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
+    const auto in_pubkey_b = MakeDummyQuidpayPubKey(pq::SchemeId::MLDSA_65);
+    const auto out_pubkey_a = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_1024);
+    const auto out_pubkey_b = MakeDummyQuidpayPubKey(pq::SchemeId::MLDSA_87);
     const auto in_path_a = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     const auto in_path_b = MakePQHDPathForScheme(pq::SchemeId::MLDSA_65);
     const auto out_path_a = MakePQHDPathForScheme(pq::SchemeId::FALCON_1024);
@@ -747,8 +747,8 @@ BOOST_AUTO_TEST_CASE(combine_psbt_deduplicates_identical_proprietary_records)
     auto psbt_b = MakeMinimalPSBT();
 
     const uint256 seed_id = uint256::ONE;
-    const auto in_pubkey = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
-    const auto out_pubkey = MakeDummyTidePubKey(pq::SchemeId::FALCON_1024);
+    const auto in_pubkey = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_512);
+    const auto out_pubkey = MakeDummyQuidpayPubKey(pq::SchemeId::FALCON_1024);
     const auto in_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     const auto out_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_1024);
 

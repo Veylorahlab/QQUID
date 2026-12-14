@@ -58,7 +58,7 @@ MAX_TIMEWARP = 600
 VERSIONBITS_TOP_BITS = 0x20000000
 VERSIONBITS_DEPLOYMENT_TESTDUMMY_BIT = 28
 DEFAULT_BLOCK_MIN_TX_FEE = 1 # default `-blockmintxfee` setting [sat/kvB]
-CUSTOM_BLOCK_VERSION = 42  # Must avoid Tide AuxPoW/version-bit fields.
+CUSTOM_BLOCK_VERSION = 42  # Must avoid Quidpay AuxPoW/version-bit fields.
 
 class MiningTest(BitcoinTestFramework):
     def set_test_params(self):

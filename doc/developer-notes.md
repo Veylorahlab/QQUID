@@ -568,7 +568,7 @@ Regenerate a candidate from `script_build` and copy it only if generation succee
 
 ```shell
 cmake --build build --target test_quidpay && \
-TIDE_SCRIPT_TESTS_GEN_OUTPUT=/tmp/script_tests_pq.json \
+QUIDPAY_SCRIPT_TESTS_GEN_OUTPUT=/tmp/script_tests_pq.json \
   build/bin/test_quidpay \
   --run_test=script_tests/script_build \
   --catch_system_errors=no \
@@ -590,15 +590,15 @@ production randomness is needed.
 Regenerate `script_assets_test.json` from the functional dumper and minimizer:
 
 ```shell
-mkdir -p /tmp/tide-script-assets-raw /tmp/tide-script-assets-min
+mkdir -p /tmp/quidpay-script-assets-raw /tmp/quidpay-script-assets-min
 for n in $(seq 1 10); do
-  TEST_DUMP_DIR=/tmp/tide-script-assets-raw \
+  TEST_DUMP_DIR=/tmp/quidpay-script-assets-raw \
     test/functional/feature_pq_script_assets.py --dumptests
 done
 FUZZ=script_assets_test_minimizer \
   build/bin/fuzz -merge=1 -use_value_profile=1 \
-  /tmp/tide-script-assets-min/ /tmp/tide-script-assets-raw/
-(echo -en '[\n'; cat /tmp/tide-script-assets-min/* | head -c -2; echo -en '\n]') \
+  /tmp/quidpay-script-assets-min/ /tmp/quidpay-script-assets-raw/
+(echo -en '[\n'; cat /tmp/quidpay-script-assets-min/* | head -c -2; echo -en '\n]') \
   > src/test/data/script_assets_test.json
 ```
 

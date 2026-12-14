@@ -66,7 +66,7 @@ class WalletLabelsTest(BitcoinTestFramework):
         assert_equal(node.getbalance(), 80)
 
         # there should be 2 address groups
-        # each with 1 address with a balance of 40 TDC
+        # each with 1 address with a balance of 40 QPAY
         address_groups = node.listaddressgroupings()
         assert_equal(len(address_groups), 2)
         # the addresses aren't linked now, but will be after we send to the

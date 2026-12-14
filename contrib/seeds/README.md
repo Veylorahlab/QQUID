@@ -10,9 +10,8 @@ These are maintenance tools; the running daemon does not execute the agent filte
 The explicit `PATTERN_AGENT` allowlist accepts:
 
 - `/Quidpay:1.0.0/` from the current implementation.
-- `/QuidpayCore:0.18.3/` from the legacy implementation.
 
-Both may include the optional comments emitted by `-uacomment`, for example
+It may include the optional comments emitted by `-uacomment`, for example
 `/Quidpay:1.0.0(node one; archive)/`. The complete agent must match. Bitcoin's
 `/Satoshi:.../`, other client names, unlisted versions and malformed suffixes
 are excluded. Review the allowlist when releasing another version.
@@ -35,7 +34,7 @@ hexadecimal services, protocol version, and the final double-quoted user agent.
 The agent may contain spaces. Lines beginning with `#` are comments. For example:
 
 ```text
-1.1.1.1:8755 1 1791280800 99% 99% 99% 99% 99% 3000000 40d 70015 "/QuidpayCore:0.18.3(example node)/"
+1.1.1.1:8755 1 1791280800 99% 99% 99% 99% 99% 3000000 40d 70015 "/Quidpay:1.0.0(example node)/"
 ```
 
 This is a synthetic format example, not a seed recommendation. Validate the

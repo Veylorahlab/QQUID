@@ -820,7 +820,7 @@ class PSBTTest(BitcoinTestFramework):
         # Global proprietary merge coverage using manually injected proprietary keys.
         p1 = PSBT.from_base64(psbt1)
         p2 = PSBT.from_base64(psbt2)
-        proprietary_id = b"tidecoin"
+        proprietary_id = b"quidpay"
         gkey1 = _make_proprietary_key(PSBT_GLOBAL_PROPRIETARY, proprietary_id, 0xAA, b"\x01")
         gkey2 = _make_proprietary_key(PSBT_GLOBAL_PROPRIETARY, proprietary_id, 0xAB, b"\x02")
         p1.g.map[gkey1] = b"\x11"

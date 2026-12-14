@@ -975,8 +975,8 @@ Försök igen.</translation>
         <translation type="unfinished">(%1 låst)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Kan variera +/- %1 tideoshi per inmatning.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Kan variera +/- %1 quidlet per inmatning.</translation>
     </message>
     <message>
         <source>(no label)</source>

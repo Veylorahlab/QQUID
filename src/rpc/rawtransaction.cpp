@@ -879,11 +879,11 @@ const RPCResult decodepsbt_inputs{
                 {RPCResult::Type::STR_HEX, "hex", "The raw witness script bytes, hex-encoded"},
                 {RPCResult::Type::STR, "type", "The type, eg 'pubkeyhash'"},
             }},
-            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"tidecoin\" proprietary PSBT records with subtype 1).",
+            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"quidpay\" proprietary PSBT records with subtype 1).",
             {
                 {RPCResult::Type::OBJ, "", "",
                 {
-                    {RPCResult::Type::STR_HEX, "pubkey", "The TidePubKey bytes (scheme prefix + scheme public key), hex-encoded."},
+                    {RPCResult::Type::STR_HEX, "pubkey", "The QuidpayPubKey bytes (scheme prefix + scheme public key), hex-encoded."},
                     {RPCResult::Type::STR_HEX, "seed_id", "The PQHD SeedID32 (hex)."},
                     {RPCResult::Type::STR, "path", "The hardened-only PQHD derivation path (formatted like an HD keypath)."},
                 }},
@@ -948,11 +948,11 @@ const RPCResult decodepsbt_outputs{
                 {RPCResult::Type::STR_HEX, "hex", "The raw witness script bytes, hex-encoded"},
                 {RPCResult::Type::STR, "type", "The type, eg 'pubkeyhash'"},
             }},
-            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"tidecoin\" proprietary PSBT records with subtype 1).",
+            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"quidpay\" proprietary PSBT records with subtype 1).",
             {
                 {RPCResult::Type::OBJ, "", "",
                 {
-                    {RPCResult::Type::STR_HEX, "pubkey", "The TidePubKey bytes (scheme prefix + scheme public key), hex-encoded."},
+                    {RPCResult::Type::STR_HEX, "pubkey", "The QuidpayPubKey bytes (scheme prefix + scheme public key), hex-encoded."},
                     {RPCResult::Type::STR_HEX, "seed_id", "The PQHD SeedID32 (hex)."},
                     {RPCResult::Type::STR, "path", "The hardened-only PQHD derivation path (formatted like an HD keypath)."},
                 }},

@@ -63,7 +63,7 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         self._test_init_index_after_reorg()
 
     def _subsidy(self, height):
-        # Genesis has a fixed 50 TDC output, outside the scheduled subsidy.
+        # Genesis has a fixed 50 QPAY output, outside the scheduled subsidy.
         if height == 0:
             return Decimal(50)
         return Decimal(_quidpay_subsidy(height, QUIDPAY_SUBSIDY_INTERVAL)) / COIN

@@ -49,7 +49,7 @@ enum {
  * @author   Thomas Pornin <thomas.pornin@nccgroup.com>
  */
 /*
- * Tidecoin 0.18.3 src/codec.cpp, commit
+ * Legacy 0.18.3 base implementation, src/codec.cpp, commit
  * 7b525367e9ea1b614aa380a52394f0e3d3878aa9. Preserve the old treatment of
  * negative zero and unused final bits for preactivation block verification.
  * The caller still requires exact consumption. Strict verification continues
@@ -141,7 +141,7 @@ static int quidpay_falcon512_is_short_legacy(const int16_t* s1,
 
     /*
      * Legacy bound: floor((7085 * 12289) >> (10 - logn)).
-     * See oldtidecoin src/common.cpp.
+     * See the legacy 0.18.3 base implementation, src/common.cpp.
      */
     const uint32_t bound = (uint32_t)(((uint64_t)7085 * 12289) >> (10 - logn));
 

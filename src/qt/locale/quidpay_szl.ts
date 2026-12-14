@@ -604,8 +604,8 @@ once_cell = "1.18"</translation>
         <translation type="unfinished">(%1 zaszperowane)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Chwiyrŏ sie +/- %1 tideoshi na wchōd.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Chwiyrŏ sie +/- %1 quidlet na wchōd.</translation>
     </message>
     <message>
         <source>(no label)</source>

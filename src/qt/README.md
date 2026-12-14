@@ -61,7 +61,7 @@ To run:
 
 * UI elements like BitcoinAmountField, which inherit from QWidget.
 * `quidpaystrings.cpp`: automatically generated
-* `quidpayunits.(h/cpp)`: TDC / tides / etc. handling
+* `quidpayunits.(h/cpp)`: QPAY / quidlets / etc. handling
 * `callback.h`
 * `guiconstants.h`: UI colors, app name, etc.
 * `guiutil.h`: several helper functions

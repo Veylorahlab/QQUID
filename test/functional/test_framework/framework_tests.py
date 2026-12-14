@@ -283,7 +283,7 @@ class Socks5Tests(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "linux", "requires Linux Unix sockets")
 class IPCConnectionTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory(prefix='tide-ipc-connect-')
+        directory = tempfile.TemporaryDirectory(prefix='quidpay-ipc-connect-')
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / 'socket'
         self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

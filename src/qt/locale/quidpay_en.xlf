@@ -932,7 +932,7 @@ Signing is only possible with addresses of the type &apos;legacy&apos;.</source>
         <context-group purpose="location"><context context-type="linenumber">413</context></context-group>
       </trans-unit>
       <trans-unit id="_msg212">
-        <source xml:space="preserve">Can vary +/- %1 tideoshi(s) per input.</source>
+        <source xml:space="preserve">Can vary +/- %1 quidlet(s) per input.</source>
         <context-group purpose="location"><context context-type="linenumber">560</context></context-group>
       </trans-unit>
       <trans-unit id="_msg213">

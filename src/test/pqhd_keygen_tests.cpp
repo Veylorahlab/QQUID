@@ -111,28 +111,28 @@ BOOST_AUTO_TEST_CASE(v1_vectors_master_seed_0_all_schemes_hashes)
     // purpose' and coin_type' are centralized in `src/pq/pqhd_params.h` (see `doc/design/pqhd.md`).
     run(pq::SchemeId::FALCON_512,
         {HARDENED | pqhd::PURPOSE_GENERIC, HARDENED | pqhd::COIN_TYPE_MAIN, HARDENED | 7U, HARDENED | 0U, HARDENED | 0U, HARDENED | 0U},
-        "cb72ac890ce605a32850b885abcd4e83a3e30bcc68f08eaacc342bfdd30ebba5",
-        "935f9316ecc62adb2b2c5ce7b2b948d848d1884528a79c3162a2e25989e84f35");
+        "0d5473cdba3486a986de5a00839bd4497b9d22f7e4d5b8ed9e7deee48a9680a4",
+        "d6c6c415e05659d194bca2e3608626efcd7f17a3980fec1bc0d4ca4f79f3afe7");
 
     run(pq::SchemeId::FALCON_1024,
         {HARDENED | pqhd::PURPOSE_GENERIC, HARDENED | pqhd::COIN_TYPE_MAIN, HARDENED | 8U, HARDENED | 0U, HARDENED | 0U, HARDENED | 0U},
-        "ec638e05cfb547b3315bcd798002e512869782382cbc290561df9435fe2ba7f1",
-        "dcbc3734ce83292c3efede196ac38bbc9b6f92f153974507b86b379415a1d42c");
+        "e815447856eba6c2e46ee34cecb4577023e3ed4a5317c443956c318b2e355674",
+        "6059cf571bb96974a450b717ed676d2a4629682f4fd7049004930ad2a5b9cd6d");
 
     run(pq::SchemeId::MLDSA_44,
         {HARDENED | pqhd::PURPOSE_GENERIC, HARDENED | pqhd::COIN_TYPE_MAIN, HARDENED | 9U, HARDENED | 0U, HARDENED | 0U, HARDENED | 0U},
-        "e507351f4903882e597367309d0f1a25053200b39c93ed5288cb8b9821ff749b",
-        "3364238c559c07268cde4e7b4bb8f54c46e944804a93abaada81a0645bca26e7");
+        "eddbe43603076bd8a85de2a3978dcd2f9e1150913f85b31740718e89085ac9c3",
+        "44b599e016c026abfaea234e50c33e50b3064d5be36b3c28610ddee8e075e4d6");
 
     run(pq::SchemeId::MLDSA_65,
         {HARDENED | pqhd::PURPOSE_GENERIC, HARDENED | pqhd::COIN_TYPE_MAIN, HARDENED | 10U, HARDENED | 2U, HARDENED | 1U, HARDENED | 5U},
-        "3ef25f8229327412340beac8b81af09482e5f7b15f040e919c38cd913045fbbd",
-        "f7cac55ef3f5c164e4e17a801ebd7b2cc24aabf236443761427b28c8f2e4d10e");
+        "24035188033d544537de7c242baf4160d659c2c37a8906203978bb7198ab2195",
+        "d1e9a433eebd175687c0cf32970f31d8f33500f7812afb752b813a29c25d9fc3");
 
     run(pq::SchemeId::MLDSA_87,
         {HARDENED | pqhd::PURPOSE_GENERIC, HARDENED | pqhd::COIN_TYPE_MAIN, HARDENED | 11U, HARDENED | 0U, HARDENED | 0U, HARDENED | 0U},
-        "1288715e0d9a64a30ab5066536b5a7a50af1a882e193ec67433a675da7b36237",
-        "7b5d56dd11ae1afd25e51b27f014492742b2ca2ebca324efdb0cdcee6a40cf98");
+        "6823c4b338e438603c032175f7928d01249c197275655917e37decc64ca06a6d",
+        "55be1a1865e87eb307b23c593d67ec98eec5b65d6661053dae641c4b71760033");
 }
 
 BOOST_AUTO_TEST_CASE(v1_branch_domain_separation_receive_vs_change)

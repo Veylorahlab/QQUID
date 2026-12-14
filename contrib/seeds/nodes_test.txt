@@ -1,3 +1,1 @@
-# Quidpay testnet fixed seeds
-89.167.50.79:18755
-89.167.45.17:18755
+# Testnet fixed seed candidates. None yet.

@@ -24,7 +24,7 @@ def witness_v1_hash(tx, script, amount, prev_script, mode):
     zero = bytes(64)
     anyone = bool(mode & 0x80)
     base = mode & 0x1f
-    tag = sha512(b'TidecoinSighashV1_512').digest()
+    tag = sha512(b'QuidpaySighashV1_512').digest()
     msg = tag + tag + tx.version.to_bytes(4, 'little')
     msg += zero if anyone else sha512(tx.vin[0].prevout.serialize()).digest()
     if not anyone:

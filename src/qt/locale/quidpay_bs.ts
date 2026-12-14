@@ -832,8 +832,8 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">(%1 zaključano)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Može varirati +/- %1 tideoshi (a) po upisu vrijednosti.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Može varirati +/- %1 quidlet (a) po upisu vrijednosti.</translation>
     </message>
     <message>
         <source>(no label)</source>

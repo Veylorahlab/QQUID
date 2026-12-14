@@ -295,7 +295,7 @@ admission always follows the current chain. See the
   `psbtbumpfee` also support `include_pqhd_origins` (default `false`) for the
   same metadata emission control.
 - When enabled, wallet-owned single-key inputs/outputs may include
-  `tidecoin/PQHD_ORIGIN` metadata in PSBT proprietary keyspaces; disabling this
+  `quidpay/PQHD_ORIGIN` metadata in PSBT proprietary keyspaces; disabling this
   flag suppresses metadata emission without changing signing/finalization behavior.
 - Wallet signing fallback for descriptor/miniscript paths includes:
   - pubkey discovery from pushed script elements in redeem/witness scripts,

@@ -1031,8 +1031,8 @@ Aláírni csak régi típusú, egyessel kezdődő címekkel lehet.</translation>
         <translation type="unfinished">(%1 zárolva)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Eltérhet +/- %1 tideoshi-val bemenetenként.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Eltérhet +/- %1 quidlet-val bemenetenként.</translation>
     </message>
     <message>
         <source>(no label)</source>
@@ -3006,10 +3006,10 @@ Gépeljen %5 az elérhető parancsok áttekintéséhez. Több információért a
     <message>
         <source>Specify a custom fee per kB (1,000 bytes) of the transaction's virtual size.
 
-Note:  Since the fee is calculated on a per-byte basis, a fee rate of "100 tideoshis per kvB" for a transaction size of 500 virtual bytes (half of 1 kvB) would ultimately yield a fee of only 50 tideoshis.</source>
+Note:  Since the fee is calculated on a per-byte basis, a fee rate of "100 quidlets per kvB" for a transaction size of 500 virtual bytes (half of 1 kvB) would ultimately yield a fee of only 50 quidlets.</source>
         <translation type="unfinished">Adjon meg egy egyéni díjat a tranzakció virtuális méretének 1 kilobájtjához (1000 bájt).
 
-Megjegyzés: Mivel a díj bájtonként van kiszámítva, egy "100 tideoshi kvB-nként"-ként megadott díj egy 500 virtuális bájt (1kvB fele) méretű tranzakció végül csak 50 tideoshi-s díjat jelentene.</translation>
+Megjegyzés: Mivel a díj bájtonként van kiszámítva, egy "100 quidlet kvB-nként"-ként megadott díj egy 500 virtuális bájt (1kvB fele) méretű tranzakció végül csak 50 quidlet-s díjat jelentene.</translation>
     </message>
     <message>
         <source>When there is less transaction volume than space in the blocks, miners as well as relaying nodes may enforce a minimum fee. Paying only this minimum fee is just fine, but be aware that this can result in a never confirming transaction once there is more demand for quidpay transactions than the network can process.</source>

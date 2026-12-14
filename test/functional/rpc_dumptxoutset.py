@@ -211,15 +211,15 @@ class DumptxoutsetTest(BitcoinTestFramework):
         # Blockhash should be deterministic based on mocked time.
         assert_equal(
             out['base_hash'],
-            '3c2bc3358eb6fd398f4d55bfbd31e07f6b5aa7f02b6829a1bef964d31c9bd425')
+            'a264ab767406d56148e8ef227dd1ee806e818d68d28a8f5693a0e1f6d429dd3f')
 
         # UTXO snapshot hash should be deterministic based on mocked time.
         assert_equal(
             sha256sum_file(str(expected_path)).hex(),
-            'a274b560a96f91aefe24051f91ceb77a8b6d9a25d6c1e9ab623b04c26939be5c')
+            '9dc37f78b369151239a220b8aaa2b7a063c2557b8fb8832a36bce2b72e512f68')
 
         assert_equal(
-            out['txoutset_hash'], '222a2795892e49129b221e52fd93f1e9e82d4a8e1ea1357de45698cbf81b4e04')
+            out['txoutset_hash'], '5fa6ced621fb33edaefcd37a022ff1aed7cafc9567c3742a5406ec85ce464c77')
         assert_equal(out['nchaintx'], 101)
 
         # Specifying a path to an existing or invalid file will fail.

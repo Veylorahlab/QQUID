@@ -29,15 +29,15 @@ enum class TransactionError;
 using common::PSBTError;
 
 namespace psbt::quidpay {
-/** "tidecoin" proprietary PSBT record identifier (ASCII bytes). */
-inline constexpr std::string_view PROPRIETARY_IDENTIFIER = "tidecoin";
+/** "quidpay" proprietary PSBT record identifier (ASCII bytes). */
+inline constexpr std::string_view PROPRIETARY_IDENTIFIER = "quidpay";
 
 /** Proprietary PSBT record subtype for PQHD origin metadata. */
 inline constexpr uint64_t SUBTYPE_PQHD_ORIGIN = 0x01;
 
 struct PQHDOrigin
 {
-    CPubKey pubkey;          //!< TidePubKey bytes (prefix+pk) as CPubKey.
+    CPubKey pubkey;          //!< QuidpayPubKey bytes (prefix+pk) as CPubKey.
     uint256 seed_id;         //!< SeedID32 stored as uint256.
     std::vector<uint32_t> path_hardened; //!< Hardened-only path elements (u32).
 };
@@ -52,7 +52,7 @@ std::vector<unsigned char> MakeProprietaryKey(uint8_t map_type,
 std::vector<unsigned char> MakePQHDOriginValue(const uint256& seed_id,
                                                std::span<const uint32_t> path_hardened);
 
-/** Try to parse a "tidecoin"/SUBTYPE_PQHD_ORIGIN proprietary record. */
+/** Try to parse a "quidpay"/SUBTYPE_PQHD_ORIGIN proprietary record. */
 std::optional<PQHDOrigin> DecodePQHDOrigin(const PSBTProprietary& entry);
 
 /** Add a valid PQHD origin; identical records are idempotent, conflicts/invalid records return false. */

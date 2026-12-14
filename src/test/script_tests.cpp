@@ -439,7 +439,7 @@ BOOST_FIXTURE_TEST_SUITE(script_tests, ScriptTest)
 BOOST_AUTO_TEST_CASE(script_build)
 {
     const std::string_view vector_json{std::string_view{json_tests::script_tests_pq}};
-    const char* const env_gen_output{std::getenv("TIDE_SCRIPT_TESTS_GEN_OUTPUT")};
+    const char* const env_gen_output{std::getenv("QUIDPAY_SCRIPT_TESTS_GEN_OUTPUT")};
     const bool regenerate_from_env{env_gen_output != nullptr && env_gen_output[0] != '\0'};
 
     CKey key0, key1, key2, key3, key4;

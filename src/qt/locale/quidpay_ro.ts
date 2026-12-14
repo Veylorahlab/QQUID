@@ -999,8 +999,8 @@ Semnarea este posibilă numai cu adrese de tip "legacy".</translation>
         <translation type="unfinished">(%1 blocat)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Poate varia +/- %1 tideoshi pentru fiecare intrare.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Poate varia +/- %1 quidlet pentru fiecare intrare.</translation>
     </message>
     <message>
         <source>(no label)</source>

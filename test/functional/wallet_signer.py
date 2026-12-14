@@ -132,7 +132,7 @@ class WalletSignerTest(BitcoinTestFramework):
                         bad.i[0].map[PSBT_IN_WITNESS_UTXO] = bytes(value)
                     elif target.endswith('origin'):
                         records = (bad.i if target.startswith('input') else bad.o)[0].map
-                        key = next(k for k in records if isinstance(k, bytes) and k.startswith(b'\xfc\x08tidecoin\x01'))
+                        key = next(k for k in records if isinstance(k, bytes) and k.startswith(b'\xfc\x07quidpay\x01'))
                         value = bytearray(records[key])
                         value[0] ^= 1
                         records[key] = bytes(value)

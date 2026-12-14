@@ -1480,7 +1480,7 @@ bool SignatureHash512(uint512& hash_out, const CScript& scriptCode, const T& txT
         }
     }
 
-    static constexpr std::string_view kTag = "TidecoinSighashV1_512";
+    static constexpr std::string_view kTag = "QuidpaySighashV1_512";
     static const uint512 taghash = [] {
         uint512 out;
         CSHA512().Write(reinterpret_cast<const unsigned char*>(kTag.data()), kTag.size()).Finalize(out.begin());

@@ -197,7 +197,7 @@ BOOST_AUTO_TEST_CASE(falcon_exact_compressed_encoding)
 
 BOOST_AUTO_TEST_CASE(falcon_legacy_encodings)
 {
-    // Public vector checked with unmodified Tidecoin 0.18.3 at
+    // Public vector checked with the unmodified legacy 0.18.3 base implementation at
     // 7b525367e9ea1b614aa380a52394f0e3d3878aa9; no private key is needed.
     // SHA256 of the detached signature: d0b42fdce08f0ce60272567009ce10500fd0d8daad0aac725963153f0978aff8.
     const auto pk = ParseHex(

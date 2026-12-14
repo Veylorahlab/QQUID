@@ -146,7 +146,7 @@ struct Node {
     }
 };
 
-/** Compute SeedID32 = SHA256("Tidecoin PQHD seedid v1" || master_seed). */
+/** Compute SeedID32 = SHA256("Quidpay PQHD seedid v1" || master_seed). */
 SeedID32 ComputeSeedID32(std::span<const uint8_t, 32> master_seed);
 
 /** Convert canonical SeedID32 bytes (big-endian digest order) into uint256 storage form. */

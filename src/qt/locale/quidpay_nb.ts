@@ -964,8 +964,8 @@ Signing is only possible with addresses of the type 'legacy'.</source>
         <translation type="unfinished">(%1 låst)</translation>
     </message>
     <message>
-        <source>Can vary +/- %1 tideoshi(s) per input.</source>
-        <translation type="unfinished">Kan variere +/- %1 tideoshi(er) per input.</translation>
+        <source>Can vary +/- %1 quidlet(s) per input.</source>
+        <translation type="unfinished">Kan variere +/- %1 quidlet(er) per input.</translation>
     </message>
     <message>
         <source>(no label)</source>

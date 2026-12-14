@@ -86,7 +86,7 @@ bool CKey::Sign512(const uint512& hash, std::vector<unsigned char>& vchSig, bool
 
 bool CKey::VerifyPubKey(const CPubKey& pubkey) const {
     unsigned char rnd[8];
-    std::string str = "Tidecoin key verification\n";
+    std::string str = "Quidpay key verification\n";
     GetRandBytes(rnd);
     uint256 hash{Hash(str, rnd)};
     std::vector<unsigned char> vchSig;

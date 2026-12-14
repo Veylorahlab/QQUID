@@ -822,8 +822,8 @@
          <item>
           <widget class="QLabel" name="moneyFont_preview">
            <property name="text">
-            <string notr="true">111.11111111 TDC
-909.09090909 TDC</string>
+            <string notr="true">111.11111111 QPAY
+909.09090909 QPAY</string>
            </property>
           </widget>
          </item>
