@@ -1,1 +1,4 @@
-# Mainnet fixed seed candidates. None yet.
+# Mainnet fixed seed nodes.
+85.190.118.82:41410
+85.190.124.73:41410
+85.190.118.134:41410

@@ -203,7 +203,7 @@ public:
         bech32_pq_hrp = "qp";
         m_pqhd_coin_type = pqhd::COIN_TYPE_MAIN;
 
-        vFixedSeeds.clear(); // Quidpay: no fixed seeds yet
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;

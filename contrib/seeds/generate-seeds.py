@@ -135,7 +135,7 @@ def bip155_serialize(spec):
     return r
 
 def process_nodes(g, f, structname):
-    g.write('static const uint8_t %s[] = {\n' % structname)
+    rows = []
     for line in f:
         comment = line.find('#')
         if comment != -1:
@@ -148,7 +148,13 @@ def process_nodes(g, f, structname):
         if spec is None:  # ignore this entry (e.g. no longer supported addresses like TORV2)
             continue
         blob = bip155_serialize(spec)
-        hoststr = ','.join(('0x%02x' % b) for b in blob)
+        rows.append(','.join(('0x%02x' % b) for b in blob))
+    if not rows:
+        # An empty array is not valid C++, so leave the symbol out.
+        g.write('// No entries for %s.\n' % structname)
+        return
+    g.write('static const uint8_t %s[] = {\n' % structname)
+    for hoststr in rows:
         g.write(f'    {hoststr},\n')
     g.write('};\n')
 
