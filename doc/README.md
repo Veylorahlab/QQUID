@@ -11,6 +11,7 @@ Start here for Quidpay-specific behavior and architecture:
 - [Developer Notes](developer-notes.md)
 - [PQHD Design Notes](design/pqhd.md)
 - [Falcon-512 Verification Report](design/falcon-verification.md)
+- [Launch checklist](launch-checklist.md)
 - [Dependencies and Review Policy](dependencies.md)
 - [Security Policy](/SECURITY.md)
 
