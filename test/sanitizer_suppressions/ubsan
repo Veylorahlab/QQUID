@@ -63,3 +63,14 @@ shift-base:FormatHDKeypath
 shift-base:InsecureRandomContext::rand64
 shift-base:RandomMixin<*>::randbits
 shift-base:RandomMixin<*>::randbits<*>
+# The SLH-DSA and ML-KEM-1024 reference code rotates, wraps and narrows
+# unsigned values on purpose.
+unsigned-integer-overflow:pq/slh-dsa/
+implicit-integer-sign-change:pq/slh-dsa/
+implicit-signed-integer-truncation:pq/slh-dsa/
+implicit-unsigned-integer-truncation:pq/slh-dsa/
+shift-base:pq/slh-dsa/
+unsigned-integer-overflow:pq/ml-kem-1024/
+implicit-integer-sign-change:pq/ml-kem-1024/
+implicit-signed-integer-truncation:pq/ml-kem-1024/
+implicit-unsigned-integer-truncation:pq/ml-kem-1024/
