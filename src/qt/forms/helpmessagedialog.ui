@@ -52,7 +52,7 @@
         </size>
        </property>
        <property name="pixmap">
-        <pixmap resource="../tidecoin.qrc">:/icons/tidecoin</pixmap>
+        <pixmap resource="../quidpay.qrc">:/icons/quidpay</pixmap>
        </property>
        <property name="scaledContents">
         <bool>true</bool>
@@ -150,7 +150,7 @@
   </layout>
  </widget>
  <resources>
-  <include location="../tidecoin.qrc"/>
+  <include location="../quidpay.qrc"/>
  </resources>
  <connections>
   <connection>

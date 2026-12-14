@@ -35,8 +35,8 @@ from test_framework.wallet import (
 )
 
 # test_framework.script still carries Bitcoin's 520-byte script element size.
-# Tidecoin core enforces 8192 bytes, and FILTERADD policy uses the core limit.
-TIDECOIN_FILTERADD_MAX_DATA_SIZE = 8192
+# Quidpay core enforces 8192 bytes, and FILTERADD policy uses the core limit.
+QUIDPAY_FILTERADD_MAX_DATA_SIZE = 8192
 # Keep BIP37 behavior checks independent from chain subsidy amount.
 TEST_SEND_AMOUNT = 1_000_000  # 0.01 coin
 
@@ -130,11 +130,11 @@ class FilterTest(BitcoinTestFramework):
 
         self.log.info('Check that max size data element to add to the filter is accepted')
         with self.nodes[0].assert_debug_log([], unexpected_msgs=['Misbehaving']):
-            filter_peer.send_and_ping(msg_filteradd(data=b'\xcc' * TIDECOIN_FILTERADD_MAX_DATA_SIZE))
+            filter_peer.send_and_ping(msg_filteradd(data=b'\xcc' * QUIDPAY_FILTERADD_MAX_DATA_SIZE))
 
         self.log.info('Check that too large data element to add to the filter is rejected')
         with self.nodes[0].assert_debug_log(['Misbehaving']):
-            filter_peer.send_and_ping(msg_filteradd(data=b'\xcc' * (TIDECOIN_FILTERADD_MAX_DATA_SIZE + 1)))
+            filter_peer.send_and_ping(msg_filteradd(data=b'\xcc' * (QUIDPAY_FILTERADD_MAX_DATA_SIZE + 1)))
 
         filter_peer.send_and_ping(msg_filterclear())
 

@@ -27,7 +27,7 @@ class FeatureFrameworkMiniWalletTest(BitcoinTestFramework):
            works accurately with all modes."""
         # This test validates padding accuracy, not fee-rate policy. Use a fixed
         # low explicit fee so large target_vsize values remain feasible under
-        # Tidecoin's lower matured coinbase values in cached test chains.
+        # Quidpay's lower matured coinbase values in cached test chains.
         fixed_fee = Decimal("0.00001000")
         for mode_name, wallet in self.wallets:
             self.log.info(f"Test tx padding with MiniWallet mode {mode_name}...")

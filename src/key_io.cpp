@@ -232,7 +232,7 @@ CKey DecodeSecret(const std::string& str)
             const size_t payload_off = privkey_prefix.size();
             const size_t payload_len_full = data.size() - payload_off;
             // v0.18.3 WIF: raw secret || 0x01 || raw public key (Falcon-512 only).
-            // The embedded public key has no Tidecoin scheme prefix.
+            // The embedded public key has no Quidpay scheme prefix.
             const pq::SchemeInfo& legacy_scheme = pq::kFalcon512Info;
             const size_t legacy_pub_len = legacy_scheme.pubkey_bytes;
             const size_t legacy_total_len = legacy_scheme.seckey_bytes + 1 + legacy_pub_len;

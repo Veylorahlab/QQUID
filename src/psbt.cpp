@@ -21,7 +21,7 @@
 
 using common::PSBTError;
 
-namespace psbt::tidecoin {
+namespace psbt::quidpay {
 std::vector<unsigned char> MakeProprietaryKey(uint8_t map_type,
                                               std::span<const unsigned char> identifier,
                                               uint64_t subtype,
@@ -130,7 +130,7 @@ bool AddPQHDOrigin(std::set<PSBTProprietary>& set,
     set.insert(std::move(entry));
     return true;
 }
-} // namespace psbt::tidecoin
+} // namespace psbt::quidpay
 
 PartiallySignedTransaction::PartiallySignedTransaction(const CMutableTransaction& tx) : tx(tx)
 {
@@ -148,8 +148,8 @@ bool PQHDOriginsCompatible(const std::set<PSBTProprietary>& left, const std::set
 {
     for (const auto* records : {&left, &right}) {
         for (const auto& entry : *records) {
-            if (!std::ranges::equal(entry.identifier, psbt::tidecoin::PROPRIETARY_IDENTIFIER) || entry.subtype != psbt::tidecoin::SUBTYPE_PQHD_ORIGIN) continue;
-            if (!psbt::tidecoin::DecodePQHDOrigin(entry)) return false;
+            if (!std::ranges::equal(entry.identifier, psbt::quidpay::PROPRIETARY_IDENTIFIER) || entry.subtype != psbt::quidpay::SUBTYPE_PQHD_ORIGIN) continue;
+            if (!psbt::quidpay::DecodePQHDOrigin(entry)) return false;
             if (const auto other = (records == &left ? right : left).find(entry);
                 other != (records == &left ? right : left).end() && other->value != entry.value) return false;
         }

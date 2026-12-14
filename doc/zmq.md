@@ -5,8 +5,8 @@ connections, inter-process communication, and shared-memory,
 providing various message-oriented semantics such as publish/subscribe,
 request/reply, and push/pull.
 
-The Tidecoin daemon can be configured to act as a trusted "border
-router", implementing the Tidecoin P2P wire protocol and relay, making
+The Quidpay daemon can be configured to act as a trusted "border
+router", implementing the Quidpay P2P wire protocol and relay, making
 consensus decisions, maintaining the local blockchain database,
 broadcasting locally generated transactions into the network, and
 providing a queryable RPC interface to interact on a polled basis for
@@ -33,7 +33,7 @@ buffering or reassembly.
 
 ## Prerequisites
 
-The ZeroMQ feature in Tidecoin requires the ZeroMQ API >= 4.0.0
+The ZeroMQ feature in Quidpay requires the ZeroMQ API >= 4.0.0
 [libzmq](https://github.com/zeromq/libzmq/releases).
 For version information, see [dependencies.md](dependencies.md).
 Typically, it is packaged by distributions as something like
@@ -87,11 +87,11 @@ For instance:
                -zmqpubrawtx=unix:/tmp/quidpayd.tx.raw \
                -zmqpubhashtxhwm=10000
 
-`tidecoin node` or `tidecoin gui` can also be substituted for `quidpayd`.
+`quidpay node` or `quidpay gui` can also be substituted for `quidpayd`.
 
 Notification types correspond to message topics (details in next section). For instance,
 for the notification `-zmqpubhashtx` the topic is `hashtx`. These options can also be
-provided in tidecoin.conf.
+provided in quidpay.conf.
 
 ### Message format
 

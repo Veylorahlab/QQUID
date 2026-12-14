@@ -6,7 +6,7 @@
 #include <primitives/pureheader.h>
 
 #include <crypto/scrypt.h>
-#include <crypto/yespower/tidecoin_pow.h>
+#include <crypto/yespower/quidpay_pow.h>
 #include <hash.h>
 #include <streams.h>
 
@@ -22,7 +22,7 @@ uint256 CPureBlockHeader::GetPoWHash() const
     DataStream stream{};
     stream << *this;
     uint256 pow_hash;
-    assert(TidecoinYespowerHash(MakeUCharSpan(stream), pow_hash));
+    assert(QuidpayYespowerHash(MakeUCharSpan(stream), pow_hash));
     return pow_hash;
 }
 

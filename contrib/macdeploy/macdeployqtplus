@@ -145,7 +145,7 @@ class FrameworkInfo(object):
 class ApplicationBundleInfo(object):
     def __init__(self, path: str):
         self.path = path
-        self.binaryPath = os.path.join(path, "Contents", "MacOS", "Tidecoin-Qt")
+        self.binaryPath = os.path.join(path, "Contents", "MacOS", "Quidpay-Qt")
         if not os.path.exists(self.binaryPath):
             raise RuntimeError(f"Could not find bundle binary for {path}")
         self.resourcesPath = os.path.join(path, "Contents", "Resources")

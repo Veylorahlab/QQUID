@@ -4,7 +4,7 @@
 #define VER_PRODUCTVERSION     CLIENT_VERSION_MAJOR,CLIENT_VERSION_MINOR,CLIENT_VERSION_BUILD
 #define VER_FILEVERSION        VER_PRODUCTVERSION
 
-IDI_ICON1 ICON DISCARDABLE "../share/pixmaps/tidecoin.ico"
+IDI_ICON1 ICON DISCARDABLE "../share/pixmaps/quidpay.ico"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION     VER_FILEVERSION
@@ -17,7 +17,7 @@ BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
             VALUE "CompanyName",        CLIENT_NAME " project"
-            VALUE "FileDescription",    "quidpay-util (CLI Tidecoin utility)"
+            VALUE "FileDescription",    "quidpay-util (CLI Quidpay utility)"
             VALUE "FileVersion",        CLIENT_VERSION_STRING
             VALUE "InternalName",       "quidpay-util"
             VALUE "LegalCopyright",     COPYRIGHT_STR

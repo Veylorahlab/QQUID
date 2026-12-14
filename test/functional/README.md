@@ -16,11 +16,11 @@ called by the tests and prints a report of uncovered RPCs in the summary. This
 can be used (along with the `--extended` argument) to find out which RPCs we
 don't have test cases for.
 
-#### Tidecoin-specific constraints
+#### Quidpay-specific constraints
 
-- Tidecoin functional tests must be PQ-only. Do not rely on secp256k1/ECDSA/DER behavior.
+- Quidpay functional tests must be PQ-only. Do not rely on secp256k1/ECDSA/DER behavior.
 - Descriptor, key encoding, and wallet metadata behavior intentionally diverges from Bitcoin where legacy key assumptions do not apply.
-- Tidecoin regtest uses a short halving interval and a cached chain tip around height 199; tests must not assume Bitcoin-like subsidy amounts.
+- Quidpay regtest uses a short halving interval and a cached chain tip around height 199; tests must not assume Bitcoin-like subsidy amounts.
 - Use explicit supported sighash values (`ALL`, `NONE`, `SINGLE`, and `ANYONECANPAY` variants) in wallet/PSBT tests.
 
 #### AuxPoW functional tests
@@ -190,7 +190,7 @@ Utilities for manipulating transaction scripts (originally from python-bitcoinli
 
 #### [blocktools.py](test_framework/blocktools.py)
 Helper functions for creating blocks and transactions.
-On Tidecoin regtest, AuxPoW activates at height 0 and PoW switches to scrypt, but AuxPoW is optional.
+On Quidpay regtest, AuxPoW activates at height 0 and PoW switches to scrypt, but AuxPoW is optional.
 `create_block()` defaults to non-AuxPoW blocks and will solve using scrypt when auxpow is active.
 Pass `use_auxpow=True` to attach AuxPoW, or `auxpow_active=False` to force legacy PoW solving in tests.
 

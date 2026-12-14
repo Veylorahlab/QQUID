@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 """
-Test Tidecoin's merge-mining RPC interface:
+Test Quidpay's merge-mining RPC interface:
   - getauxblock
   - createauxblock
   - submitauxblock
@@ -148,7 +148,7 @@ class AuxpowMiningTest(BitcoinTestFramework):
         assert_equal(t["category"], "immature")
         assert_equal(t["blockhash"], auxblock["hash"])
         assert t["generated"]
-        # Tidecoin's subsidy schedule is not Bitcoin's; just assert it paid a positive amount.
+        # Quidpay's subsidy schedule is not Bitcoin's; just assert it paid a positive amount.
         assert_greater_than_or_equal(t["amount"], Decimal("0.00000001"))
         assert_equal(t["confirmations"], 1)
 

@@ -4,7 +4,7 @@
 
 #include <qt/paymentserver.h>
 
-#include <qt/tidecoinunits.h>
+#include <qt/quidpayunits.h>
 #include <qt/guiutil.h>
 #include <qt/optionsmodel.h>
 
@@ -32,8 +32,8 @@
 #include <QStringList>
 #include <QUrlQuery>
 
-const int TIDECOIN_IPC_CONNECT_TIMEOUT = 1000; // milliseconds
-const QString TIDECOIN_IPC_PREFIX("tidecoin:");
+const int QUIDPAY_IPC_CONNECT_TIMEOUT = 1000; // milliseconds
+const QString QUIDPAY_IPC_PREFIX("quidpay:");
 
 //
 // Create a name that is unique for:
@@ -42,7 +42,7 @@ const QString TIDECOIN_IPC_PREFIX("tidecoin:");
 //
 static QString ipcServerName()
 {
-    QString name("TidecoinQt");
+    QString name("QuidpayQt");
 
     // Append a simple hash of the datadir
     // Note that gArgs.GetDataDirNet() returns a different path
@@ -76,7 +76,7 @@ void PaymentServer::ipcParseCommandLine(int argc, char* argv[])
         QString arg(argv[i]);
         if (arg.startsWith("-")) continue;
 
-        if (arg.startsWith(TIDECOIN_IPC_PREFIX, Qt::CaseInsensitive)) // tidecoin: URI
+        if (arg.startsWith(QUIDPAY_IPC_PREFIX, Qt::CaseInsensitive)) // quidpay: URI
         {
             savedPaymentRequests.insert(arg);
         }
@@ -96,7 +96,7 @@ bool PaymentServer::ipcSendCommandLine()
     {
         QLocalSocket* socket = new QLocalSocket();
         socket->connectToServer(ipcServerName(), QIODevice::WriteOnly);
-        if (!socket->waitForConnected(TIDECOIN_IPC_CONNECT_TIMEOUT))
+        if (!socket->waitForConnected(QUIDPAY_IPC_CONNECT_TIMEOUT))
         {
             delete socket;
             socket = nullptr;
@@ -111,7 +111,7 @@ bool PaymentServer::ipcSendCommandLine()
 
         socket->write(block);
         socket->flush();
-        socket->waitForBytesWritten(TIDECOIN_IPC_CONNECT_TIMEOUT);
+        socket->waitForBytesWritten(QUIDPAY_IPC_CONNECT_TIMEOUT);
         socket->disconnectFromServer();
 
         delete socket;
@@ -126,7 +126,7 @@ PaymentServer::PaymentServer(QObject* parent, bool startLocalServer)
     : QObject(parent)
 {
     // Install global event filter to catch QFileOpenEvents
-    // on Mac: sent when you click tidecoin: links
+    // on Mac: sent when you click quidpay: links
     // other OSes: helpful when dealing with payment request files
     if (parent)
         parent->installEventFilter(this);
@@ -143,7 +143,7 @@ PaymentServer::PaymentServer(QObject* parent, bool startLocalServer)
         if (!uriServer->listen(name)) {
             // constructor is called early in init, so don't use "Q_EMIT message()" here
             QMessageBox::critical(nullptr, tr("Payment request error"),
-                tr("Cannot start tidecoin: click-to-pay handler"));
+                tr("Cannot start quidpay: click-to-pay handler"));
         }
         else {
             connect(uriServer, &QLocalServer::newConnection, this, &PaymentServer::handleURIConnection);
@@ -154,7 +154,7 @@ PaymentServer::PaymentServer(QObject* parent, bool startLocalServer)
 PaymentServer::~PaymentServer() = default;
 
 //
-// OSX-specific way of handling tidecoin: URIs
+// OSX-specific way of handling quidpay: URIs
 //
 bool PaymentServer::eventFilter(QObject *object, QEvent *event)
 {
@@ -189,12 +189,12 @@ void PaymentServer::handleURIOrFile(const QString& s)
         return;
     }
 
-    if (s.startsWith("tidecoin://", Qt::CaseInsensitive))
+    if (s.startsWith("quidpay://", Qt::CaseInsensitive))
     {
-        Q_EMIT message(tr("URI handling"), tr("'tidecoin://' is not a valid URI. Use 'tidecoin:' instead."),
+        Q_EMIT message(tr("URI handling"), tr("'quidpay://' is not a valid URI. Use 'quidpay:' instead."),
             CClientUIInterface::MSG_ERROR);
     }
-    else if (s.startsWith(TIDECOIN_IPC_PREFIX, Qt::CaseInsensitive)) // tidecoin: URI
+    else if (s.startsWith(QUIDPAY_IPC_PREFIX, Qt::CaseInsensitive)) // quidpay: URI
     {
         QUrlQuery uri((QUrl(s)));
         // normal URI
@@ -221,7 +221,7 @@ void PaymentServer::handleURIOrFile(const QString& s)
             }
             else
                 Q_EMIT message(tr("URI handling"),
-                    tr("URI cannot be parsed! This can be caused by an invalid Tidecoin address or malformed URI parameters."),
+                    tr("URI cannot be parsed! This can be caused by an invalid Quidpay address or malformed URI parameters."),
                     CClientUIInterface::ICON_WARNING);
 
             return;

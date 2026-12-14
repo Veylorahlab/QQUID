@@ -5,9 +5,9 @@ The headless daemon `quidpayd` has the JSON-RPC API enabled by default, the GUI
 option. In the GUI it is possible to execute RPC methods in the Debug Console
 Dialog.
 
-## Tidecoin-Specific RPCs
+## Quidpay-Specific RPCs
 
-For Tidecoin-specific RPC extensions (AuxPoW and PQHD wallet policy/seed
+For Quidpay-specific RPC extensions (AuxPoW and PQHD wallet policy/seed
 management), see [pq-rpc.md](pq-rpc.md).
 
 ## Endpoints
@@ -67,11 +67,11 @@ quidpay-cli -named createwallet wallet_name=mywallet load_on_startup=true
 quidpay-cli -named createwallet mywallet load_on_startup=true
 ```
 
-`tidecoin rpc` can also be substituted for `quidpay-cli -named`, and is a newer alternative.
+`quidpay rpc` can also be substituted for `quidpay-cli -named`, and is a newer alternative.
 
 ## Versioning
 
-The RPC interface might change from one major version of Tidecoin to the
+The RPC interface might change from one major version of Quidpay to the
 next. This makes the RPC interface implicitly versioned on the major version.
 The version tuple can be retrieved by e.g. the `getnetworkinfo` RPC in
 `version`.
@@ -99,21 +99,21 @@ protocol in v27.0 and prior releases.
 
 ## Security
 
-The RPC interface allows other programs to control Tidecoin,
+The RPC interface allows other programs to control Quidpay,
 including the ability to spend funds from your wallets, affect consensus
 verification, read private data, and otherwise perform operations that
 can cause loss of money, data, or privacy.  This section suggests how
-you should use and configure Tidecoin to reduce the risk that its
+you should use and configure Quidpay to reduce the risk that its
 RPC interface will be abused.
 
 - **Securing the executable:** Anyone with physical or remote access to
-  the computer, container, or virtual machine running Tidecoin can
+  the computer, container, or virtual machine running Quidpay can
   compromise either the whole program or just the RPC interface.  This
   includes being able to record any passphrases you enter for unlocking
-  your encrypted wallets or changing settings so that your Tidecoin
+  your encrypted wallets or changing settings so that your Quidpay
   program tells you that certain transactions have multiple
   confirmations even when they aren't part of the best block chain.  For
-  this reason, you should not use Tidecoin for security sensitive
+  this reason, you should not use Quidpay for security sensitive
   operations on systems you do not exclusively control, such as shared
   computers or virtual private servers.
 
@@ -123,19 +123,19 @@ RPC interface will be abused.
   and passphrase).  Any program on your computer with access to the file
   system and local network can obtain this level of access.
   Additionally, other programs on your computer can attempt to provide
-  an RPC interface on the same port as used by Tidecoin in order to
+  an RPC interface on the same port as used by Quidpay in order to
   trick you into revealing your authentication credentials.  For this
-  reason, it is important to only use Tidecoin for
+  reason, it is important to only use Quidpay for
   security-sensitive operations on a computer whose other programs you
   trust.
 
 - **Securing remote network access:** You may optionally allow other
-  computers to remotely control Tidecoin by setting the `rpcallowip`
+  computers to remotely control Quidpay by setting the `rpcallowip`
   and `rpcbind` configuration parameters.  These settings are only meant
   for enabling connections over secure private networks or connections
   that have been otherwise secured (e.g. using a VPN or port forwarding
   with SSH or stunnel).  **Do not enable RPC connections over the public
-  Internet.**  Although Tidecoin's RPC interface does use
+  Internet.**  Although Quidpay's RPC interface does use
   authentication, it does not use encryption, so your login credentials
   are sent as clear text that can be read by anyone on your network
   path.  Additionally, the RPC interface has not been hardened to
@@ -145,21 +145,21 @@ RPC interface will be abused.
   `quidpayd -help` for more information about these settings and other
   settings described in this document.
 
-    Related, if you use Tidecoin inside a Docker container, you may
+    Related, if you use Quidpay inside a Docker container, you may
     need to expose the RPC port to the host system.  The default way to
     do this in Docker also exposes the port to the public Internet.
     Instead, expose it only on the host system's localhost, for example:
     `-p 127.0.0.1:7585:7585`
 
-- **Secure authentication:** By default, when no `rpcpassword` is specified, Tidecoin generates unique
+- **Secure authentication:** By default, when no `rpcpassword` is specified, Quidpay generates unique
   login credentials each time it restarts and puts them into a file
-  readable only by the user that started Tidecoin, allowing any of
+  readable only by the user that started Quidpay, allowing any of
   that user's RPC clients with read access to the file to login
-  automatically.  The file is `.cookie` in the Tidecoin
+  automatically.  The file is `.cookie` in the Quidpay
   configuration directory, and using these credentials is the preferred
   RPC authentication method.  If you need to generate static login
   credentials for your programs, you can use the script in the
-  `share/rpcauth` directory in the Tidecoin source tree.  As a final
+  `share/rpcauth` directory in the Quidpay source tree.  As a final
   fallback, you can directly use manually-chosen `rpcuser` and
   `rpcpassword` configuration parameters---but you must ensure that you
   choose a strong and unique passphrase (and still don't use insecure

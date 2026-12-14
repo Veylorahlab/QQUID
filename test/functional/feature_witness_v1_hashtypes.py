@@ -76,7 +76,7 @@ class WitnessV1HashTypesTest(BitcoinTestFramework):
             assert_equal(signed['complete'], True)
             assert_equal(signed['hex'], raw)
             assert 'errors' not in signed
-        if self.is_tidecoin_tx_compiled():
+        if self.is_quidpay_tx_compiled():
             rules = '-rules=post-auxpow' if active else '-rules=pre-auxpow'
             command = self.get_binaries().tx_argv() + ['-regtest', rules, '-verify', raw,
                                                       'set=prevtxs:' + json.dumps([prevout], default=str)]
@@ -86,7 +86,7 @@ class WitnessV1HashTypesTest(BitcoinTestFramework):
 
     def run_test(self):
         node = self.nodes[0]
-        if not self.is_tidecoin_tx_compiled():
+        if not self.is_quidpay_tx_compiled():
             self.log.info('Skipping utility verification: quidpay-tx was not built')
         mini = MiniWallet(node)
         self.generate(mini, 101)

@@ -36,8 +36,8 @@
 #include <utility>
 #include <variant>
 
-const char * const TIDECOIN_CONF_FILENAME = "quidpay.conf";
-const char * const TIDECOIN_SETTINGS_FILENAME = "settings.json";
+const char * const QUIDPAY_CONF_FILENAME = "quidpay.conf";
+const char * const QUIDPAY_SETTINGS_FILENAME = "settings.json";
 
 ArgsManager gArgs;
 
@@ -373,7 +373,7 @@ bool ArgsManager::IsArgSet(const std::string& strArg) const
 
 bool ArgsManager::GetSettingsPath(fs::path* filepath, bool temp, bool backup) const
 {
-    fs::path settings = GetPathArg("-settings", TIDECOIN_SETTINGS_FILENAME);
+    fs::path settings = GetPathArg("-settings", QUIDPAY_SETTINGS_FILENAME);
     if (settings.empty()) {
         return false;
     }

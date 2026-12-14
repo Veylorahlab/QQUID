@@ -1,4 +1,4 @@
-This directory contains the source code for the Tidecoin graphical user interface (GUI). It uses the [Qt](https://www1.qt.io/developers/) cross-platform framework.
+This directory contains the source code for the Quidpay graphical user interface (GUI). It uses the [Qt](https://www1.qt.io/developers/) cross-platform framework.
 
 The current precise version for Qt is specified in [qt_details.mk](/depends/packages/qt_details.mk).
 
@@ -32,14 +32,14 @@ To run:
 
 - Functional tests used to ensure proper functionality of the GUI. Significant changes to the GUI code normally require new or updated tests.
 
-#### tidecoingui.(h/cpp)
+#### quidpaygui.(h/cpp)
 
-- Represents the main window of the Tidecoin UI.
+- Represents the main window of the Quidpay UI.
 
 #### \*model.(h/cpp)
 
 - The model. When it has a corresponding controller, it generally inherits from  [QAbstractTableModel](https://doc.qt.io/qt-5/qabstracttablemodel.html). Models that are used by controllers as helpers inherit from other Qt classes like [QValidator](https://doc.qt.io/qt-5/qvalidator.html).
-- ClientModel is used by the main application `tidecoingui` and several models like `peertablemodel`.
+- ClientModel is used by the main application `quidpaygui` and several models like `peertablemodel`.
 
 #### \*page.(h/cpp)
 
@@ -51,7 +51,7 @@ To run:
 
 #### paymentserver.(h/cpp)
 
-- (Deprecated) Used to process BIP21 payment URI requests. Also handles URI-based application switching (e.g. when following a tidecoin:... link from a browser).
+- (Deprecated) Used to process BIP21 payment URI requests. Also handles URI-based application switching (e.g. when following a quidpay:... link from a browser).
 
 #### walletview.(h/cpp)
 
@@ -60,8 +60,8 @@ To run:
 #### Other .h/cpp files
 
 * UI elements like BitcoinAmountField, which inherit from QWidget.
-* `tidecoinstrings.cpp`: automatically generated
-* `tidecoinunits.(h/cpp)`: TDC / tides / etc. handling
+* `quidpaystrings.cpp`: automatically generated
+* `quidpayunits.(h/cpp)`: TDC / tides / etc. handling
 * `callback.h`
 * `guiconstants.h`: UI colors, app name, etc.
 * `guiutil.h`: several helper functions
@@ -72,7 +72,7 @@ To run:
 
 See [CONTRIBUTING.md](/CONTRIBUTING.md) for general guidelines.
 
-**Note:** Do not change `locale/tidecoin_en.ts`. It is updated [automatically](/doc/translation_process.md#writing-code-with-translations).
+**Note:** Do not change `locale/quidpay_en.ts`. It is updated [automatically](/doc/translation_process.md#writing-code-with-translations).
 
 ## Using Qt Creator as an IDE
 
@@ -121,4 +121,4 @@ sudo apt-get install qtcreator
 
 8. While in the `Projects` tab, ensure that you have the `quidpay-qt` executable specified under `Run`
  - If the executable is not specified: click `"Choose..."`, navigate to `build/bin`, and select `quidpay-qt`
-9. You're all set! Start developing, building, and debugging the Tidecoin GUI
+9. You're all set! Start developing, building, and debugging the Quidpay GUI

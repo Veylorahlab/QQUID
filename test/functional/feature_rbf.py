@@ -225,7 +225,7 @@ class ReplaceByFeeTest(BitcoinTestFramework):
                 return
 
             txout_value = (initial_value - fee) // tree_width
-            # Tidecoin dust policy uses PQ witness-size proxies and rejects
+            # Quidpay dust policy uses PQ witness-size proxies and rejects
             # outputs below this range in this branch-construction scenario.
             if txout_value < max(fee, 6_000):
                 return

@@ -1,23 +1,23 @@
 # Offline Signing Tutorial
 
-This tutorial will describe how to use two instances of Tidecoin, one online and one offline, to greatly increase security by not having private keys reside on a networked device.
+This tutorial will describe how to use two instances of Quidpay, one online and one offline, to greatly increase security by not having private keys reside on a networked device.
 
 Maintaining an air-gap between private keys and any network connections drastically reduces the opportunity for those keys to be exfiltrated from the user.
 
-This workflow uses Partially Signed Tidecoin Transactions (PSBTs) to transfer the transaction to and from the offline wallet for signing using the private keys.
+This workflow uses Partially Signed Quidpay Transactions (PSBTs) to transfer the transaction to and from the offline wallet for signing using the private keys.
 
 > [!NOTE]
 > While this tutorial demonstrates the process using the `testnet` network, you should omit the `-testnet` flag in the provided commands when working with `mainnet`.
 
 ## Overview
-In this tutorial we have two hosts, both running Tidecoin.
+In this tutorial we have two hosts, both running Quidpay.
 
 * `offline` host which is disconnected from all networks (internet, Tor, wifi, bluetooth etc.) and does not have, or need, a copy of the blockchain.
 * `online` host which is a regular online node with a synced blockchain.
 
 We are going to first create an `offline_wallet` on the offline host and have it issue a receive address and a change address. We will then create a `watch_only_wallet` on the online host from the public descriptors of those two addresses. Next we will receive some coins into the wallet. In order to spend these coins we'll create an unsigned PSBT using the `watch_only_wallet`, sign the PSBT using the private keys in the `offline_wallet`, and finally broadcast the signed PSBT using the online host.
 
-Tidecoin wallets derive their keys from a seed using hardened-only post-quantum derivation (PQHD). Unlike BIP32 extended public keys, a PQHD descriptor such as `wpkh(pqhd(<seed id>)/10084h/1h/7h/0h/0h/*h)` cannot derive further public keys without the seed. The watch-only wallet therefore cannot generate addresses on its own: the offline wallet issues every address, and its fixed public descriptor is transferred to the online host. See [PQHD design, section 12.5](design/pqhd.md#125-finite-public-watch-only-provisioning).
+Quidpay wallets derive their keys from a seed using hardened-only post-quantum derivation (PQHD). Unlike BIP32 extended public keys, a PQHD descriptor such as `wpkh(pqhd(<seed id>)/10084h/1h/7h/0h/0h/*h)` cannot derive further public keys without the seed. The watch-only wallet therefore cannot generate addresses on its own: the offline wallet issues every address, and its fixed public descriptor is transferred to the online host. See [PQHD design, section 12.5](design/pqhd.md#125-finite-public-watch-only-provisioning).
 
 ### Requirements
 - [jq](https://jqlang.github.io/jq/) installation - This tutorial uses jq to process certain fields from JSON RPC responses, but this convenience is optional.
@@ -71,7 +71,7 @@ Keep seeds and private keys on the offline host.
 }
 ```
 
-`tidecoin rpc` can also be substituted for `quidpay-cli`.
+`quidpay rpc` can also be substituted for `quidpay-cli`.
 
 > [!NOTE]
 > The use of a passphrase is crucial to encrypt the wallet.dat file. This encryption ensures that even if an unauthorized individual gains access to the offline host, they won't be able to access the wallet's contents. Further details about securing your wallet can be found in [Managing Wallets](managing-wallets.md#12-encrypting-the-wallet)
@@ -224,7 +224,7 @@ Decode and analyze the unsigned PSBT on the `offline_wallet` using the `funded_p
 }
 ```
 
-Notice that the analysis of the PSBT shows that the "pubkeys" of the input are missing, identified by their hash160 "5f46724d2c0370c4b60162fc6f70f1baff993e9f". A Tidecoin PSBT carries an input's public key only together with its signature, so the next step is for the `offline_wallet`, which holds the key, to add both. The size and feerate estimates are omitted until the public key is known.
+Notice that the analysis of the PSBT shows that the "pubkeys" of the input are missing, identified by their hash160 "5f46724d2c0370c4b60162fc6f70f1baff993e9f". A Quidpay PSBT carries an input's public key only together with its signature, so the next step is for the `offline_wallet`, which holds the key, to add both. The size and feerate estimates are omitted until the public key is known.
 
 ### Process and Sign the PSBT
 

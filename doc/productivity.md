@@ -46,7 +46,7 @@ Obviously, it is important to build and run the tests at appropriate times -- bu
 ```sh
 cmake --build build --target quidpayd quidpay-cli
 cmake --build build --target quidpay-qt
-cmake --build build --target bench_tidecoin
+cmake --build build --target bench_quidpay
 ```
 
 (You can and should combine this with `-j`, as above, for a parallel build.)
@@ -153,7 +153,7 @@ As an alternative to fetching commits directly, when looking at pull requests by
 ```
 [remote "upstream-pull"]
         fetch = +refs/pull/*/head:refs/remotes/upstream-pull/*
-        url = git@github.com:tidecoin/tidecoin.git
+        url = git@github.com:Veylorahlab/QQUID.git
 ```
 
 This will add an `upstream-pull` remote to your git repository, which can be fetched using `git fetch --all` or `git fetch upstream-pull`. It will download and store on disk quite a lot of data (all PRs, including merged and closed ones). Afterwards, you can use `upstream-pull/NUMBER/head` in arguments to `git show`, `git checkout` and anywhere a commit id would be acceptable to see the changes from pull request NUMBER.
@@ -174,7 +174,7 @@ git fetch upstream pull/<number>/head:pr-<number> && git switch pr-<number>
 
 > [!NOTE]
 > The remote named "upstream" here must be the one that the pull request was opened against.
-> e.g. github.com/tidecoin/tidecoin.git
+> e.g. github.com/Veylorahlab/QQUID.git
 
 Make these easier to use by adding aliases to your git config:
 

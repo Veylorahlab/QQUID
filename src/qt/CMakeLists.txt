@@ -45,23 +45,23 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOUIC_SEARCH_PATHS forms)
 
-configure_file(tidecoin_locale.qrc tidecoin_locale.qrc USE_SOURCE_PERMISSIONS COPYONLY)
+configure_file(quidpay_locale.qrc quidpay_locale.qrc USE_SOURCE_PERMISSIONS COPYONLY)
 
-# The tidecoinqt sources have to include headers in
+# The quidpayqt sources have to include headers in
 # order to parse them to collect translatable strings.
-add_library(tidecoinqt STATIC EXCLUDE_FROM_ALL
+add_library(quidpayqt STATIC EXCLUDE_FROM_ALL
   bantablemodel.cpp
   bantablemodel.h
-  tidecoin.cpp
-  tidecoin.h
-  tidecoinaddressvalidator.cpp
-  tidecoinaddressvalidator.h
-  tidecoinamountfield.cpp
-  tidecoinamountfield.h
-  tidecoingui.cpp
-  tidecoingui.h
-  tidecoinunits.cpp
-  tidecoinunits.h
+  quidpay.cpp
+  quidpay.h
+  quidpayaddressvalidator.cpp
+  quidpayaddressvalidator.h
+  quidpayamountfield.cpp
+  quidpayamountfield.h
+  quidpaygui.cpp
+  quidpaygui.h
+  quidpayunits.cpp
+  quidpayunits.h
   clientmodel.cpp
   clientmodel.h
   csvmodelwriter.cpp
@@ -110,15 +110,15 @@ add_library(tidecoinqt STATIC EXCLUDE_FROM_ALL
   utilitydialog.h
   $<$<PLATFORM_ID:Windows>:winshutdownmonitor.cpp>
   $<$<PLATFORM_ID:Windows>:winshutdownmonitor.h>
-  tidecoin.qrc
-  ${CMAKE_CURRENT_BINARY_DIR}/tidecoin_locale.qrc
+  quidpay.qrc
+  ${CMAKE_CURRENT_BINARY_DIR}/quidpay_locale.qrc
 )
-target_compile_definitions(tidecoinqt
+target_compile_definitions(quidpayqt
   PUBLIC
     QT_NO_KEYWORDS
     QT_USE_QSTRINGBUILDER
 )
-target_include_directories(tidecoinqt
+target_include_directories(quidpayqt
   PUBLIC
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>
 )
@@ -126,12 +126,12 @@ set_property(SOURCE macnotificationhandler.mm
   # Ignore warnings "'NSUserNotificationCenter' is deprecated: first deprecated in macOS 11.0".
   APPEND PROPERTY COMPILE_OPTIONS -Wno-deprecated-declarations
 )
-target_link_libraries(tidecoinqt
+target_link_libraries(quidpayqt
   PUBLIC
     Qt6::Widgets
   PRIVATE
     core_interface
-    tidecoin_cli
+    quidpay_cli
     leveldb
     Boost::headers
     $<TARGET_NAME_IF_EXISTS:QRencode::QRencode>
@@ -140,7 +140,7 @@ target_link_libraries(tidecoinqt
 )
 
 if(ENABLE_WALLET)
-  target_sources(tidecoinqt
+  target_sources(quidpayqt
     PRIVATE
       addressbookpage.cpp
       addressbookpage.h
@@ -203,21 +203,21 @@ if(ENABLE_WALLET)
       walletview.cpp
       walletview.h
   )
-  target_link_libraries(tidecoinqt
+  target_link_libraries(quidpayqt
     PRIVATE
-      tidecoin_wallet
+      quidpay_wallet
       Qt6::Network
   )
 endif()
 
 if(WITH_DBUS)
-  target_link_libraries(tidecoinqt PRIVATE Qt6::DBus)
+  target_link_libraries(quidpayqt PRIVATE Qt6::DBus)
 endif()
 
 if(qt_lib_type STREQUAL "STATIC_LIBRARY")
   # We want to define static plugins to link ourselves, thus preventing
   # automatic linking against a "sane" set of default static plugins.
-  qt6_import_plugins(tidecoinqt
+  qt6_import_plugins(quidpayqt
     EXCLUDE_BY_TYPE
       accessiblebridge
       platforms
@@ -249,8 +249,8 @@ add_windows_application_manifest(quidpay-qt)
 
 target_link_libraries(quidpay-qt
   core_interface
-  tidecoinqt
-  tidecoin_node
+  quidpayqt
+  quidpay_node
 )
 
 import_plugins(quidpay-qt)
@@ -267,9 +267,9 @@ if(ENABLE_IPC)
   set_target_properties(quidpay-gui PROPERTIES OUTPUT_NAME quidpay-gui)
   target_link_libraries(quidpay-gui
     core_interface
-    tidecoinqt
-    tidecoin_node
-    tidecoin_ipc
+    quidpayqt
+    quidpay_node
+    quidpay_ipc
   )
   import_plugins(quidpay-gui)
   install_binary_component(quidpay-gui INTERNAL)

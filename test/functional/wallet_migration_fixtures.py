@@ -5,7 +5,7 @@
 """Test migrating local 0.18.3 BDB wallet fixtures to descriptor wallets.
 
 This test intentionally does not rely on old-release binaries. It validates
-that known legacy BDB fixtures can be migrated by current Tidecoin builds.
+that known legacy BDB fixtures can be migrated by current Quidpay builds.
 """
 
 import shutil

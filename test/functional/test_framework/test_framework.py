@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2014-present The Bitcoin Core developers
+# Copyright (c) 2026 The Quidpay developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Base class for RPC testing."""
@@ -51,7 +52,7 @@ TEST_EXIT_PASSED = 0
 TEST_EXIT_FAILED = 1
 TEST_EXIT_SKIPPED = 77
 
-TMPDIR_PREFIX = "tidecoin_func_test_"
+TMPDIR_PREFIX = "quidpay_func_test_"
 
 
 class SkipTest(Exception):
@@ -62,7 +63,7 @@ class SkipTest(Exception):
 
 
 class Binaries:
-    """Helper class to provide information about Tidecoin binaries
+    """Helper class to provide information about Quidpay binaries
 
     Attributes:
         paths: Object returned from get_binary_paths() containing information
@@ -89,38 +90,38 @@ class Binaries:
     def rpc_argv(self):
         "Return argv array that should be used to invoke quidpay-cli"
         # Add -nonamed because "quidpay rpc" enables -named by default, but quidpay-cli doesn't
-        return self._argv("rpc", self.paths.tidecoincli) + ["-nonamed"]
+        return self._argv("rpc", self.paths.quidpaycli) + ["-nonamed"]
 
     def tx_argv(self):
         "Return argv array that should be used to invoke quidpay-tx"
-        return self._argv("tx", self.paths.tidecointx)
+        return self._argv("tx", self.paths.quidpaytx)
 
     def util_argv(self):
         "Return argv array that should be used to invoke quidpay-util"
-        return self._argv("util", self.paths.tidecoinutil)
+        return self._argv("util", self.paths.quidpayutil)
 
     def wallet_argv(self):
         "Return argv array that should be used to invoke quidpay-wallet"
-        return self._argv("wallet", self.paths.tidecoinwallet)
+        return self._argv("wallet", self.paths.quidpaywallet)
 
     def chainstate_argv(self):
         "Return argv array that should be used to invoke quidpay-chainstate"
-        return self._argv("chainstate", self.paths.tidecoinchainstate)
+        return self._argv("chainstate", self.paths.quidpaychainstate)
 
     def _argv(self, command, bin_path, need_ipc=False):
         """Return argv array that should be used to invoke the command. It
-        either uses the tidecoin wrapper executable (if TIDECOIN_CMD is set or
+        either uses the quidpay wrapper executable (if QUIDPAY_CMD is set or
         need_ipc is True), or the direct binary path (quidpayd, etc). When
         bin_dir is set by the caller, it
         always uses the direct path without Valgrind. Otherwise Valgrind applies
         to the selected executable. Wrapper-spawned children are not traced."""
         if self.bin_dir is not None:
             return [os.path.join(self.bin_dir, os.path.basename(bin_path))]
-        elif self.paths.tidecoin_cmd is not None or need_ipc:
-            # If the current test needs IPC functionality, use the tidecoin
+        elif self.paths.quidpay_cmd is not None or need_ipc:
+            # If the current test needs IPC functionality, use the quidpay
             # wrapper binary and append -m so it calls multiprocess binaries.
-            tidecoin_cmd = self.paths.tidecoin_cmd or [self.paths.tidecoin_bin]
-            return self.valgrind_cmd + tidecoin_cmd + (["-m"] if need_ipc else []) + [command]
+            quidpay_cmd = self.paths.quidpay_cmd or [self.paths.quidpay_bin]
+            return self.valgrind_cmd + quidpay_cmd + (["-m"] if need_ipc else []) + [command]
         else:
             return self.valgrind_cmd + [bin_path]
 
@@ -228,7 +229,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
     def parse_args(self, test_file):
         parser = argparse.ArgumentParser(usage="%(prog)s [options]")
         parser.add_argument("--nocleanup", dest="nocleanup", default=False, action="store_true",
-                            help="Leave tidecoinds and test.* datadir on exit or error")
+                            help="Leave quidpayds and test.* datadir on exit or error")
         parser.add_argument("--cachedir", dest="cachedir", default=os.path.abspath(os.path.dirname(test_file) + "/../cache"),
                             help="Directory for caching pregenerated datadirs (default: %(default)s)")
         parser.add_argument("--tmpdir", dest="tmpdir", help="Root directory for datadirs (must not exist)")
@@ -285,15 +286,15 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
 
         paths = types.SimpleNamespace()
         binaries = [
-            ("tidecoin_bin", "quidpay", "TIDECOIN_BIN", "BITCOIN_BIN"),
-            ("quidpayd", "quidpayd", "TIDECOIND", "BITCOIND"),
-            ("tidecoincli", "quidpay-cli", "TIDECOINCLI", "BITCOINCLI"),
-            ("tidecoinutil", "quidpay-util", "TIDECOINUTIL", "BITCOINUTIL"),
-            ("tidecointx", "quidpay-tx", "TIDECOINTX", "BITCOINTX"),
-            ("tidecoinchainstate", "quidpay-chainstate", "TIDECOINCHAINSTATE", "BITCOINCHAINSTATE"),
-            ("tidecoinwallet", "quidpay-wallet", "TIDECOINWALLET", "BITCOINWALLET"),
+            ("quidpay_bin", "quidpay", "QUIDPAY_BIN", "BITCOIN_BIN"),
+            ("quidpayd", "quidpayd", "QUIDPAYD", "BITCOIND"),
+            ("quidpaycli", "quidpay-cli", "QUIDPAYCLI", "BITCOINCLI"),
+            ("quidpayutil", "quidpay-util", "QUIDPAYUTIL", "BITCOINUTIL"),
+            ("quidpaytx", "quidpay-tx", "QUIDPAYTX", "BITCOINTX"),
+            ("quidpaychainstate", "quidpay-chainstate", "QUIDPAYCHAINSTATE", "BITCOINCHAINSTATE"),
+            ("quidpaywallet", "quidpay-wallet", "QUIDPAYWALLET", "BITCOINWALLET"),
         ]
-        # Set paths to Tidecoin binaries allowing overrides with environment
+        # Set paths to Quidpay binaries allowing overrides with environment
         # variables.
         for attr_name, binary, env_variable_name, legacy_env_variable_name in binaries:
             default_filename = os.path.join(
@@ -305,9 +306,9 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
                 env_variable_name,
                 default=os.getenv(legacy_env_variable_name, default=default_filename),
             ))
-        # TIDECOIN_CMD environment variable can be specified to invoke tidecoin
+        # QUIDPAY_CMD environment variable can be specified to invoke quidpay
         # wrapper binary instead of other executables.
-        paths.tidecoin_cmd = shlex.split(os.getenv("TIDECOIN_CMD", os.getenv("BITCOIN_CMD", ""))) or None
+        paths.quidpay_cmd = shlex.split(os.getenv("QUIDPAY_CMD", os.getenv("BITCOIN_CMD", ""))) or None
         return paths
 
     def get_binaries(self, bin_dir=None):
@@ -756,7 +757,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
             try:
                 vout = find_vout_for_address(node, send_res["txid"], address)
             except JSONRPCException as e:
-                # On Tidecoin, getrawtransaction without txindex can fail for
+                # On Quidpay, getrawtransaction without txindex can fail for
                 # wallet-owned transactions after they leave mempool. Fallback
                 # to decoded wallet transaction data.
                 if e.error.get("code") != -5:
@@ -986,7 +987,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
         except ImportError:
             raise SkipTest("bcc python module not available")
 
-    def skip_if_no_tidecoind_tracepoints(self):
+    def skip_if_no_quidpayd_tracepoints(self):
         """Skip the running test if quidpayd has not been compiled with USDT tracepoint support."""
         if not self.is_usdt_compiled():
             raise SkipTest("quidpayd has not been built with USDT tracepoints enabled.")
@@ -1007,7 +1008,7 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
         if os.name != 'posix':
             raise SkipTest("not on a POSIX system")
 
-    def skip_if_no_tidecoind_zmq(self):
+    def skip_if_no_quidpayd_zmq(self):
         """Skip the running test if quidpayd has not been compiled with zmq support."""
         if not self.is_zmq_compiled():
             raise SkipTest("quidpayd has not been built with zmq enabled.")
@@ -1023,19 +1024,19 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
         if not self.is_wallet_tool_compiled():
             raise SkipTest("quidpay-wallet has not been compiled")
 
-    def skip_if_no_tidecoin_tx(self):
+    def skip_if_no_quidpay_tx(self):
         """Skip the running test if quidpay-tx has not been compiled."""
-        if not self.is_tidecoin_tx_compiled():
+        if not self.is_quidpay_tx_compiled():
             raise SkipTest("quidpay-tx has not been compiled")
 
-    def skip_if_no_tidecoin_util(self):
+    def skip_if_no_quidpay_util(self):
         """Skip the running test if quidpay-util has not been compiled."""
-        if not self.is_tidecoin_util_compiled():
+        if not self.is_quidpay_util_compiled():
             raise SkipTest("quidpay-util has not been compiled")
 
-    def skip_if_no_tidecoin_chainstate(self):
+    def skip_if_no_quidpay_chainstate(self):
         """Skip the running test if quidpay-chainstate has not been compiled."""
-        if not self.is_tidecoin_chainstate_compiled():
+        if not self.is_quidpay_chainstate_compiled():
             raise SkipTest("quidpay-chainstate has not been compiled")
 
     def skip_if_no_cli(self):
@@ -1074,17 +1075,17 @@ class BitcoinTestFramework(metaclass=BitcoinTestMetaClass):
         """Checks whether quidpay-wallet was compiled."""
         return self.config["components"].getboolean("ENABLE_WALLET_TOOL")
 
-    def is_tidecoin_tx_compiled(self):
+    def is_quidpay_tx_compiled(self):
         """Checks whether quidpay-tx was compiled."""
-        return self.config["components"].getboolean("BUILD_TIDECOIN_TX")
+        return self.config["components"].getboolean("BUILD_QUIDPAY_TX")
 
-    def is_tidecoin_util_compiled(self):
+    def is_quidpay_util_compiled(self):
         """Checks whether quidpay-util was compiled."""
-        return self.config["components"].getboolean("ENABLE_TIDECOIN_UTIL")
+        return self.config["components"].getboolean("ENABLE_QUIDPAY_UTIL")
 
-    def is_tidecoin_chainstate_compiled(self):
+    def is_quidpay_chainstate_compiled(self):
         """Checks whether quidpay-chainstate was compiled."""
-        return self.config["components"].getboolean("ENABLE_TIDECOIN_CHAINSTATE")
+        return self.config["components"].getboolean("ENABLE_QUIDPAY_CHAINSTATE")
 
     def is_zmq_compiled(self):
         """Checks whether the zmq module was compiled."""

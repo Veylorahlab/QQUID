@@ -811,7 +811,7 @@ public:
      * @param[in]  sign whether to sign or not
      * @param[out] n_signed the number of inputs signed by this wallet
      * @param[in] finalize whether to create the final scriptSig or scriptWitness if possible
-     * @param[in] include_pqhd_origins whether to attach Tidecoin PQHD origin proprietary records to PSBT inputs/outputs
+     * @param[in] include_pqhd_origins whether to attach Quidpay PQHD origin proprietary records to PSBT inputs/outputs
      * @param[in] script_verify_flags resolved request flags, or select local rules once if omitted
      * return error
      */

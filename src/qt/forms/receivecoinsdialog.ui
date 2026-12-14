@@ -47,7 +47,7 @@
         <item row="7" column="0">
          <widget class="QLabel" name="label_3">
           <property name="toolTip">
-           <string>An optional message to attach to the payment request, which will be displayed when the request is opened. Note: The message will not be sent with the payment over the Tidecoin network.</string>
+           <string>An optional message to attach to the payment request, which will be displayed when the request is opened. Note: The message will not be sent with the payment over the Quidpay network.</string>
           </property>
           <property name="text">
            <string>&amp;Message:</string>
@@ -143,7 +143,7 @@
              <string>&amp;Create new receiving address</string>
             </property>
             <property name="icon">
-             <iconset resource="../tidecoin.qrc">
+             <iconset resource="../quidpay.qrc">
               <normaloff>:/icons/receiving_addresses</normaloff>:/icons/receiving_addresses</iconset>
             </property>
             <property name="autoDefault">
@@ -169,7 +169,7 @@
              <string>Clear</string>
             </property>
             <property name="icon">
-             <iconset resource="../tidecoin.qrc">
+             <iconset resource="../quidpay.qrc">
               <normaloff>:/icons/remove</normaloff>:/icons/remove</iconset>
             </property>
             <property name="autoDefault">
@@ -333,7 +333,7 @@
            <string>Show</string>
           </property>
           <property name="icon">
-           <iconset resource="../tidecoin.qrc">
+           <iconset resource="../quidpay.qrc">
             <normaloff>:/icons/eye</normaloff>:/icons/eye</iconset>
           </property>
           <property name="autoDefault">
@@ -353,7 +353,7 @@
            <string>Remove</string>
           </property>
           <property name="icon">
-           <iconset resource="../tidecoin.qrc">
+           <iconset resource="../quidpay.qrc">
             <normaloff>:/icons/remove</normaloff>:/icons/remove</iconset>
           </property>
           <property name="autoDefault">
@@ -385,7 +385,7 @@
   <customwidget>
    <class>BitcoinAmountField</class>
    <extends>QLineEdit</extends>
-   <header>qt/tidecoinamountfield.h</header>
+   <header>qt/quidpayamountfield.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
@@ -402,7 +402,7 @@
   <tabstop>removeRequestButton</tabstop>
  </tabstops>
  <resources>
-  <include location="../tidecoin.qrc"/>
+  <include location="../quidpay.qrc"/>
  </resources>
  <connections/>
 </ui>

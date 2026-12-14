@@ -392,7 +392,7 @@ class RESTTest (BitcoinTestFramework):
         assert_equal(json_obj['size'], 3)
         # Keep a coarse lower bound on aggregate mempool bytes. Transactions are
         # usually around ~100 bytes each, but may be somewhat smaller with
-        # Tidecoin's OP_TRUE-style test spends.
+        # Quidpay's OP_TRUE-style test spends.
         assert_greater_than(json_obj['bytes'], json_obj['size'] * 90)
 
         mempool_info = self.nodes[0].getmempoolinfo()

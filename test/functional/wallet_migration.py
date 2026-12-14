@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Legacy migration without locators, failed-migration settings, and rescan recovery.
 
-The missing-locator scenario adapts Bitcoin Core PR 34198 to Tidecoin's
+The missing-locator scenario adapts Bitcoin Core PR 34198 to Quidpay's
 historical Falcon key representation and synthetic BDB fixtures.
 """
 from contextlib import closing

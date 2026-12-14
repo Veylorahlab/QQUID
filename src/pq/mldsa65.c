@@ -8,7 +8,7 @@
 
 #include <pq/ml-dsa-65/packing.h>
 
-int tidecoin_mldsa65_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_mldsa65_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                     uint8_t* pk, size_t pklen)
 {
     if (sklen != PQCLEAN_MLDSA65_CLEAN_CRYPTO_SECRETKEYBYTES ||

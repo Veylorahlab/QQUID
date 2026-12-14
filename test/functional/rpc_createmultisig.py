@@ -150,7 +150,7 @@ class RpcCreateMultiSigTest(BitcoinTestFramework):
         mredeem = msig["redeemScript"]
         assert_equal(desc, msig['descriptor'])
         if output_type == 'bech32':
-            # Tidecoin uses a different HRP than Bitcoin regtest; assert semantics instead.
+            # Quidpay uses a different HRP than Bitcoin regtest; assert semantics instead.
             addr_info = node2.validateaddress(madd)
             assert_equal(addr_info["iswitness"], True)
             assert_equal(addr_info["witness_version"], 0)

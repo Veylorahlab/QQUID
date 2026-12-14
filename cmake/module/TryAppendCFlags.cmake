@@ -6,7 +6,7 @@ include_guard(GLOBAL)
 include(CheckCSourceCompiles)
 
 # Probe C compile options independently of the C++ compiler. Link options are
-# handled separately: Tidecoin's executables link the C libraries through C++.
+# handled separately: Quidpay's executables link the C libraries through C++.
 # TARGET, VAR, SOURCE, RESULT_VAR and IF_CHECK_PASSED have the same meaning as
 # in try_append_cxx_flags. Options on TARGET apply only to C translation units.
 function(try_append_c_flags flags)

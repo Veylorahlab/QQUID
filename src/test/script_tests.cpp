@@ -1123,7 +1123,7 @@ BOOST_AUTO_TEST_CASE(script_build)
                                 "PQ WIT-V0-UNEXPECTED", SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_P2SH)
                                    .PushSig(key0).Push("0").AsWit().ScriptError(SCRIPT_ERR_WITNESS_UNEXPECTED));
 
-    // Tidecoin-specific OP_SHA512 behavior.
+    // Quidpay-specific OP_SHA512 behavior.
     const CScript sha512_size_script = CScript() << OP_SHA512 << OP_SIZE << 64 << OP_EQUAL;
     tests.push_back(TestBuilder(sha512_size_script,
                                 "PQ OP_SHA512 enabled", SCRIPT_VERIFY_SHA512)
@@ -1143,7 +1143,7 @@ BOOST_AUTO_TEST_CASE(script_build)
                                 "PQ OP_SHA512 empty stack", SCRIPT_VERIFY_SHA512)
                                    .ScriptError(SCRIPT_ERR_INVALID_STACK_OPERATION));
 
-    // Tidecoin-specific witness v1_512 behavior.
+    // Quidpay-specific witness v1_512 behavior.
     const uint32_t witness_v1_512_flags{SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS_V1_512};
     tests.push_back(TestBuilder(CScript() << ToByteVector(pubkey0) << OP_CHECKSIG,
                                 "PQ WIT-V1512-SIGHASH-ALL v1_512", witness_v1_512_flags, false, WitnessMode::SH, 1, 1)

@@ -1090,7 +1090,7 @@ class SegWitTest(BitcoinTestFramework):
         """Test that witness stack can only allow up to MAX_SCRIPT_ELEMENT_SIZE byte pushes."""
 
         block = self.build_next_block()
-        max_witness_push_size = 8192  # Tidecoin consensus MAX_SCRIPT_ELEMENT_SIZE.
+        max_witness_push_size = 8192  # Quidpay consensus MAX_SCRIPT_ELEMENT_SIZE.
 
         witness_script = CScript([OP_DROP, OP_TRUE])
         script_pubkey = script_to_p2wsh_script(witness_script)
@@ -1125,7 +1125,7 @@ class SegWitTest(BitcoinTestFramework):
     def test_max_witness_script_length(self):
         """Test that witness outputs greater than MAX_SCRIPT_SIZE can't be spent."""
 
-        MAX_WITNESS_SCRIPT_LENGTH = 65536  # Tidecoin consensus MAX_SCRIPT_SIZE.
+        MAX_WITNESS_SCRIPT_LENGTH = 65536  # Quidpay consensus MAX_SCRIPT_SIZE.
         WITNESS_STACK_ITEMS = 44
         # Build scripts sized exactly MAX_SCRIPT_SIZE+1 and MAX_SCRIPT_SIZE with
         # pushes <=520 bytes, so failures are due to script-size limit only.
@@ -1494,7 +1494,7 @@ class SegWitTest(BitcoinTestFramework):
     def test_non_standard_witness(self):
         """Test detection of non-standard P2WSH witness"""
         pad = chr(1).encode('latin-1')
-        # Quidpay: 8192 so SLH-DSA signatures are standard (Tidecoin: 5000).
+        # Quidpay: 8192 so SLH-DSA signatures are standard (base code: 5000).
         max_std_witness_item_size = 8192
         script_push_size = 5000
 
@@ -1564,7 +1564,7 @@ class SegWitTest(BitcoinTestFramework):
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[2], True, True)
 
         # witnessScript size at MAX_STANDARD_P2WSH_SCRIPT_SIZE + 1 is invalid
-        # (policy and consensus limit are equal on Tidecoin).
+        # (policy and consensus limit are equal on Quidpay).
         p2wsh_txs[3].wit.vtxinwit[0].scriptWitness.stack = [pad, pad, pad, scripts[3]]
         test_transaction_acceptance(self.nodes[1], self.std_node, p2wsh_txs[3], True, False, 'bad-witness-nonstandard')
         test_transaction_acceptance(self.nodes[0], self.test_node, p2wsh_txs[3], True, False)

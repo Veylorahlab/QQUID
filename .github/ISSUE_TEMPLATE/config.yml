@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Tidecoin Security Policy
-    url: https://github.com/tidecoin/tidecoin/blob/master/SECURITY.md
+  - name: Quidpay Security Policy
+    url: https://github.com/Veylorahlab/QQUID/blob/master/SECURITY.md
     about: View security policy
-  - name: Tidecoin Website
-    url: https://tidecoin.org
-    about: Tidecoin homepage
+  - name: Quidpay Website
+    url: https://quidpay.org
+    about: Quidpay homepage

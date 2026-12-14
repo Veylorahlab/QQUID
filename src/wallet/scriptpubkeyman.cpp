@@ -1366,7 +1366,7 @@ bool DescriptorScriptPubKeyMan::UpdatePQHDOrigins(const FlatSigningProvider& pro
             // Compare locally known paths even when the caller requests no new
             // origins. Producer-supplied metadata never selects a derivation path.
             std::set<PSBTProprietary> expected;
-            if (!psbt::tidecoin::AddPQHDOrigin(expected, map_type, pubkey, info.seed_id, path)) return false;
+            if (!psbt::quidpay::AddPQHDOrigin(expected, map_type, pubkey, info.seed_id, path)) return false;
             const auto& entry = *expected.begin();
             if (const auto existing = updated.find(entry); existing != updated.end()) {
                 if (existing->value != entry.value) return false;

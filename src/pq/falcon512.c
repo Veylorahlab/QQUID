@@ -12,10 +12,10 @@
 #include <pq/randombytes.h>
 
 enum {
-    TIDECOIN_FALCON512_NONCELEN = 40,
-    TIDECOIN_FALCON512_LEGACY_CRYPTO_BYTES = 690,
-    TIDECOIN_FALCON512_LEGACY_VLEN_MAX =
-        TIDECOIN_FALCON512_LEGACY_CRYPTO_BYTES - TIDECOIN_FALCON512_NONCELEN - 3,
+    QUIDPAY_FALCON512_NONCELEN = 40,
+    QUIDPAY_FALCON512_LEGACY_CRYPTO_BYTES = 690,
+    QUIDPAY_FALCON512_LEGACY_VLEN_MAX =
+        QUIDPAY_FALCON512_LEGACY_CRYPTO_BYTES - QUIDPAY_FALCON512_NONCELEN - 3,
 };
 
 /*
@@ -56,7 +56,7 @@ enum {
  * to use the canonical PQClean decoder.
  */
 static size_t
-tidecoin_falcon512_comp_decode_legacy(
+quidpay_falcon512_comp_decode_legacy(
     int16_t *x, unsigned logn,
     const void *in, size_t max_in_len) {
     const uint8_t *buf;
@@ -114,24 +114,24 @@ tidecoin_falcon512_comp_decode_legacy(
 }
 
 /* Format only: false for canonical encodings and malformed full buffers. */
-int tidecoin_falcon512_is_noncanonical_legacy(const uint8_t* sig, size_t siglen)
+int quidpay_falcon512_is_noncanonical_legacy(const uint8_t* sig, size_t siglen)
 {
     int16_t decoded[512];
-    if (siglen <= 1 + TIDECOIN_FALCON512_NONCELEN) {
+    if (siglen <= 1 + QUIDPAY_FALCON512_NONCELEN) {
         return 0;
     }
     if (sig[0] != 0x30 + 9) {
         return 0;
     }
-    const uint8_t* body = sig + 1 + TIDECOIN_FALCON512_NONCELEN;
-    const size_t bodylen = siglen - 1 - TIDECOIN_FALCON512_NONCELEN;
+    const uint8_t* body = sig + 1 + QUIDPAY_FALCON512_NONCELEN;
+    const size_t bodylen = siglen - 1 - QUIDPAY_FALCON512_NONCELEN;
     if (PQCLEAN_FALCON512_CLEAN_comp_decode(decoded, 9, body, bodylen) == bodylen) {
         return 0;
     }
-    return tidecoin_falcon512_comp_decode_legacy(decoded, 9, body, bodylen) == bodylen;
+    return quidpay_falcon512_comp_decode_legacy(decoded, 9, body, bodylen) == bodylen;
 }
 
-static int tidecoin_falcon512_is_short_legacy(const int16_t* s1,
+static int quidpay_falcon512_is_short_legacy(const int16_t* s1,
                                               const int16_t* s2,
                                               unsigned logn)
 {
@@ -161,7 +161,7 @@ static int tidecoin_falcon512_is_short_legacy(const int16_t* s1,
     return s < bound;
 }
 
-static int tidecoin_falcon512_verify_legacy(const uint8_t* sig, size_t siglen,
+static int quidpay_falcon512_verify_legacy(const uint8_t* sig, size_t siglen,
                                             const uint8_t* m, size_t mlen,
                                             const uint8_t* pk)
 {
@@ -175,7 +175,7 @@ static int tidecoin_falcon512_verify_legacy(const uint8_t* sig, size_t siglen,
     int16_t sig_dec[512];
     inner_shake256_context sc;
 
-    if (siglen < 1 + TIDECOIN_FALCON512_NONCELEN) {
+    if (siglen < 1 + QUIDPAY_FALCON512_NONCELEN) {
         return -1;
     }
     if (sig[0] != 0x30 + 9) {
@@ -192,18 +192,18 @@ static int tidecoin_falcon512_verify_legacy(const uint8_t* sig, size_t siglen,
     PQCLEAN_FALCON512_CLEAN_to_ntt_monty(h, 9);
 
     const uint8_t* nonce = sig + 1;
-    const uint8_t* sigbuf = sig + 1 + TIDECOIN_FALCON512_NONCELEN;
-    const size_t sigbuflen = siglen - 1 - TIDECOIN_FALCON512_NONCELEN;
+    const uint8_t* sigbuf = sig + 1 + QUIDPAY_FALCON512_NONCELEN;
+    const size_t sigbuflen = siglen - 1 - QUIDPAY_FALCON512_NONCELEN;
 
     if (sigbuflen == 0) {
         return -1;
     }
-    if (tidecoin_falcon512_comp_decode_legacy(sig_dec, 9, sigbuf, sigbuflen) != sigbuflen) {
+    if (quidpay_falcon512_comp_decode_legacy(sig_dec, 9, sigbuf, sigbuflen) != sigbuflen) {
         return -1;
     }
 
     inner_shake256_init(&sc);
-    inner_shake256_inject(&sc, nonce, TIDECOIN_FALCON512_NONCELEN);
+    inner_shake256_inject(&sc, nonce, QUIDPAY_FALCON512_NONCELEN);
     inner_shake256_inject(&sc, m, mlen);
     inner_shake256_flip(&sc);
     PQCLEAN_FALCON512_CLEAN_hash_to_point_ct(&sc, hm, 9, tmp.b);
@@ -211,14 +211,14 @@ static int tidecoin_falcon512_verify_legacy(const uint8_t* sig, size_t siglen,
 
     if (!PQCLEAN_FALCON512_CLEAN_verify_raw(hm, sig_dec, h, 9, tmp.b)) {
         const int16_t* s1 = (const int16_t*)tmp.b;
-        if (!tidecoin_falcon512_is_short_legacy(s1, sig_dec, 9)) {
+        if (!quidpay_falcon512_is_short_legacy(s1, sig_dec, 9)) {
             return -1;
         }
     }
     return 0;
 }
 
-static int tidecoin_falcon512_do_sign_legacy(uint8_t* nonce, uint8_t* sigbuf,
+static int quidpay_falcon512_do_sign_legacy(uint8_t* nonce, uint8_t* sigbuf,
                                              size_t* sigbuflen,
                                              const uint8_t* m, size_t mlen,
                                              const uint8_t* sk)
@@ -270,10 +270,10 @@ static int tidecoin_falcon512_do_sign_legacy(uint8_t* nonce, uint8_t* sigbuf,
         goto cleanup;
     }
 
-    randombytes(nonce, TIDECOIN_FALCON512_NONCELEN);
+    randombytes(nonce, QUIDPAY_FALCON512_NONCELEN);
 
     inner_shake256_init(&sc);
-    inner_shake256_inject(&sc, nonce, TIDECOIN_FALCON512_NONCELEN);
+    inner_shake256_inject(&sc, nonce, QUIDPAY_FALCON512_NONCELEN);
     inner_shake256_inject(&sc, m, mlen);
     inner_shake256_flip(&sc);
     PQCLEAN_FALCON512_CLEAN_hash_to_point_ct(&sc, r.hm, 9, tmp.b);
@@ -303,7 +303,7 @@ cleanup:
 }
 
 /* One signing attempt; pq::SignFalcon handles retries and the local size bound. */
-int tidecoin_falcon512_sign_legacy_attempt(uint8_t* sig, size_t* siglen,
+int quidpay_falcon512_sign_legacy_attempt(uint8_t* sig, size_t* siglen,
                                          const uint8_t* m, size_t mlen,
                                          const uint8_t* sk, size_t sklen)
 {
@@ -311,19 +311,19 @@ int tidecoin_falcon512_sign_legacy_attempt(uint8_t* sig, size_t* siglen,
         return -1;
     }
 
-    size_t vlen = TIDECOIN_FALCON512_LEGACY_VLEN_MAX;
-    if (tidecoin_falcon512_do_sign_legacy(sig + 1,
-                                        sig + 1 + TIDECOIN_FALCON512_NONCELEN,
+    size_t vlen = QUIDPAY_FALCON512_LEGACY_VLEN_MAX;
+    if (quidpay_falcon512_do_sign_legacy(sig + 1,
+                                        sig + 1 + QUIDPAY_FALCON512_NONCELEN,
                                         &vlen, m, mlen, sk) == 0) {
         sig[0] = 0x30 + 9;
-        *siglen = 1 + TIDECOIN_FALCON512_NONCELEN + vlen;
+        *siglen = 1 + QUIDPAY_FALCON512_NONCELEN + vlen;
         return 0;
     }
 
     return -1;
 }
 
-int tidecoin_falcon512_verify(const uint8_t* sig, size_t siglen,
+int quidpay_falcon512_verify(const uint8_t* sig, size_t siglen,
                               const uint8_t* m, size_t mlen,
                               const uint8_t* pk, size_t pklen,
                               int legacy_mode)
@@ -332,12 +332,12 @@ int tidecoin_falcon512_verify(const uint8_t* sig, size_t siglen,
         return -1;
     }
     if (legacy_mode) {
-        return tidecoin_falcon512_verify_legacy(sig, siglen, m, mlen, pk);
+        return quidpay_falcon512_verify_legacy(sig, siglen, m, mlen, pk);
     }
     return PQCLEAN_FALCON512_CLEAN_crypto_sign_verify(sig, siglen, m, mlen, pk);
 }
 
-int tidecoin_falcon512_is_valid_pubkey(const uint8_t* pk, size_t pklen)
+int quidpay_falcon512_is_valid_pubkey(const uint8_t* pk, size_t pklen)
 {
     if (pklen != PQCLEAN_FALCON512_CLEAN_CRYPTO_PUBLICKEYBYTES || pk[0] != 9) {
         return 0;
@@ -346,7 +346,7 @@ int tidecoin_falcon512_is_valid_pubkey(const uint8_t* pk, size_t pklen)
     return PQCLEAN_FALCON512_CLEAN_modq_decode(h, 9, pk + 1, pklen - 1) == pklen - 1;
 }
 
-int tidecoin_falcon512_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_falcon512_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                       uint8_t* pk, size_t pklen)
 {
     if (sklen != PQCLEAN_FALCON512_CLEAN_CRYPTO_SECRETKEYBYTES ||

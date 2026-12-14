@@ -30,7 +30,7 @@ class DescriptorTest(BitcoinTestFramework):
             assert_equal(info["descriptor"], descsum_create(expanded_descs[0]))
             assert_equal(info["multipath_expansion"], [descsum_create(x) for x in expanded_descs])
         else:
-            # Tidecoin may canonicalize key material in the returned descriptor
+            # Quidpay may canonicalize key material in the returned descriptor
             # (for example private key representation), so validate semantic
             # equivalence by re-parsing the returned descriptor.
             reparsed = self.nodes[0].getdescriptorinfo(info['descriptor'])
@@ -54,7 +54,7 @@ class DescriptorTest(BitcoinTestFramework):
         assert_raises_rpc_error(-5, f"pk(): Key '{pub_hex} ' is invalid due to whitespace", self.nodes[0].getdescriptorinfo, f"pk({pub_hex} )")
         assert_raises_rpc_error(-5, f"pk(): Key ' {priv_key}' is invalid due to whitespace", self.nodes[0].getdescriptorinfo, f"pk( {priv_key})")
 
-        # Tidecoin descriptors accept explicit raw PQ-prefixed pubkeys only.
+        # Quidpay descriptors accept explicit raw PQ-prefixed pubkeys only.
         assert_raises_rpc_error(
             -5,
             "is invalid",

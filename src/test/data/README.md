@@ -3,11 +3,11 @@ Description
 
 This directory contains data-driven tests for various aspects of Bitcoin.
 
-Historical Tidecoin WIF fixture
+Historical Quidpay WIF fixture
 ------------------------------
 
 `falcon512_legacy_wif.json` contains public test material, never a funded key.
-Its Falcon-512 key comes from `tidecoin-testkeys --scheme=7
+Its Falcon-512 key comes from `quidpay-testkeys --scheme=7
 --seed=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
 --index=0 --count=1`. The three WIF strings were exported using the verbatim
 `EncodeSecret` and Base58 encoder bodies from Tidecoin v0.18.3, commit

@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_RPC_AUXPOW_MINER_H
-#define TIDECOIN_RPC_AUXPOW_MINER_H
+#ifndef QUIDPAY_RPC_AUXPOW_MINER_H
+#define QUIDPAY_RPC_AUXPOW_MINER_H
 
 #include <node/miner.h>
 #include <script/script.h>
@@ -62,4 +62,4 @@ public:
     static AuxpowMiner& get();
 };
 
-#endif // TIDECOIN_RPC_AUXPOW_MINER_H
+#endif // QUIDPAY_RPC_AUXPOW_MINER_H

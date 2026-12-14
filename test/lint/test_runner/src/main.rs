@@ -29,7 +29,7 @@ fn get_linter_list() -> Vec<&'static Linter> {
             lint_fn: lint_doc
         },
         &Linter {
-            description: "Check that no symbol from tidecoin-build-config.h is used without the header being included",
+            description: "Check that no symbol from quidpay-build-config.h is used without the header being included",
             name: "includes_build_config",
             lint_fn: lint_includes_build_config
         },
@@ -99,9 +99,9 @@ fn get_linter_list() -> Vec<&'static Linter> {
             lint_fn: run_all_python_linters
         },
         &Linter {
-            description: "Check that active surfaces use Tidecoin naming",
-            name: "tidecoin_naming",
-            lint_fn: lint_tidecoin_naming,
+            description: "Check that active surfaces use Quidpay naming",
+            name: "quidpay_naming",
+            lint_fn: lint_quidpay_naming,
         },
         &Linter {
             description: "Check PQ vendored component manifest metadata",
@@ -620,7 +620,7 @@ Please add any false positives, such as subtrees, or externally sourced files to
 }
 
 fn lint_includes_build_config() -> LintResult {
-    let config_path = "./cmake/tidecoin-build-config.h.in";
+    let config_path = "./cmake/quidpay-build-config.h.in";
     let defines_regex = format!(
         r"^\s*(?!//).*({})",
         check_output(Command::new("grep").args(["define", "--", config_path]))
@@ -664,9 +664,9 @@ fn lint_includes_build_config() -> LintResult {
                     "--files-with-matches"
                 },
                 if mode {
-                    "^#include <tidecoin-build-config.h> // IWYU pragma: keep$"
+                    "^#include <quidpay-build-config.h> // IWYU pragma: keep$"
                 } else {
-                    "#include <tidecoin-build-config.h>" // Catch redundant includes with and without the IWYU pragma
+                    "#include <quidpay-build-config.h>" // Catch redundant includes with and without the IWYU pragma
                 },
                 "--",
             ])
@@ -679,11 +679,11 @@ fn lint_includes_build_config() -> LintResult {
     if missing {
         return Err(format!(
             r#"
-One or more files use a symbol declared in the tidecoin-build-config.h header. However, they are not
+One or more files use a symbol declared in the quidpay-build-config.h header. However, they are not
 including the header. This is problematic, because the header may or may not be indirectly
 included. If the indirect include were to be intentionally or accidentally removed, the build could
 still succeed, but silently be buggy. For example, a slower fallback algorithm could be picked,
-even though tidecoin-build-config.h indicates that a faster feature is available and should be used.
+even though quidpay-build-config.h indicates that a faster feature is available and should be used.
 
 If you are unsure which symbol is used, you can find it with this command:
 git grep --perl-regexp '{}' -- file_name
@@ -691,7 +691,7 @@ git grep --perl-regexp '{}' -- file_name
 Make sure to include it with the IWYU pragma. Otherwise, IWYU may falsely instruct to remove the
 include again.
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
             "#,
             defines_regex
         )
@@ -701,7 +701,7 @@ include again.
     let redundant = print_affected_files(false);
     if redundant {
         return Err(r#"
-None of the files use a symbol declared in the tidecoin-build-config.h header. However, they are including
+None of the files use a symbol declared in the quidpay-build-config.h header. However, they are including
 the header. Consider removing the unused include.
             "#
         .to_string());
@@ -773,7 +773,7 @@ fn run_all_python_linters() -> LintResult {
         let entry_fn = entry.file_name().into_string().unwrap();
         if entry_fn.starts_with("lint-")
             && entry_fn.ends_with(".py")
-            && entry_fn != "lint-tidecoin-naming.py"
+            && entry_fn != "lint-quidpay-naming.py"
             && entry_fn != "lint-pq-vendor.py"
             && entry_fn != "lint-pq-script-coverage.py"
             && !Command::new("python3")
@@ -793,8 +793,8 @@ fn run_all_python_linters() -> LintResult {
     }
 }
 
-fn lint_tidecoin_naming() -> LintResult {
-    if Command::new("test/lint/lint-tidecoin-naming.py")
+fn lint_quidpay_naming() -> LintResult {
+    if Command::new("test/lint/lint-quidpay-naming.py")
         .status()
         .expect("command error")
         .success()

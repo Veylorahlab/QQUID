@@ -75,7 +75,7 @@ MSG_WITNESS_TX = MSG_TX | MSG_WITNESS_FLAG
 VERSION_AUXPOW = (1 << 8)
 VERSION_START_BIT = 16
 MASK_AUXPOW_CHAINID_SHIFTED = 0x001f << VERSION_START_BIT
-# Tidecoin's AuxPoW chain id (src/kernel/chainparams.cpp).
+# Quidpay's AuxPoW chain id (src/kernel/chainparams.cpp).
 CHAIN_ID = 8
 
 FILTER_TYPE_BASIC = 0
@@ -720,7 +720,7 @@ class CTransaction:
 
 class CAuxPow:
     """
-    AuxPoW data structure as serialized on the wire/disk for Tidecoin blocks.
+    AuxPoW data structure as serialized on the wire/disk for Quidpay blocks.
 
     Matches src/auxpow.h (CAuxPow::SERIALIZE_METHODS). The MerkleTx hashBlock
     and coinbase index are serialized but ignored by validation, so we keep
@@ -911,7 +911,7 @@ class CBlock(CBlockHeader):
 
     def is_valid(self):
         target = uint256_from_compact(self.nBits)
-        # Tidecoin uses scrypt PoW for non-AuxPoW blocks.
+        # Quidpay uses scrypt PoW for non-AuxPoW blocks.
         # AuxPoW validity requires parent-chain context and is not fully
         # verifiable in this lightweight helper.
         if not self.is_auxpow():
@@ -925,7 +925,7 @@ class CBlock(CBlockHeader):
         return True
 
     def solve(self):
-        # Tidecoin uses scrypt PoW; keep solve() aligned with chain behavior.
+        # Quidpay uses scrypt PoW; keep solve() aligned with chain behavior.
         self.solve_scrypt()
 
     def solve_scrypt(self):

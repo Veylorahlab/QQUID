@@ -24,8 +24,8 @@ class ToolUtils(BitcoinTestFramework):
         pass
 
     def skip_test_if_missing_module(self):
-        self.skip_if_no_tidecoin_tx()
-        self.skip_if_no_tidecoin_util()
+        self.skip_if_no_quidpay_tx()
+        self.skip_if_no_quidpay_util()
 
     def run_test(self):
         self.testcase_dir = Path(self.config["environment"]["SRCDIR"]) / "test" / "functional" / "data" / "util"

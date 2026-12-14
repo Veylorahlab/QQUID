@@ -40,7 +40,7 @@ bool CPubKey::Verify512(const uint512& hash, const std::vector<unsigned char>& v
 bool CPubKey::Recover(const uint256 &hash, const std::vector<unsigned char>& vchSig) {
     const auto msg32 = std::span<const unsigned char>{hash.begin(), 32};
 
-    // Tidecoin does not have a recovery ID for PQ signatures. For message signing,
+    // Quidpay does not have a recovery ID for PQ signatures. For message signing,
     // recovery is achieved by embedding the raw scheme pubkey bytes in the signature:
     //
     //   sig = signature_bytes || pubkey_bytes_without_prefix

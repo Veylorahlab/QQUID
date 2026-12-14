@@ -1,5 +1,6 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -120,7 +121,7 @@ unsigned int GetNextWorkRequiredOld(const CBlockIndex* pindexLast, const CBlockH
         return pindexLast->nBits;
     }
 
-    // Tidecoin: go back the full period unless this is the first retarget after genesis.
+    // Quidpay: go back the full period unless this is the first retarget after genesis.
     int blockstogoback = params.DifficultyAdjustmentInterval() - 1;
     if ((pindexLast->nHeight + 1) != params.DifficultyAdjustmentInterval()) {
         blockstogoback = params.DifficultyAdjustmentInterval();

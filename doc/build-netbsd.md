@@ -37,7 +37,7 @@ SQLite is required for the wallet:
 pkgin sqlite3
 ```
 
-To build Tidecoin without the wallet, use `-DENABLE_WALLET=OFF`.
+To build Quidpay without the wallet, use `-DENABLE_WALLET=OFF`.
 
 Cap'n Proto is needed for IPC functionality (see [multiprocess.md](multiprocess.md)):
 
@@ -49,12 +49,12 @@ Compile with `-DENABLE_IPC=OFF` if you do not need IPC functionality.
 
 See [dependencies.md](dependencies.md) for a complete overview.
 
-### 2. Clone Tidecoin Repo
+### 2. Clone Quidpay Repo
 
-Clone the Tidecoin repository to a directory. All build scripts and commands will run from this directory.
+Clone the Quidpay repository to a directory. All build scripts and commands will run from this directory.
 
 ```bash
-git clone https://github.com/tidecoin/tidecoin.git
+git clone https://github.com/Veylorahlab/QQUID.git
 ```
 
 ### 3. Install Optional Dependencies
@@ -62,7 +62,7 @@ git clone https://github.com/tidecoin/tidecoin.git
 #### GUI Dependencies
 ###### Qt6
 
-Tidecoin includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
+Quidpay includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
 the necessary parts of Qt, the libqrencode and pass `-DBUILD_GUI=ON`. Skip if you don't intend to use the GUI.
 
 ```bash
@@ -82,7 +82,7 @@ Otherwise, if you don't need QR encoding support, use the `-DWITH_QRENCODE=OFF` 
 #### Notifications
 ###### ZeroMQ
 
-Tidecoin can provide notifications via ZeroMQ. If the package is installed, support will be compiled in.
+Quidpay can provide notifications via ZeroMQ. If the package is installed, support will be compiled in.
 ```bash
 pkgin zeromq
 ```
@@ -96,11 +96,11 @@ To run the test suite (recommended), you will need to have Python 3 installed:
 pkgin install python310 py310-zmq
 ```
 
-## Building Tidecoin
+## Building Quidpay
 
 ### 1. Configuration
 
-There are many ways to configure Tidecoin. Here is an example that
+There are many ways to configure Quidpay. Here is an example that
 explicitly disables the wallet and GUI:
 
 ```bash

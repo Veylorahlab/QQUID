@@ -11,7 +11,7 @@ init_ci_docker() {
   if [ -z "${CI_DOCKER_NAME:-}" ]; then
     local suffix
     suffix=$(python3 -c 'import uuid; print(uuid.uuid4().hex)') || return
-    CI_DOCKER_NAME="tidecoin-ci-${CONTAINER_NAME}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}-${suffix}"
+    CI_DOCKER_NAME="quidpay-ci-${CONTAINER_NAME}-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-0}-${suffix}"
     CI_DOCKER_NAME=$(printf '%s' "$CI_DOCKER_NAME" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_.-' '-')
   fi
   export CI_DOCKER_NAME

@@ -36,7 +36,7 @@ def main():
 
     # Concurrent invocations of the same configuration must not overwrite one
     # another's paths/settings before docker run reads its environment file.
-    with tempfile.NamedTemporaryFile(mode="w", prefix="tidecoin-ci-env-", encoding="utf8") as file:
+    with tempfile.NamedTemporaryFile(mode="w", prefix="quidpay-ci-env-", encoding="utf8") as file:
         os.environ["CI_ENV_FILE"] = file.name
         for k, v in os.environ.items():
             if k in settings:

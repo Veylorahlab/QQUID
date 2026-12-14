@@ -1,36 +1,36 @@
 #!/sbin/openrc-run
 
-TIDECOIND_DEFAULT_DATADIR="/var/lib/quidpayd"
+QUIDPAYD_DEFAULT_DATADIR="/var/lib/quidpayd"
 
-TIDECOIND_CONFIGFILE=${TIDECOIND_CONFIGFILE:-/etc/tidecoin/tidecoin.conf}
-TIDECOIND_PIDDIR=${TIDECOIND_PIDDIR:-/var/run/quidpayd}
-TIDECOIND_PIDFILE=${TIDECOIND_PIDFILE:-${TIDECOIND_PIDDIR}/quidpayd.pid}
-TIDECOIND_DATADIR=${TIDECOIND_DATADIR:-${TIDECOIND_DEFAULT_DATADIR}}
-TIDECOIND_USER=${TIDECOIND_USER:-tidecoin}
-TIDECOIND_GROUP=${TIDECOIND_GROUP:-tidecoin}
-TIDECOIND_BIN=${TIDECOIND_BIN:-/usr/bin/quidpayd}
-TIDECOIND_NICE=${TIDECOIND_NICE:-${NICELEVEL:-0}}
-TIDECOIND_OPTS="${TIDECOIND_OPTS:-${TIDECOIN_OPTS}}"
+QUIDPAYD_CONFIGFILE=${QUIDPAYD_CONFIGFILE:-/etc/quidpay/quidpay.conf}
+QUIDPAYD_PIDDIR=${QUIDPAYD_PIDDIR:-/var/run/quidpayd}
+QUIDPAYD_PIDFILE=${QUIDPAYD_PIDFILE:-${QUIDPAYD_PIDDIR}/quidpayd.pid}
+QUIDPAYD_DATADIR=${QUIDPAYD_DATADIR:-${QUIDPAYD_DEFAULT_DATADIR}}
+QUIDPAYD_USER=${QUIDPAYD_USER:-quidpay}
+QUIDPAYD_GROUP=${QUIDPAYD_GROUP:-quidpay}
+QUIDPAYD_BIN=${QUIDPAYD_BIN:-/usr/bin/quidpayd}
+QUIDPAYD_NICE=${QUIDPAYD_NICE:-${NICELEVEL:-0}}
+QUIDPAYD_OPTS="${QUIDPAYD_OPTS:-${QUIDPAY_OPTS}}"
 
-name="Tidecoin Core Daemon"
-description="Tidecoin cryptocurrency P2P network daemon"
+name="Quidpay Core Daemon"
+description="Quidpay cryptocurrency P2P network daemon"
 
 command="/usr/bin/quidpayd"
-command_args="-pid=\"${TIDECOIND_PIDFILE}\" \
-		-conf=\"${TIDECOIND_CONFIGFILE}\" \
-		-datadir=\"${TIDECOIND_DATADIR}\" \
+command_args="-pid=\"${QUIDPAYD_PIDFILE}\" \
+		-conf=\"${QUIDPAYD_CONFIGFILE}\" \
+		-datadir=\"${QUIDPAYD_DATADIR}\" \
 		-daemon \
-		${TIDECOIND_OPTS}"
+		${QUIDPAYD_OPTS}"
 
-required_files="${TIDECOIND_CONFIGFILE}"
-start_stop_daemon_args="-u ${TIDECOIND_USER} \
-			-N ${TIDECOIND_NICE} -w 2000"
-pidfile="${TIDECOIND_PIDFILE}"
+required_files="${QUIDPAYD_CONFIGFILE}"
+start_stop_daemon_args="-u ${QUIDPAYD_USER} \
+			-N ${QUIDPAYD_NICE} -w 2000"
+pidfile="${QUIDPAYD_PIDFILE}"
 
 # The retry schedule to use when stopping the daemon. Could be either
 # a timeout in seconds or multiple signal/timeout pairs (like
 # "SIGKILL/180 SIGTERM/300")
-retry="${TIDECOIND_SIGTERM_TIMEOUT}"
+retry="${QUIDPAYD_SIGTERM_TIMEOUT}"
 
 depend() {
 	need localmount net
@@ -44,30 +44,30 @@ start_pre() {
 	checkpath \
 	-d \
 	--mode 0750 \
-	--owner "${TIDECOIND_USER}:${TIDECOIND_GROUP}" \
-	"${TIDECOIND_DATADIR}"
+	--owner "${QUIDPAYD_USER}:${QUIDPAYD_GROUP}" \
+	"${QUIDPAYD_DATADIR}"
 
 	checkpath \
 	-d \
 	--mode 0755 \
-	--owner "${TIDECOIND_USER}:${TIDECOIND_GROUP}" \
-	"${TIDECOIND_PIDDIR}"
+	--owner "${QUIDPAYD_USER}:${QUIDPAYD_GROUP}" \
+	"${QUIDPAYD_PIDDIR}"
 
 	checkpath -f \
-	-o "${TIDECOIND_USER}:${TIDECOIND_GROUP}" \
+	-o "${QUIDPAYD_USER}:${QUIDPAYD_GROUP}" \
 	-m 0660 \
-	"${TIDECOIND_CONFIGFILE}"
+	"${QUIDPAYD_CONFIGFILE}"
 
 	checkconfig || return 1
 }
 
 checkconfig()
 {
-	if grep -qs '^rpcuser=' "${TIDECOIND_CONFIGFILE}" && \
-		! grep -qs '^rpcpassword=' "${TIDECOIND_CONFIGFILE}" ; then
+	if grep -qs '^rpcuser=' "${QUIDPAYD_CONFIGFILE}" && \
+		! grep -qs '^rpcpassword=' "${QUIDPAYD_CONFIGFILE}" ; then
 		eerror ""
 		eerror "ERROR: You must set a secure rpcpassword to run quidpayd."
-		eerror "The setting must appear in ${TIDECOIND_CONFIGFILE}"
+		eerror "The setting must appear in ${QUIDPAYD_CONFIGFILE}"
 		eerror ""
 		eerror "This password is security critical to securing wallets "
 		eerror "and must not be the same as the rpcuser setting."
@@ -79,7 +79,7 @@ checkconfig()
 		eerror "It is recommended that you also set alertnotify so you are "
 		eerror "notified of problems:"
 		eerror ""
-		eerror "ie: alertnotify=echo %%s | mail -s \"Tidecoin Alert\"" \
+		eerror "ie: alertnotify=echo %%s | mail -s \"Quidpay Alert\"" \
 			"admin@foo.com"
 		eerror ""
 		return 1

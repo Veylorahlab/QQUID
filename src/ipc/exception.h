@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_IPC_EXCEPTION_H
-#define TIDECOIN_IPC_EXCEPTION_H
+#ifndef QUIDPAY_IPC_EXCEPTION_H
+#define QUIDPAY_IPC_EXCEPTION_H
 
 #include <stdexcept>
 
@@ -17,4 +17,4 @@ public:
 };
 } // namespace ipc
 
-#endif // TIDECOIN_IPC_EXCEPTION_H
+#endif // QUIDPAY_IPC_EXCEPTION_H

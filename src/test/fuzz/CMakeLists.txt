@@ -133,9 +133,9 @@ target_link_libraries(fuzz
   core_interface
   fuzzer_interface
   test_fuzz
-  tidecoin_cli
-  tidecoin_common
-  tidecoin_util
+  quidpay_cli
+  quidpay_common
+  quidpay_util
   minisketch
   leveldb
   univalue

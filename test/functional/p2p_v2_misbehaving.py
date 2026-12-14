@@ -128,11 +128,11 @@ class EncryptedP2PMisbehaving(BitcoinTestFramework):
     def skip_test_if_missing_module(self):
         super().skip_test_if_missing_module()
         if MAX_GARBAGE_LEN is None:
-            raise SkipTest("v2 transport is not implemented in Tidecoin's python functional test framework")
+            raise SkipTest("v2 transport is not implemented in Quidpay's python functional test framework")
         try:
             EncryptedP2PState(initiating=True, net='regtest').initiate_v2_handshake()
         except NotImplementedError:
-            raise SkipTest("v2 transport is not implemented in Tidecoin's python functional test framework")
+            raise SkipTest("v2 transport is not implemented in Quidpay's python functional test framework")
 
     def set_test_params(self):
         self.num_nodes = 1

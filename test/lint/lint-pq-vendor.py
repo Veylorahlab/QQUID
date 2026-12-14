@@ -3,7 +3,7 @@
 # Copyright (c) 2026-present The Tidecoin developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
-"""Validate metadata for Tidecoin-maintained PQ implementations."""
+"""Validate metadata for Quidpay-maintained PQ implementations."""
 
 import argparse
 from pathlib import Path

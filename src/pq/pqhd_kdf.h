@@ -1,5 +1,5 @@
-#ifndef TIDECOIN_PQ_PQHD_KDF_H
-#define TIDECOIN_PQ_PQHD_KDF_H
+#ifndef QUIDPAY_PQ_PQHD_KDF_H
+#define QUIDPAY_PQ_PQHD_KDF_H
 
 #include <array>
 #include <algorithm>
@@ -190,4 +190,4 @@ Node MakeMasterNode(std::span<const uint8_t, 32> master_seed);
 
 } // namespace pqhd
 
-#endif // TIDECOIN_PQ_PQHD_KDF_H
+#endif // QUIDPAY_PQ_PQHD_KDF_H

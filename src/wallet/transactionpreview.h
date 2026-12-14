@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_WALLET_TRANSACTIONPREVIEW_H
-#define TIDECOIN_WALLET_TRANSACTIONPREVIEW_H
+#ifndef QUIDPAY_WALLET_TRANSACTIONPREVIEW_H
+#define QUIDPAY_WALLET_TRANSACTIONPREVIEW_H
 
 #include <consensus/amount.h>
 
@@ -20,4 +20,4 @@ struct TransactionPreview {
 };
 } // namespace wallet
 
-#endif // TIDECOIN_WALLET_TRANSACTIONPREVIEW_H
+#endif // QUIDPAY_WALLET_TRANSACTIONPREVIEW_H

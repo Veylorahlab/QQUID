@@ -50,7 +50,7 @@ class DataCarrierTest(BitcoinTestFramework):
     def run_test(self):
         self.wallet = MiniWallet(self.nodes[0])
 
-        # Tidecoin defaults to disallowing bare multisig policy relay.
+        # Quidpay defaults to disallowing bare multisig policy relay.
         assert_equal(self.nodes[0].getmempoolinfo()["permitbaremultisig"], False)
 
         assert_equal(self.nodes[0].getmempoolinfo()["maxdatacarriersize"], MAX_OP_RETURN_RELAY)

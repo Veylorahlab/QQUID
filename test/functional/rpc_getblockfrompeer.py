@@ -124,7 +124,7 @@ class GetBlockFromPeerTest(BitcoinTestFramework):
         pruned_node = self.nodes[2]
         self.sync_blocks([self.nodes[0], pruned_node])
 
-        # Tidecoin regtest keeps PruneAfterHeight=1000 even with -fastprune.
+        # Quidpay regtest keeps PruneAfterHeight=1000 even with -fastprune.
         self.generate(self.nodes[0], 900, sync_fun=self.no_op)
         self.sync_blocks([self.nodes[0], pruned_node])
         pruneheight = pruned_node.pruneblockchain(300)

@@ -3,7 +3,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 #
-# Select Tidecoin fixed seeds from a DNS seeder crawler report.
+# Select Quidpay fixed seeds from a DNS seeder crawler report.
 #
 
 import argparse
@@ -36,7 +36,7 @@ PATTERN_I2P = re.compile(r"^([a-z2-7]{52}\.b32\.i2p):(\d{1,5})$")
 # Comments use SAFE_CHARS_UA_COMMENT from both implementations. Review this list
 # when releasing another version; user agents are claims, not authentication.
 PATTERN_AGENT = re.compile(
-    r"/(?:Tidecoin:1\.0\.0|TidecoinCore:0\.18\.3)"
+    r"/(?:Quidpay:1\.0\.0|QuidpayCore:0\.18\.3)"
     r"(?:\([A-Za-z0-9 .,;_?@-]*\))?/")
 
 def parseline(line: str) -> Union[dict, None]:
@@ -187,7 +187,7 @@ def ip_stats(ips: list[dict]) -> str:
     return f"{hist['ipv4']:6d} {hist['ipv6']:6d} {hist['onion']:6d} {hist['i2p']:6d} {hist['cjdns']:6d}"
 
 def parse_args():
-    argparser = argparse.ArgumentParser(description='Generate a list of Tidecoin node seed IP addresses.')
+    argparser = argparse.ArgumentParser(description='Generate a list of Quidpay node seed IP addresses.')
     argparser.add_argument("-a","--asmap", help='the location of the asmap asn database file (required)', required=True)
     argparser.add_argument("-s","--seeds", help='the location of the DNS seeds file (required)', required=True)
     argparser.add_argument("-m", "--minblocks", help="The minimum number of blocks each node must have", default=MIN_BLOCKS, type=int)
@@ -232,14 +232,14 @@ def main():
     }
     ips = [ip for ip in ips if ip['uptime'] > req_uptime[ip['net']]]
     print(f'{ip_stats(ips):s} Require minimum uptime', file=sys.stderr)
-    # Require an explicitly supported Tidecoin user agent, including legacy nodes.
+    # Require an explicitly supported Quidpay user agent, including legacy nodes.
     ips = [ip for ip in ips if PATTERN_AGENT.fullmatch(ip['agent'])]
-    print(f'{ip_stats(ips):s} Require a supported Tidecoin user agent', file=sys.stderr)
+    print(f'{ip_stats(ips):s} Require a supported Quidpay user agent', file=sys.stderr)
     # Sort by availability (and use last success as tie breaker)
     ips.sort(key=lambda x: (x['uptime'], x['lastsuccess'], x['ip']), reverse=True)
-    # Filter out hosts with multiple Tidecoin ports, these are likely abusive
+    # Filter out hosts with multiple Quidpay ports, these are likely abusive
     ips = filtermultiport(ips)
-    print(f'{ip_stats(ips):s} Filter out hosts with multiple Tidecoin ports', file=sys.stderr)
+    print(f'{ip_stats(ips):s} Filter out hosts with multiple Quidpay ports', file=sys.stderr)
     # Look up ASNs and limit results, both per ASN and globally.
     ips = filterbyasn(asmap, ips, MAX_SEEDS_PER_ASN, NSEEDS)
     print(f'{ip_stats(ips):s} Look up ASNs and limit results per ASN and per net', file=sys.stderr)

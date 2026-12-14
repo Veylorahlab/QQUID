@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <crypto/yespower/tidecoin_pow.h>
+#include <crypto/yespower/quidpay_pow.h>
 #include <test/util/setup_common.h>
 
 #include <array>
@@ -20,8 +20,8 @@ BOOST_AUTO_TEST_CASE(yespower_tls_link_smoke_test)
     uint256 out_zero;
     uint256 out_one;
 
-    bool ret_zero = TidecoinYespowerHash(input_zero, out_zero);
-    bool ret_one = TidecoinYespowerHash(input_one, out_one);
+    bool ret_zero = QuidpayYespowerHash(input_zero, out_zero);
+    bool ret_one = QuidpayYespowerHash(input_one, out_one);
 
     BOOST_CHECK(ret_zero);
     BOOST_CHECK(ret_one);

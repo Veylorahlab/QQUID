@@ -146,7 +146,7 @@ class BytesPerSigOpTest(BitcoinTestFramework):
         # Make a 2-transaction package which fails vbyte checks even though
         # separately they would work.
         # Pick bytespersigop so each tx remains individually acceptable while the
-        # 2-tx package exceeds ancestor package size limits on Tidecoin policy.
+        # 2-tx package exceeds ancestor package size limits on Quidpay policy.
         self.restart_node(0, extra_args=["-bytespersigop=6051","-permitbaremultisig=1"])
 
         def create_bare_multisig_tx(utxo_to_spend=None):

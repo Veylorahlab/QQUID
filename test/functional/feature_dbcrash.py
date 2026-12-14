@@ -51,7 +51,7 @@ class ChainstateWriteCrashTest(BitcoinTestFramework):
         self.rpc_timeout = 480
         self.supports_cli = False
 
-        # Use the minimum allowed mempool size on Tidecoin.
+        # Use the minimum allowed mempool size on Quidpay.
         self.base_args = [
             "-maxmempool=10",
             "-dbbatchsize=200000",

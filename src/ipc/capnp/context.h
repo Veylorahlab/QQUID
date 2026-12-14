@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_IPC_CAPNP_CONTEXT_H
-#define TIDECOIN_IPC_CAPNP_CONTEXT_H
+#ifndef QUIDPAY_IPC_CAPNP_CONTEXT_H
+#define QUIDPAY_IPC_CAPNP_CONTEXT_H
 
 #include <ipc/context.h>
 
@@ -20,4 +20,4 @@ struct Context : ipc::Context
 } // namespace capnp
 } // namespace ipc
 
-#endif // TIDECOIN_IPC_CAPNP_CONTEXT_H
+#endif // QUIDPAY_IPC_CAPNP_CONTEXT_H

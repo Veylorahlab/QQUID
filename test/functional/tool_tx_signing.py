@@ -28,7 +28,7 @@ class TxSigningTest(BitcoinTestFramework):
 
     def skip_test_if_missing_module(self):
         self.skip_if_no_wallet()
-        self.skip_if_no_tidecoin_tx()
+        self.skip_if_no_quidpay_tx()
 
     def setup_network(self):
         # Independent nodes compare the two eras; only the strict node needs

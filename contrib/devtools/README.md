@@ -147,11 +147,11 @@ options, as all its configuration is set at the top of the file. It runs many ti
 pypy3 contrib/devtools/headerssync-params.py
 ```
 
-gen-tidecoin-conf.sh
+gen-quidpay-conf.sh
 ====================
 
-Generates a tidecoin.conf file in `share/examples/` by parsing the output from `quidpayd --help`. This script is run during the
-release process to include a tidecoin.conf with the release binaries and can also be run by users to generate a file locally.
+Generates a quidpay.conf file in `share/examples/` by parsing the output from `quidpayd --help`. This script is run during the
+release process to include a quidpay.conf with the release binaries and can also be run by users to generate a file locally.
 Help is read with a temporary data directory, configuration disabled and persistent settings disabled.
 A failed help/version command stops generation before the existing output is opened.
 When generating a file as part of the release process, make sure to commit the changes after running the script.
@@ -161,7 +161,7 @@ To use it with a different build directory, set `BUILDDIR`.
 For example:
 
 ```bash
-BUILDDIR=$PWD/my-build-dir contrib/devtools/gen-tidecoin-conf.sh
+BUILDDIR=$PWD/my-build-dir contrib/devtools/gen-quidpay-conf.sh
 ```
 
 circular-dependencies.py

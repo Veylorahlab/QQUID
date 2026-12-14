@@ -16,7 +16,7 @@ macOS comes with a built-in Terminal located in:
 ### 1. Xcode Command Line Tools
 
 The Xcode Command Line Tools are a collection of build tools for macOS.
-These tools must be installed in order to build Tidecoin from source.
+These tools must be installed in order to build Quidpay from source.
 
 To install, run the following command from your terminal:
 
@@ -64,14 +64,14 @@ install anything.
 If you do not need IPC functionality (see [multiprocess.md](multiprocess.md))
 you can omit `capnp` and use `-DENABLE_IPC=OFF` in the `cmake -B` step below.
 
-### 4. Clone Tidecoin repository
+### 4. Clone Quidpay repository
 
 `git` should already be installed by default on your system.
-Now that all the required dependencies are installed, let's clone the Tidecoin repository to a directory.
+Now that all the required dependencies are installed, let's clone the Quidpay repository to a directory.
 All build scripts and commands will run from this directory.
 
 ``` bash
-git clone https://github.com/tidecoin/tidecoin.git
+git clone https://github.com/Veylorahlab/QQUID.git
 ```
 
 ### 5. Install Optional Dependencies
@@ -80,7 +80,7 @@ git clone https://github.com/tidecoin/tidecoin.git
 
 ###### Qt
 
-Tidecoin includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
+Quidpay includes a GUI built with the cross-platform Qt Framework. To compile the GUI, we need to install
 Qt, libqrencode and pass `-DBUILD_GUI=ON`. Skip if you don't intend to use the GUI.
 
 ``` bash
@@ -130,14 +130,14 @@ brew install python
 
 #### Deploy Dependencies
 
-You can [deploy](#3-deploy-optional) a `.zip` containing the Tidecoin application.
+You can [deploy](#3-deploy-optional) a `.zip` containing the Quidpay application.
 It is required that you have `python` and `zip` installed.
 
-## Building Tidecoin
+## Building Quidpay
 
 ### 1. Configuration
 
-There are many ways to configure Tidecoin, here are a few common examples:
+There are many ways to configure Quidpay, here are a few common examples:
 
 ##### Wallet (only SQlite) and GUI Support:
 
@@ -166,7 +166,7 @@ cmake -B build -LH
 ### 2. Compile
 
 After configuration, you are ready to compile.
-Run the following in your terminal to compile Tidecoin:
+Run the following in your terminal to compile Quidpay:
 
 ``` bash
 cmake --build build     # Append "-j N" here for N parallel jobs.
@@ -181,14 +181,14 @@ You can also create a  `.zip` containing the `.app` bundle by running the follow
 cmake --build build --target deploy
 ```
 
-## Running Tidecoin
+## Running Quidpay
 
-Tidecoin should now be available at `./build/bin/quidpayd`.
+Quidpay should now be available at `./build/bin/quidpayd`.
 If you compiled support for the GUI, it should be available at `./build/bin/quidpay-qt`.
 
-There is also a multifunction command line interface at `./build/bin/tidecoin`
-supporting subcommands like `tidecoin node`, `tidecoin gui`, `tidecoin rpc`, and
-others that can be listed with `tidecoin help`.
+There is also a multifunction command line interface at `./build/bin/quidpay`
+supporting subcommands like `quidpay node`, `quidpay gui`, `quidpay rpc`, and
+others that can be listed with `quidpay help`.
 
 The first time you run `quidpayd` or `quidpay-qt`, it will start downloading the blockchain.
 This process could take many hours, or even days on slower than average systems.
@@ -196,29 +196,29 @@ This process could take many hours, or even days on slower than average systems.
 By default, blockchain and wallet data files will be stored in:
 
 ``` bash
-/Users/${USER}/Library/Application Support/Tidecoin/
+/Users/${USER}/Library/Application Support/Quidpay/
 ```
 
 Before running, you may create an empty configuration file:
 
 ```shell
-mkdir -p "/Users/${USER}/Library/Application Support/Tidecoin"
+mkdir -p "/Users/${USER}/Library/Application Support/Quidpay"
 
-touch "/Users/${USER}/Library/Application Support/Tidecoin/tidecoin.conf"
+touch "/Users/${USER}/Library/Application Support/Quidpay/quidpay.conf"
 
-chmod 600 "/Users/${USER}/Library/Application Support/Tidecoin/tidecoin.conf"
+chmod 600 "/Users/${USER}/Library/Application Support/Quidpay/quidpay.conf"
 ```
 
 You can monitor the download process by looking at the debug.log file:
 
 ```shell
-tail -f $HOME/Library/Application\ Support/Tidecoin/debug.log
+tail -f $HOME/Library/Application\ Support/Quidpay/debug.log
 ```
 
 ## Other commands:
 
 ```shell
-./build/bin/quidpayd -daemon      # Starts the tidecoin daemon.
+./build/bin/quidpayd -daemon      # Starts the quidpay daemon.
 ./build/bin/quidpay-cli --help    # Outputs a list of command-line options.
 ./build/bin/quidpay-cli help      # Outputs a list of RPC commands when the daemon is running.
 ./build/bin/quidpay-qt -server # Starts the quidpay-qt server mode, allows quidpay-cli control

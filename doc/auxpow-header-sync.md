@@ -1,7 +1,7 @@
 # AuxPoW header synchronization
 
 An AuxPoW header includes the child header and its parent proof. Its size varies
-with the proof. Tidecoin therefore limits a P2P `headers` reply by both count and
+with the proof. Quidpay therefore limits a P2P `headers` reply by both count and
 bytes. Implementations exchanging AuxPoW headers must use the same continuation
 rule; a short reply by count does not necessarily mean the peer has reached its
 tip.

@@ -1,13 +1,13 @@
 # Quidpay
 
-Quidpay is a CPU-mined, post-quantum cryptocurrency forked from Tidecoin Core 1.0.0
-(MIT licence, upstream commit `7cd86e4`). This file lists every place Quidpay
-deliberately differs from Tidecoin, and how it is designed to resist known
+Quidpay is a CPU-mined, post-quantum cryptocurrency derived from Bitcoin Core
+(MIT licence). This file lists every place Quidpay
+deliberately differs from the base code, and how it is designed to resist known
 quantum attacks. No part of Quidpay has had an independent audit yet.
 
 ## Launch rules
 
-| Rule | Quidpay | Tidecoin |
+| Rule | Quidpay | Base code |
 | --- | --- | --- |
 | Supply cap | None. Permanent tail emission (see below). `MAX_MONEY` is 200,000,000 QPAY, a per-amount sanity bound only | 21,000,000 cap |
 | Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever | Quarters until zero, 262,800 blocks |
@@ -62,7 +62,7 @@ amount (an output, a transaction's inputs or outputs, a fee). It is set to
 sums (64 transactions at up to 2 × `MAX_MONEY`) still fit in 64 bits, checked
 by a `static_assert` in `src/txmempool.cpp`.
 
-`nPQRulesStartHeight` (in `src/consensus/params.h`) splits Tidecoin's single
+`nPQRulesStartHeight` (in `src/consensus/params.h`) splits the base code's single
 "AuxPoW era" into two switches. The post-quantum script and signature rules
 (strict PQ verification, witness v1 512-bit, `OP_SHA512`, all signature schemes)
 apply from block 0. AuxPoW, which would switch proof of work to scrypt and let
@@ -201,7 +201,7 @@ For comparison, a block full of ordinary one-signature spends takes about
 
 Code: `SigCheckWeight` and `CheckPQSignatureLimited` in
 `src/script/interpreter.cpp`. Tests: `src/test/sig_check_limit_tests.cpp`.
-Benchmark: `bench_tidecoin -filter='SigCheck.*'` (each prints the input weight
+Benchmark: `bench_quidpay -filter='SigCheck.*'` (each prints the input weight
 and sigop count it uses).
 
 ## No stealth addresses
@@ -228,7 +228,7 @@ do against known quantum attacks. None of it has been independently audited yet
 | Spending signatures | Designed to resist known quantum attacks; independent audit pending | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
 | Strongest default | Designed to resist known quantum attacks; independent audit pending | New wallets use ML-DSA-87 (category 5). |
 | Backup if lattices fall | Designed to resist known quantum attacks; independent audit pending | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
-| Falcon-512 legacy signing bug | Not accepted on Quidpay; independent audit pending | Tidecoin's pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
+| Falcon-512 legacy signing bug | Not accepted on Quidpay; independent audit pending | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
 | Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are designed to resist known quantum attacks at a lower security level. Wallets never pick them by default. A soft fork could retire them later. |
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
 | Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
@@ -244,7 +244,7 @@ The smallest unit, 0.00000001 QPAY, is called a **quidlet** (Bitcoin's "satoshi"
 RPC help, fee-rate units (`quidlet/vB`, `QPAY/kvB`) and the GUI unit list use the
 new names. Internal variable names are unchanged.
 
-| Setting | Tidecoin | Quidpay |
+| Setting | Base code | Quidpay |
 |---|---|---|
 | Minimum relay fee (`DEFAULT_MIN_RELAY_TX_FEE`) | 0.1 quidlet/vB | 1 quidlet/vB |
 | Incremental relay fee (RBF, mempool trim) | 0.1 quidlet/vB | 1 quidlet/vB |
@@ -263,13 +263,13 @@ by 10.
 
 Quidpay retargets difficulty every block from block 1 (`nPerBlockRetargetHeight
 = 0` on mainnet and testnet; `UsePerBlockRetarget` in `src/pow.cpp`). It uses
-the per-block rule Tidecoin reserved for its AuxPoW era: the average target of
+the per-block rule the base code reserved for its AuxPoW era: the average target of
 the last 17 blocks, scaled by their median-time-past timespan, damped by a
 factor of 4. Each new target must stay between 84% and 132% of the average
 target (at most about 19% more difficulty or about 24% less per block). The
 first 17 blocks use the minimum difficulty.
 
-Tidecoin's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
+The base code's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
 new chain it had three problems: its 256-bit multiplication overflows while
 difficulty is low, so difficulty jumped thousands of times at the first
 retarget and could not fall again; whoever mined first could take the first
@@ -351,7 +351,6 @@ watching the network, not by code alone.
 
 ## Still to do before launch
 
-- Rename binaries and remaining "Tidecoin" strings.
 - DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).
 - Run the full functional test suite and fix fallout from the changed defaults.
 - Independent security audit: see `doc/quidpay-audit-scope.md`.

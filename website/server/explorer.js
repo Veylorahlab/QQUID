@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Copyright (c) 2026 The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+//
 // Quidpay website and explorer API.
 //
 // Serves the static site from ../public and a small read-only JSON API under

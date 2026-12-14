@@ -508,7 +508,7 @@ class FullBlockTest(BitcoinTestFramework):
         b39_outputs = 0
         b39_sigops_per_output = 6
 
-        # Tidecoin is PQ-only. Keep sigop accounting identical (6 CHECKSIG ops)
+        # Quidpay is PQ-only. Keep sigop accounting identical (6 CHECKSIG ops)
         # while avoiding legacy P2SH signature satisfaction requirements.
         redeem_script = CScript([OP_FALSE, OP_IF] + [OP_CHECKSIG] * b39_sigops_per_output + [OP_ENDIF, OP_TRUE])
         p2sh_script = script_to_p2sh_script(redeem_script)
@@ -682,7 +682,7 @@ class FullBlockTest(BitcoinTestFramework):
         self.move_tip(44)
         b47 = self.next_block(47)
         target = uint256_from_compact(b47.nBits)
-        # In Tidecoin tests, block.solve() uses scrypt PoW. In upstream Bitcoin,
+        # In Quidpay tests, block.solve() uses scrypt PoW. In upstream Bitcoin,
         # PoW validity is checked against the header hash. Build an invalid block
         # for whichever PoW metric this test framework exposes.
         if hasattr(b47, "scrypt_pow_int"):

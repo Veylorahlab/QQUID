@@ -23,7 +23,7 @@ static std::string FormatException(const std::exception* pex, std::string_view t
     char pszModule[MAX_PATH] = "";
     GetModuleFileNameA(nullptr, pszModule, sizeof(pszModule));
 #else
-    const char* pszModule = "tidecoin";
+    const char* pszModule = "quidpay";
 #endif
     if (pex)
         return strprintf(

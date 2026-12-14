@@ -1,4 +1,4 @@
-# Support for signing transactions outside of Tidecoin
+# Support for signing transactions outside of Quidpay
 
 Builds with external signer support provide a command interface for PQ signing.
 A bounded workflow using fixed public descriptors is covered by software tests
@@ -8,7 +8,7 @@ require separate validation.
 
 ## Configuring the command
 
-`-signer` specifies an executable followed by any fixed arguments. Tidecoin adds
+`-signer` specifies an executable followed by any fixed arguments. Quidpay adds
 the operation-specific arguments and starts the process directly. It does not
 invoke a shell. The executable can be an absolute path or a name resolved through
 the process search path.
@@ -27,7 +27,7 @@ The command uses the same quoting rules on all platforms:
 - Environment variables, `~`, wildcards, pipes, redirection and command
   substitutions are not expanded or interpreted.
 
-For example, the value in `tidecoin.conf` can include a path with spaces and a
+For example, the value in `quidpay.conf` can include a path with spaces and a
 fixed argument with spaces:
 
 ```ini
@@ -52,7 +52,7 @@ signer='\\server\share\Signer\signer.exe'
 
 These are alternative settings; specify only the command you intend to use.
 For command-line invocation, the surrounding shell must also preserve the
-quotes intended for Tidecoin. For example, in a POSIX shell:
+quotes intended for Quidpay. For example, in a POSIX shell:
 
 ```sh
 quidpayd -signer='"/opt/signer tools/signer" --device "device name"'
@@ -168,7 +168,7 @@ hash types must match the request (ALL by default). Previously verified finalize
 inputs retain their existing hash types even if finalization removed their
 sighash metadata. Every returned final script
 must verify against the retained transaction and UTXO under the applicable
-Tidecoin script rules. Each new partial signature is checked against the retained
+Quidpay script rules. Each new partial signature is checked against the retained
 transaction and script, and new legacy partials and finals require the full
 previous transaction. The signer's `complete` claim is ignored. Partial updates
 can remain incomplete even when their individual signatures verify; a completed
@@ -185,4 +185,4 @@ policy. Use normal transaction validation before broadcast.
 recovery metadata separately, or retain a full wallet backup. Public-only fixed
 keys may prevent private descriptor serialization. The compatibility RPCs
 `gethdkeys` and `createwalletdescriptor` do not provide BIP32/xpub operations in
-Tidecoin; their help directs callers to PQHD seed IDs and public descriptors.
+Quidpay; their help directs callers to PQHD seed IDs and public descriptors.

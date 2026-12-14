@@ -2,7 +2,7 @@
 # Copyright (c) 2026 The Tidecoin developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Offline regression tests for Tidecoin seed selection and header generation."""
+"""Offline regression tests for Quidpay seed selection and header generation."""
 
 import ipaddress
 from pathlib import Path
@@ -23,11 +23,11 @@ class SeedAgentTest(unittest.TestCase):
     def test_supported_agents(self):
         # Derived from current UA_NAME/CLIENT_VERSION and the legacy 0.18.3 sources.
         for agent in (
-            "/Tidecoin:1.0.0/",
-            "/TidecoinCore:0.18.3/",
-            "/Tidecoin:1.0.0(node one; archive)/",
-            "/TidecoinCore:0.18.3(legacy node; operator@example.test)/",
-            "/Tidecoin:1.0.0()/",
+            "/Quidpay:1.0.0/",
+            "/QuidpayCore:0.18.3/",
+            "/Quidpay:1.0.0(node one; archive)/",
+            "/QuidpayCore:0.18.3(legacy node; operator@example.test)/",
+            "/Quidpay:1.0.0()/",
         ):
             with self.subTest(agent=agent):
                 self.assertIsNotNone(makeseeds.PATTERN_AGENT.fullmatch(agent))
@@ -37,26 +37,26 @@ class SeedAgentTest(unittest.TestCase):
             "/Satoshi:29.0.0/",
             "/Satoshi:0.18.3/",
             "/Other:1.0.0/",
-            "/TidecoinCore:0.18.2/",
-            "/TidecoinCore:0.18.30/",
-            "/Tidecoin:1.0.00/",
-            "/Tidecoin:1x0x0/",
-            "/Tidecoin:1.0.0evil/",
-            "/Tidecoin:1.0.0/extra",
-            "/Tidecoin:1.0.0/\n",
-            "/Tidecoin:1.0.0(unclosed/",
-            "/Tidecoin:1.0.0(other/agent)/",
-            "Tidecoin:1.0.0",
+            "/QuidpayCore:0.18.2/",
+            "/QuidpayCore:0.18.30/",
+            "/Quidpay:1.0.00/",
+            "/Quidpay:1x0x0/",
+            "/Quidpay:1.0.0evil/",
+            "/Quidpay:1.0.0/extra",
+            "/Quidpay:1.0.0/\n",
+            "/Quidpay:1.0.0(unclosed/",
+            "/Quidpay:1.0.0(other/agent)/",
+            "Quidpay:1.0.0",
         ):
             with self.subTest(agent=agent):
                 self.assertIsNone(makeseeds.PATTERN_AGENT.fullmatch(agent))
 
     def test_parser_preserves_comments(self):
         for agent in (
-            "/Tidecoin:1.0.0/",
-            "/TidecoinCore:0.18.3/",
-            "/Tidecoin:1.0.0(node one; node two)/",
-            "/TidecoinCore:0.18.3(legacy node; backup)/",
+            "/Quidpay:1.0.0/",
+            "/QuidpayCore:0.18.3/",
+            "/Quidpay:1.0.0(node one; node two)/",
+            "/QuidpayCore:0.18.3(legacy node; backup)/",
         ):
             with self.subTest(agent=agent):
                 parsed = makeseeds.parseline(crawler_line("1.1.1.1:8755", agent))
@@ -65,9 +65,9 @@ class SeedAgentTest(unittest.TestCase):
                 self.assertEqual(parsed["port"], 8755)
 
     def test_parser_rejects_incomplete_agent_field(self):
-        prefix = crawler_line("1.1.1.1:8755", "/Tidecoin:1.0.0/").split('"')[0]
-        for line in (prefix, prefix + '"', prefix + '"/Tidecoin:1.0.0/',
-                     prefix + '/Tidecoin:1.0.0/', "", "# comment\n"):
+        prefix = crawler_line("1.1.1.1:8755", "/Quidpay:1.0.0/").split('"')[0]
+        for line in (prefix, prefix + '"', prefix + '"/Quidpay:1.0.0/',
+                     prefix + '/Quidpay:1.0.0/', "", "# comment\n"):
             with self.subTest(line=line):
                 self.assertIsNone(makeseeds.parseline(line))
 
@@ -80,16 +80,16 @@ class SeedAgentTest(unittest.TestCase):
             ])
             (root / "asmap.dat").write_bytes(asmap.to_binary())
             fixtures = [
-                crawler_line("1.1.1.1:8755", "/Tidecoin:1.0.0/"),
-                crawler_line("1.1.1.2:8755", "/Tidecoin:1.0.0(node one; archive)/"),
-                crawler_line("2.1.1.1:8755", "/TidecoinCore:0.18.3/"),
-                crawler_line("2.1.1.2:8755", "/TidecoinCore:0.18.3(legacy node)/"),
+                crawler_line("1.1.1.1:8755", "/Quidpay:1.0.0/"),
+                crawler_line("1.1.1.2:8755", "/Quidpay:1.0.0(node one; archive)/"),
+                crawler_line("2.1.1.1:8755", "/QuidpayCore:0.18.3/"),
+                crawler_line("2.1.1.2:8755", "/QuidpayCore:0.18.3(legacy node)/"),
                 crawler_line("3.1.1.1:8755", "/Satoshi:29.0.0/"),
-                crawler_line("3.1.1.2:8755", "/Tidecoin:1.0.0/", services="0"),
-                crawler_line("3.1.1.3:8755", "/TidecoinCore:0.18.3/", blocks=999),
-                crawler_line("3.1.1.4:8755", "/Tidecoin:1.0.0/", uptime=50),
-                crawler_line("3.1.1.5:8755", "/TidecoinCore:0.18.3/", good=0),
-                crawler_line("3.1.1.6:8755", "/Tidecoin:1.0.0/extra"),
+                crawler_line("3.1.1.2:8755", "/Quidpay:1.0.0/", services="0"),
+                crawler_line("3.1.1.3:8755", "/QuidpayCore:0.18.3/", blocks=999),
+                crawler_line("3.1.1.4:8755", "/Quidpay:1.0.0/", uptime=50),
+                crawler_line("3.1.1.5:8755", "/QuidpayCore:0.18.3/", good=0),
+                crawler_line("3.1.1.6:8755", "/Quidpay:1.0.0/extra"),
             ]
             (root / "crawler.txt").write_text("".join(fixtures), encoding="utf8")
             result = subprocess.run([

@@ -81,7 +81,7 @@ TEST_FRAMEWORK_UNIT_TESTS = 'feature_framework_unit_tests.py'
 EXTENDED_SCRIPTS = [
     # These tests are not run by default.
     # Longest test should go first, to favor running tests in parallel
-    # Tidecoin's 60-second block interval makes assumevalid burial require a
+    # Quidpay's 60-second block interval makes assumevalid burial require a
     # ~22k-block chain, which is too expensive and flaky for the default matrix.
     'feature_assumevalid.py',
     'feature_pruning.py',
@@ -203,11 +203,11 @@ BASE_SCRIPTS = [
     'interface_zmq.py',
     'rpc_invalid_address_message.py',
     'rpc_validateaddress.py',
-    'interface_tidecoin_cli.py',
+    'interface_quidpay_cli.py',
     'feature_bind_extra.py',
     'mempool_resurrect.py',
     'wallet_txn_doublespend.py --mineblock',
-    'tool_tidecoin_chainstate.py',
+    'tool_quidpay_chainstate.py',
     'tool_wallet.py',
     'tool_utils.py',
     'tool_tx_signing.py',
@@ -459,7 +459,7 @@ def main():
     parser.add_argument('--failfast', '-F', action='store_true', help='stop execution after the first test failure')
     parser.add_argument('--filter', help='filter scripts to run by regular expression')
     parser.add_argument("--nocleanup", dest="nocleanup", default=False, action="store_true",
-                        help="Leave tidecoinds and test.* datadir on exit or error")
+                        help="Leave quidpayds and test.* datadir on exit or error")
     parser.add_argument('--resultsfile', '-r', help='store test results (as CSV) to the provided file')
 
     args, unknown_args = parser.parse_known_args()
@@ -508,9 +508,9 @@ def main():
         assert results_filepath.parent.exists(), "Results file parent directory does not exist"
         logging.debug("Test results will be written to " + str(results_filepath))
 
-    enable_tidecoind = config["components"].getboolean("ENABLE_TIDECOIND")
+    enable_quidpayd = config["components"].getboolean("ENABLE_QUIDPAYD")
 
-    if not enable_tidecoind:
+    if not enable_quidpayd:
         print("No functional tests to run.")
         print("Re-compile with the -DBUILD_DAEMON=ON build option")
         sys.exit(1)
@@ -634,7 +634,7 @@ def run_tests(*, test_list, build_dir, src_dir, tmpdir, jobs=1, enable_coverage=
     # Warn if there is not enough space on the testing dir
     min_space = MIN_FREE_SPACE + (jobs - 1) * ADDITIONAL_SPACE_PER_JOB
     if shutil.disk_usage(tmpdir).free < min_space:
-        print(f"{BOLD[1]}WARNING!{BOLD[0]} There may be insufficient free space in {tmpdir} to run the Tidecoin functional test suite. "
+        print(f"{BOLD[1]}WARNING!{BOLD[0]} There may be insufficient free space in {tmpdir} to run the Quidpay functional test suite. "
               f"Running the test suite with fewer than {min_space // (1024 * 1024)} MB of free space might cause tests to fail.")
 
     tests_dir = f"{build_dir}/test/functional/"

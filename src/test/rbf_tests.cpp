@@ -199,7 +199,7 @@ BOOST_FIXTURE_TEST_CASE(rbf_conflicts_calculator, TestChain100Setup)
     // At this point, we should have 2 clusters in the mempool, each with 52
     // transactions.
 
-    // Two bounded clusters still exceed Tidecoin's 100 unique-removal guard.
+    // Two bounded clusters still exceed Quidpay's 100 unique-removal guard.
     const auto parent_entry_1 = pool.GetIter(parent_tx_1->GetHash()).value();
     const auto parent_entry_2 = pool.GetIter(parent_tx_2->GetHash()).value();
     const auto conflicting_transaction = make_tx({parent_tx_1, parent_tx_2}, {50 * CENT});
@@ -239,7 +239,7 @@ BOOST_FIXTURE_TEST_CASE(rbf_conflicts_calculator, TestChain100Setup)
     }
 
     // 100 directly conflicting clusters pass the cluster count guard, but their
-    // descendants exceed Tidecoin's separate unique-removal guard.
+    // descendants exceed Quidpay's separate unique-removal guard.
     CTxMemPool::setEntries conflicts;
     for (auto i = 0; i < 100; ++i) {
         conflicts.insert(pool.GetIter(direct_children[i]->GetHash()).value());

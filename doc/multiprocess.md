@@ -1,4 +1,4 @@
-# Multiprocess Tidecoin
+# Multiprocess Quidpay
 
 _This document describes usage of the multiprocess feature. For design information, see the [design/multiprocess.md](design/multiprocess.md) file._
 
@@ -19,17 +19,17 @@ Specifying `-DENABLE_IPC=ON` requires [Cap'n Proto](https://capnproto.org/) to b
 Alternatively the [depends system](../depends) can be used to avoid needing to install local dependencies:
 
 ```
-cd <TIDECOIN_SOURCE_DIRECTORY>
+cd <QUIDPAY_SOURCE_DIRECTORY>
 make -C depends NO_QT=1
 # Set host platform to output of gcc -dumpmachine or clang -dumpmachine or check the depends/ directory for the generated subdirectory name
 HOST_PLATFORM="x86_64-pc-linux-gnu"
 cmake -B build --toolchain=depends/$HOST_PLATFORM/toolchain.cmake
 cmake --build build
-build/bin/tidecoin -m node -regtest -printtoconsole -debug=ipc
-TIDECOIN_CMD="tidecoin -m" build/test/functional/test_runner.py
+build/bin/quidpay -m node -regtest -printtoconsole -debug=ipc
+QUIDPAY_CMD="quidpay -m" build/test/functional/test_runner.py
 ```
 
-`TIDECOIN_CMD` is the functional test framework environment variable for invoking the Tidecoin wrapper in multiprocess mode.
+`QUIDPAY_CMD` is the functional test framework environment variable for invoking the Quidpay wrapper in multiprocess mode.
 
 The `cmake` build will pick up settings and library locations from the depends directory, so there is no need to pass `-DENABLE_IPC=ON` as a separate flag when using the depends system (it's controlled by the `NO_IPC=1` option).
 
@@ -39,13 +39,13 @@ When cross-compiling and not using depends, native code generation tools from [l
 
 ### External libmultiprocess installation
 
-By default when `-DENABLE_IPC=ON` is enabled, the libmultiprocess sources at [../src/ipc/libmultiprocess/](../src/ipc/libmultiprocess/) are built as part of the Tidecoin CMake build, but alternately an external [libmultiprocess](https://github.com/bitcoin-core/libmultiprocess/) CMake package can be used instead by following its [installation instructions](https://github.com/bitcoin-core/libmultiprocess/blob/master/doc/install.md) and specifying `-DWITH_EXTERNAL_LIBMULTIPROCESS=ON` to the Tidecoin build, so it will use the external package instead of the sources. This can be useful when making changes to the upstream project. If libmultiprocess is not installed in a default system location it is possible to specify the [`CMAKE_PREFIX_PATH`](https://cmake.org/cmake/help/latest/envvar/CMAKE_PREFIX_PATH.html) environment variable to point to the installation prefix where libmultiprocess is installed.
+By default when `-DENABLE_IPC=ON` is enabled, the libmultiprocess sources at [../src/ipc/libmultiprocess/](../src/ipc/libmultiprocess/) are built as part of the Quidpay CMake build, but alternately an external [libmultiprocess](https://github.com/bitcoin-core/libmultiprocess/) CMake package can be used instead by following its [installation instructions](https://github.com/bitcoin-core/libmultiprocess/blob/master/doc/install.md) and specifying `-DWITH_EXTERNAL_LIBMULTIPROCESS=ON` to the Quidpay build, so it will use the external package instead of the sources. This can be useful when making changes to the upstream project. If libmultiprocess is not installed in a default system location it is possible to specify the [`CMAKE_PREFIX_PATH`](https://cmake.org/cmake/help/latest/envvar/CMAKE_PREFIX_PATH.html) environment variable to point to the installation prefix where libmultiprocess is installed.
 
 ## Usage
 
-Recommended way to use multiprocess binaries is to invoke the `tidecoin` wrapper like `tidecoin -m node -debug=ipc` or `tidecoin -m gui -printtoconsole -debug=ipc`.
+Recommended way to use multiprocess binaries is to invoke the `quidpay` wrapper like `quidpay -m node -debug=ipc` or `quidpay -m gui -printtoconsole -debug=ipc`.
 
-When the `-m` (`--multiprocess`) option is used, the `tidecoin` command executes multiprocess binaries instead of monolithic ones (`quidpay-node` instead of `quidpayd`, and `quidpay-gui` instead of `quidpay-qt`). The multiprocess binaries can also be invoked directly, but this is not recommended as they may change or be renamed in the future, and they are not installed in the PATH.
+When the `-m` (`--multiprocess`) option is used, the `quidpay` command executes multiprocess binaries instead of monolithic ones (`quidpay-node` instead of `quidpayd`, and `quidpay-gui` instead of `quidpay-qt`). The multiprocess binaries can also be invoked directly, but this is not recommended as they may change or be renamed in the future, and they are not installed in the PATH.
 
 The multiprocess binaries currently function the same as the monolithic binaries, except they support an `-ipcbind` option.
 

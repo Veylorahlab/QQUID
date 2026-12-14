@@ -15,7 +15,7 @@ src:*/pq/falcon-*/rng.c
 src:*/pq/falcon-*/sign.c
 src:*/pq/falcon-*/vrfy.c
 # The legacy norm check accumulates modulo 2^32 and records overflow in ng.
-fun:tidecoin_falcon512_is_short_legacy
+fun:quidpay_falcon512_is_short_legacy
 # Montgomery reduction and KEM coefficient/mask operations use unsigned modular
 # intermediates, then select the intended low bits.
 fun:PQCLEAN_MLDSA*_CLEAN_montgomery_reduce

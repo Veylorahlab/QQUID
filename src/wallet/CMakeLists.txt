@@ -3,7 +3,7 @@
 # file COPYING or https://opensource.org/license/mit/.
 
 # Wallet functionality used by quidpayd and quidpay-wallet executables.
-add_library(tidecoin_wallet STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_wallet STATIC EXCLUDE_FROM_ALL
   coincontrol.cpp
   coinselection.cpp
   context.cpp
@@ -47,10 +47,10 @@ if(NOT wallet_sqlite_target)
   message(FATAL_ERROR "SQLite target not found")
 endif()
 
-target_link_libraries(tidecoin_wallet
+target_link_libraries(quidpay_wallet
   PRIVATE
     core_interface
-    tidecoin_common
+    quidpay_common
     ${wallet_sqlite_target}
     univalue
     Boost::headers

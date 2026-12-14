@@ -1,6 +1,6 @@
-# Multisig Tutorial (Tidecoin)
+# Multisig Tutorial (Quidpay)
 
-This tutorial shows a real Tidecoin multisig workflow using descriptor wallets and
+This tutorial shows a real Quidpay multisig workflow using descriptor wallets and
 PSBTs.
 
 ## Requirements
@@ -179,7 +179,7 @@ if [ -n "$seq_hex" ]; then
 fi
 ```
 
-## 10. Important Tidecoin notes
+## 10. Important Quidpay notes
 
 - This tutorial uses explicit PQ pubkeys in descriptors.
 - `sortedmulti(...)` is recommended so key order does not affect script

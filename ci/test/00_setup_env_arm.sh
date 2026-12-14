@@ -21,4 +21,4 @@ export CI_LIMIT_STACK_SIZE=1
 # This could be removed once the ABI change warning does not show up by default
 # Some arm64 runners cannot execute 32-bit ARM code natively, so run the
 # test binaries through qemu-arm.
-export TIDECOIN_CONFIG="-DREDUCE_EXPORTS=ON -DCMAKE_CXX_FLAGS='-Wno-psabi -Wno-error=maybe-uninitialized' -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-arm"
+export QUIDPAY_CONFIG="-DREDUCE_EXPORTS=ON -DCMAKE_CXX_FLAGS='-Wno-psabi -Wno-error=maybe-uninitialized' -DCMAKE_CROSSCOMPILING_EMULATOR=/usr/bin/qemu-arm"

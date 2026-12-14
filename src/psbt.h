@@ -28,7 +28,7 @@ enum class TransactionError;
 
 using common::PSBTError;
 
-namespace psbt::tidecoin {
+namespace psbt::quidpay {
 /** "tidecoin" proprietary PSBT record identifier (ASCII bytes). */
 inline constexpr std::string_view PROPRIETARY_IDENTIFIER = "tidecoin";
 
@@ -61,7 +61,7 @@ std::optional<PQHDOrigin> DecodePQHDOrigin(const PSBTProprietary& entry);
                                  const CPubKey& pubkey,
                                  const uint256& seed_id,
                                  std::span<const uint32_t> path_hardened);
-} // namespace psbt::tidecoin
+} // namespace psbt::quidpay
 
 // Magic bytes
 static constexpr uint8_t PSBT_MAGIC_BYTES[5] = {'p', 's', 'b', 't', 0xff};

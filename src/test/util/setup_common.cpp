@@ -377,7 +377,7 @@ TestChain100Setup::TestChain100Setup(
     TestOpts opts)
     : TestingSetup{ChainType::REGTEST, opts}
 {
-    // Ensure block timestamps are not "too new" relative to mock time. Tidecoin
+    // Ensure block timestamps are not "too new" relative to mock time. Quidpay
     // regtest genesis has a relatively recent timestamp, so use it as the base.
     SetMockTime(Params().GenesisBlock().nTime);
     // Deterministic PQ coinbase key for tests.

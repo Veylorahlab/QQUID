@@ -33,7 +33,7 @@ import time
 # Constants from net_processing
 HEADERS_DOWNLOAD_TIMEOUT_BASE_SEC = 15 * 60
 HEADERS_DOWNLOAD_TIMEOUT_PER_HEADER_MS = 1
-# Tidecoin uses 60s target spacing on regtest; timeout scaling depends on this value.
+# Quidpay uses 60s target spacing on regtest; timeout scaling depends on this value.
 POW_TARGET_SPACING_SEC = 60
 
 

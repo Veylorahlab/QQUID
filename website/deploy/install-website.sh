@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 The Quidpay developers
+# Distributed under the MIT software license, see the accompanying
+# file COPYING or http://www.opensource.org/licenses/mit-license.php.
+#
 # Installs the Quidpay website next to a Quidpay node set up with
 # install-node.sh. Everything goes in /opt/quidpay/website.
 #

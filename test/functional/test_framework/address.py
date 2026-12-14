@@ -52,7 +52,7 @@ _PQ_SCHEME_PREFIXES = {
     0x0B,  # ML-DSA-87
 }
 
-# Tidecoin base58 prefixes from src/kernel/chainparams.cpp
+# Quidpay base58 prefixes from src/kernel/chainparams.cpp
 _BASE58_PREFIXES = {
     "main": {"p2pkh": 33, "p2sh": 70, "p2sh2": 65},
     "test": {"p2pkh": 92, "p2sh": 132, "p2sh2": 127},
@@ -142,7 +142,7 @@ def keyhash_to_p2pkh(hash, main=False, chain=None):
 def scripthash_to_p2sh(hash, main=False, chain=None):
     assert len(hash) == 20
     chain = _select_chain(chain, main)
-    # Use SCRIPT_ADDRESS2, which is the primary script prefix in Tidecoin.
+    # Use SCRIPT_ADDRESS2, which is the primary script prefix in Quidpay.
     version = _BASE58_PREFIXES[chain]["p2sh2"]
     return byte_to_base58(hash, version)
 
@@ -191,7 +191,7 @@ def check_key(key):
         assert False
     if len(key) < 2:
         assert False
-    # Tidecoin requires PQ keys with a valid scheme prefix.
+    # Quidpay requires PQ keys with a valid scheme prefix.
     if key[0] not in _PQ_SCHEME_PREFIXES:
         assert False
     return key

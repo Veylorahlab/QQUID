@@ -2,8 +2,8 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
 
-add_executable(bench_tidecoin
-  bench_tidecoin.cpp
+add_executable(bench_quidpay
+  bench_quidpay.cpp
   bench.cpp
   nanobench.cpp
 # Benchmarks:
@@ -54,22 +54,22 @@ add_executable(bench_tidecoin
   sig_check_limit.cpp
   verify_script.cpp
 )
-set_target_properties(bench_tidecoin PROPERTIES OUTPUT_NAME bench_tidecoin)
+set_target_properties(bench_quidpay PROPERTIES OUTPUT_NAME bench_quidpay)
 
 include(TargetDataSources)
-target_raw_data_sources(bench_tidecoin NAMESPACE benchmark::data
+target_raw_data_sources(bench_quidpay NAMESPACE benchmark::data
   data/block413567.raw
 )
 
-target_link_libraries(bench_tidecoin
+target_link_libraries(bench_quidpay
   core_interface
   test_util
-  tidecoin_node
+  quidpay_node
   Boost::headers
 )
 
 if(ENABLE_WALLET)
-  target_sources(bench_tidecoin
+  target_sources(bench_quidpay
     PRIVATE
       coin_selection.cpp
       wallet_balance.cpp
@@ -79,11 +79,11 @@ if(ENABLE_WALLET)
       wallet_ismine.cpp
       wallet_migration.cpp
   )
-  target_link_libraries(bench_tidecoin tidecoin_wallet)
+  target_link_libraries(bench_quidpay quidpay_wallet)
 endif()
 
 add_test(NAME bench_sanity_check
-  COMMAND bench_tidecoin -sanity-check
+  COMMAND bench_quidpay -sanity-check
 )
 
-install_binary_component(bench_tidecoin INTERNAL)
+install_binary_component(bench_quidpay INTERNAL)

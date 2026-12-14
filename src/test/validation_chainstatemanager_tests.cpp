@@ -608,7 +608,7 @@ BOOST_FIXTURE_TEST_CASE(loadblockindex_invalid_descendants, TestChain100Setup)
 {
     LOCK(Assert(m_node.chainman)->GetMutex());
 
-    // Simulate a block index written by an older Tidecoin version:
+    // Simulate a block index written by an older Quidpay version:
     // grand_parent is directly invalid, parent has the legacy descendant flag,
     // and child has not yet inherited either failure flag.
     auto* child{m_node.chainman->ActiveChain().Tip()};

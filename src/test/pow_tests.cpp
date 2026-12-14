@@ -1,4 +1,5 @@
 // Copyright (c) 2015-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -273,7 +274,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_first_retarget_period)
 BOOST_AUTO_TEST_CASE(get_next_work_mainnet_historical_first_retarget)
 {
     Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
-    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // Tidecoin legacy rule
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // legacy rule
 
     CBlockIndex pindex_last;
     pindex_last.nHeight = params.DifficultyAdjustmentInterval() - 1;

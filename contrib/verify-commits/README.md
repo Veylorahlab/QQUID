@@ -37,7 +37,7 @@ Configuration files
 * `trusted-git-root`: This file should contain a single git commit hash which is the first unsigned git commit (hence it is the "root of trust").
 * `trusted-sha512-root-commit`: This file should contain a single git commit hash which is the first commit without a SHA512 root commitment.
 * `trusted-keys`: This file should contain a \n-delimited list of all PGP fingerprints of authorized commit signers (primary, not subkeys).
-* `trusted-ssh-allowed-signers`: This file should contain SSH allowed signers for authorized commit signers. Tidecoin CI populates this from `tidecoin/guix.sigs`.
+* `trusted-ssh-allowed-signers`: This file should contain SSH allowed signers for authorized commit signers. Quidpay CI populates this from `Veylorahlab/guix.sigs`.
 * `allow-revsig-commits`: This file should contain a \n-delimited list of git commit hashes. See next section for more info.
 
 Import trusted keys
@@ -64,5 +64,5 @@ file, individual commits which were signed by such a key can be added to the
 `allow-revsig-commits` file. That way, the PGP signatures are still verified
 but no new commits can be signed by any expired/revoked key. To easily build a
 list of commits which need to be added, verify-commits.py can be edited to test
-each commit with TIDECOIN_VERIFY_COMMITS_ALLOW_REVSIG set to both 1 and 0, and
+each commit with QUIDPAY_VERIFY_COMMITS_ALLOW_REVSIG set to both 1 and 0, and
 those which need it set to 1 printed.

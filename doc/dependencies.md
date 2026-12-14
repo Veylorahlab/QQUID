@@ -1,12 +1,12 @@
 # Dependencies
 
-These are the dependencies used by Tidecoin.
+These are the dependencies used by Quidpay.
 You can find installation instructions in the `/doc/build-*.md` file for your platform, or self-compile
 them using [depends](/depends/README.md).
 
 ## Compiler
 
-Tidecoin requires one of the following compilers.
+Quidpay requires one of the following compilers.
 
 | Dependency | Minimum required |
 | --- | --- |
@@ -58,7 +58,7 @@ must be reviewed on a fixed cadence and with security-first escalation.
 ### Cadence
 
 - Perform a dependency review at least once per quarter.
-- Perform a full dependency review before each Tidecoin release branch cut.
+- Perform a full dependency review before each Quidpay release branch cut.
 - Track each review in an issue or PR that records what was checked and why
   versions were or were not updated.
 

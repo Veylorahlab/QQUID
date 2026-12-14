@@ -7,7 +7,7 @@
 Basic helpers for constructing AuxPoW payloads.
 
 This is adapted from Bellscoin/Namecoin-style functional tests and matches
-Tidecoin's AuxPoW format (see src/auxpow.h).
+Quidpay's AuxPoW format (see src/auxpow.h).
 """
 
 import binascii

@@ -56,7 +56,7 @@ class TxnMallTest(BitcoinTestFramework):
 
         self.nodes[0].settxfee(.001)
 
-        # Tidecoin test wallets can start with less than Bitcoin's legacy 1250 coin baseline.
+        # Quidpay test wallets can start with less than Bitcoin's legacy 1250 coin baseline.
         # Build two spend UTXOs relative to available balance instead of hardcoding 1219/29.
         utxo1_amount = (starting_balance * Decimal("0.60")).quantize(Decimal("0.00000001"))
         utxo2_amount = (starting_balance * Decimal("0.10")).quantize(Decimal("0.00000001"))
@@ -111,7 +111,7 @@ class TxnMallTest(BitcoinTestFramework):
         expected += tx1["amount"] + tx1["fee"]
         expected += tx2["amount"] + tx2["fee"]
         if self.options.mine_block:
-            # In PQ/Tidecoin schedules, matured-per-block reward is chain-dependent.
+            # In PQ/Quidpay schedules, matured-per-block reward is chain-dependent.
             # A mined block must increase trusted balance beyond the spend-only base.
             assert self.nodes[0].getbalance() > expected
         else:
@@ -154,7 +154,7 @@ class TxnMallTest(BitcoinTestFramework):
         # Use node2 (uninvolved wallet-wise in tx1/tx2) as a control for
         # maturity-driven trusted-balance increase over the two mined blocks.
         maturity_delta = self.nodes[2].getbalance() - node2_balance_before
-        # Clone and original can have different wallet debit effect in Tidecoin.
+        # Clone and original can have different wallet debit effect in Quidpay.
         replacement_delta = (tx1_clone["amount"] + tx1_clone["fee"]) - tx1_effect_before
         # Exact trusted-balance increase depends on which historical mined outputs
         # belong to node0's wallet and mature during these two blocks.

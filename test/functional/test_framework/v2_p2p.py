@@ -2,7 +2,7 @@
 # Copyright (c) 2022 The Bitcoin Core developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Class for Tidecoin v2 P2P protocol helpers."""
+"""Class for Quidpay v2 P2P protocol helpers."""
 
 import random
 
@@ -57,7 +57,7 @@ MSGTYPE_TO_SHORTID = {msgtype: shortid for shortid, msgtype in SHORTID.items()}
 
 
 class EncryptedP2PState:
-    """State for Tidecoin's ML-KEM based v2 transport in functional tests."""
+    """State for Quidpay's ML-KEM based v2 transport in functional tests."""
 
     def __init__(self, *, initiating, net):
         self.initiating = initiating
@@ -224,7 +224,7 @@ class EncryptedP2PState:
         self.peer["session_id"] = peer["session_id"]
 
     def v2_enc_packet(self, contents, aad=b"", ignore=False):
-        """Encrypt one Tidecoin v2 packet."""
+        """Encrypt one Quidpay v2 packet."""
         assert len(contents) <= 2**24 - 1
         header = (ignore << IGNORE_BIT_POS).to_bytes(HEADER_LEN, "little")
         plaintext = header + contents
@@ -233,7 +233,7 @@ class EncryptedP2PState:
         return enc_len + aead_ciphertext
 
     def v2_receive_packet(self, response, aad=b""):
-        """Decrypt one Tidecoin v2 packet.
+        """Decrypt one Quidpay v2 packet.
 
         Returns:
         1. bytes consumed or -1 on auth failure

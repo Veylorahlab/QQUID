@@ -1,3 +1,7 @@
+// Copyright (c) 2026 The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
 'use strict';
 // Shared helpers for every Quidpay page: formatting, the API client, the
 // menu, the live status pill, scroll reveals and the lattice background.

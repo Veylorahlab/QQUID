@@ -77,7 +77,7 @@ static bool ParseAddress(std::string& address,
     if (address == "unix" || address.starts_with("unix:")) {
         fs::path path;
         if (address.size() <= 5) {
-            path = data_dir / fs::PathFromString(strprintf("%s.sock", RemovePrefixView(dest_exe_name, "tidecoin-")));
+            path = data_dir / fs::PathFromString(strprintf("%s.sock", RemovePrefixView(dest_exe_name, "quidpay-")));
         } else {
             path = data_dir / fs::PathFromString(address.substr(5));
         }

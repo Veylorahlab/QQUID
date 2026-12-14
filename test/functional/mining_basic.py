@@ -166,7 +166,7 @@ class MiningTest(BitcoinTestFramework):
                 assert_greater_than_or_equal(lowerfee_btc_kvb, 0)
                 tx_below_min_feerate = self.wallet.send_self_transfer(from_node=node, fee_rate=lowerfee_btc_kvb, confirmed_only=True)
                 assert_equal(tx_below_min_feerate["fee"], get_fee(tx_below_min_feerate["tx"].get_vsize(), lowerfee_btc_kvb))
-                # In Tidecoin/PQ builds fee rounding can still land exactly on the
+                # In Quidpay/PQ builds fee rounding can still land exactly on the
                 # threshold; force it below blockmintxfee when that happens.
                 min_fee = get_fee(tx_below_min_feerate["tx"].get_vsize(), blockmintxfee_btc_kvb)
                 mempool_fee = node.getmempoolentry(tx_below_min_feerate["txid"])["fees"]["base"]
@@ -229,10 +229,10 @@ class MiningTest(BitcoinTestFramework):
         if strict_bip94_active:
             assert_greater_than_or_equal(tmpl['curtime'], strict_bip94_floor)
         else:
-            # Tidecoin may not apply the strict BIP94 timestamp floor in this
+            # Quidpay may not apply the strict BIP94 timestamp floor in this
             # regtest/test-mode path; still require sane template times.
             assert_greater_than_or_equal(tmpl['curtime'], t)
-        # In strict BIP94 mode mintime should match curtime. In Tidecoin's
+        # In strict BIP94 mode mintime should match curtime. In Quidpay's
         # relaxed path, mintime may be lower while curtime tracks wall clock.
         if strict_bip94_active:
             assert_equal(tmpl['mintime'], tmpl['curtime'])
@@ -275,7 +275,7 @@ class MiningTest(BitcoinTestFramework):
     def test_pruning(self):
         self.log.info("Test that submitblock stores previously pruned block")
         prune_node = self.nodes[2]
-        # Tidecoin regtest keeps nPruneAfterHeight=1000 even with -fastprune.
+        # Quidpay regtest keeps nPruneAfterHeight=1000 even with -fastprune.
         self.generate(prune_node, 1200, sync_fun=self.no_op)
         pruned_block = prune_node.getblock(prune_node.getblockhash(2), verbosity=0)
         pruned_height = prune_node.pruneblockchain(1200)

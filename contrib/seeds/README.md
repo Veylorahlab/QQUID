@@ -1,6 +1,6 @@
-# Tidecoin fixed seeds
+# Quidpay fixed seeds
 
-`makeseeds.py` selects candidate endpoints from a Tidecoin DNS seeder's crawler
+`makeseeds.py` selects candidate endpoints from a Quidpay DNS seeder's crawler
 report. `generate-seeds.py` converts reviewed `nodes_main.txt` and `nodes_test.txt`
 files into the arrays used by [src/chainparamsseeds.h](/src/chainparamsseeds.h).
 These are maintenance tools; the running daemon does not execute the agent filter.
@@ -9,11 +9,11 @@ These are maintenance tools; the running daemon does not execute the agent filte
 
 The explicit `PATTERN_AGENT` allowlist accepts:
 
-- `/Tidecoin:1.0.0/` from the current implementation.
-- `/TidecoinCore:0.18.3/` from the legacy implementation.
+- `/Quidpay:1.0.0/` from the current implementation.
+- `/QuidpayCore:0.18.3/` from the legacy implementation.
 
 Both may include the optional comments emitted by `-uacomment`, for example
-`/Tidecoin:1.0.0(node one; archive)/`. The complete agent must match. Bitcoin's
+`/Quidpay:1.0.0(node one; archive)/`. The complete agent must match. Bitcoin's
 `/Satoshi:.../`, other client names, unlisted versions and malformed suffixes
 are excluded. Review the allowlist when releasing another version.
 
@@ -24,10 +24,10 @@ does not require V2 support; legacy V1 peers remain eligible.
 
 ## Crawler input and generation
 
-Obtain crawler reports for the intended **Tidecoin** network from its seed
+Obtain crawler reports for the intended **Quidpay** network from its seed
 operator. A DNS address response alone lacks the required fields. Do not use
 Bitcoin seed reports. This repository does not specify a verified public URL
-for downloading Tidecoin crawler reports.
+for downloading Quidpay crawler reports.
 
 The expected whitespace-separated columns are endpoint, good flag, last-success
 Unix timestamp, five uptime percentages (2h, 8h, 1d, 7d, 30d), block height,
@@ -35,7 +35,7 @@ hexadecimal services, protocol version, and the final double-quoted user agent.
 The agent may contain spaces. Lines beginning with `#` are comments. For example:
 
 ```text
-1.1.1.1:8755 1 1791280800 99% 99% 99% 99% 99% 3000000 40d 70015 "/TidecoinCore:0.18.3(example node)/"
+1.1.1.1:8755 1 1791280800 99% 99% 99% 99% 99% 3000000 40d 70015 "/QuidpayCore:0.18.3(example node)/"
 ```
 
 This is a synthetic format example, not a seed recommendation. Validate the

@@ -1,3 +1,7 @@
+// Copyright (c) 2026 The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
 'use strict';
 // Explorer page: search, block and transaction detail, and a paged block list.
 

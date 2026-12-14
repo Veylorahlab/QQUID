@@ -3,13 +3,13 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-_tidecoin_tx() {
+_quidpay_tx() {
     local cur prev words=() cword
-    local tidecoin_tx
+    local quidpay_tx
 
     # save and use original argument to invoke quidpay-tx for -help
     # it might not be in $PATH
-    tidecoin_tx="$1"
+    quidpay_tx="$1"
 
     COMPREPLY=()
     _get_comp_words_by_ref -n =: cur prev words cword
@@ -29,13 +29,13 @@ _tidecoin_tx() {
         # only options (or an uncompletable hex-string) allowed
         # parse quidpay-tx -help for options
         local helpopts
-        helpopts=$($tidecoin_tx -help | sed -e '/^  -/ p' -e d )
+        helpopts=$($quidpay_tx -help | sed -e '/^  -/ p' -e d )
         COMPREPLY=( $( compgen -W "$helpopts" -- "$cur" ) )
     else
         # only commands are allowed
         # parse -help for commands
         local helpcmds
-        helpcmds=$($tidecoin_tx -help | sed -e '1,/Commands:/d' -e 's/=.*/=/' -e '/^  [a-z]/ p' -e d )
+        helpcmds=$($quidpay_tx -help | sed -e '1,/Commands:/d' -e 's/=.*/=/' -e '/^  [a-z]/ p' -e d )
         COMPREPLY=( $( compgen -W "$helpcmds" -- "$cur" ) )
     fi
 
@@ -46,7 +46,7 @@ _tidecoin_tx() {
 
     return 0
 } &&
-complete -F _tidecoin_tx quidpay-tx
+complete -F _quidpay_tx quidpay-tx
 
 # Local variables:
 # mode: shell-script

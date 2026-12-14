@@ -5,13 +5,13 @@ set -Eeuo pipefail
 
 # Declare paths to libraries
 declare -A LIBS
-LIBS[cli]="libtidecoin_cli.a"
-LIBS[common]="libtidecoin_common.a"
-LIBS[consensus]="libtidecoin_consensus.a"
-LIBS[crypto]="libtidecoin_crypto.a"
-LIBS[node]="libtidecoin_node.a"
-LIBS[util]="libtidecoin_util.a"
-LIBS[wallet]="libtidecoin_wallet.a"
+LIBS[cli]="libquidpay_cli.a"
+LIBS[common]="libquidpay_common.a"
+LIBS[consensus]="libquidpay_consensus.a"
+LIBS[crypto]="libquidpay_crypto.a"
+LIBS[node]="libquidpay_node.a"
+LIBS[util]="libquidpay_util.a"
+LIBS[wallet]="libquidpay_wallet.a"
 
 # Declare allowed dependencies "X Y" where X is allowed to depend on Y. This
 # list is taken from doc/design/libraries.md.

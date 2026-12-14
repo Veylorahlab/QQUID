@@ -1,10 +1,10 @@
 # PQHD Specification (Implemented)
 
-This document defines Tidecoin PQHD (Post-Quantum Hierarchical Deterministic
+This document defines Quidpay PQHD (Post-Quantum Hierarchical Deterministic
 wallet) as implemented in the current codebase.
 
 PQHD is a descriptor-wallet key derivation and policy system for post-quantum
-signature schemes. It replaces BIP32/xpub-style public derivation in Tidecoin.
+signature schemes. It replaces BIP32/xpub-style public derivation in Quidpay.
 
 ## 1. Scope
 
@@ -39,7 +39,7 @@ Primary implementation touchpoints:
 
 ## 3. Scheme Registry
 
-PQHD uses Tidecoin scheme prefix bytes from `src/pq/pq_scheme.h`:
+PQHD uses Quidpay scheme prefix bytes from `src/pq/pq_scheme.h`:
 
 | Scheme | Prefix (hex) | Prefix (dec) |
 | --- | --- | ---: |
@@ -816,10 +816,10 @@ public cache is asserted to be authenticated by a seed identifier.
 
 Namespace (`src/psbt.h`):
 
-- identifier: `"tidecoin"`
+- identifier: `"quidpay"`
 - subtype: `0x01` (`SUBTYPE_PQHD_ORIGIN`)
 
-Data model (`psbt::tidecoin::PQHDOrigin`):
+Data model (`psbt::quidpay::PQHDOrigin`):
 
 - `pubkey`: prefixed TidePubKey (`CPubKey`)
 - `seed_id`: `uint256` carrying canonical `SeedID32` value

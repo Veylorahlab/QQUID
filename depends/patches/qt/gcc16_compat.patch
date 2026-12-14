@@ -1,4 +1,4 @@
-Qt 6.7.3 compiler compatibility corrections, adapted locally for Tidecoin.
+Qt 6.7.3 compiler compatibility corrections, adapted locally for Quidpay.
 
 Preserve Qt ordering representations while converting to the standard library,
 complete types before SFINAE checks, and remove the QChar/QStringView include cycle.

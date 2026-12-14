@@ -127,7 +127,7 @@ class AssumeutxoTest(BitcoinTestFramework):
         # will allow us to test n1's sync-to-tip on top of a snapshot.
         w_skp = address_to_scriptpubkey(w_address)
         w2_skp = address_to_scriptpubkey(w2_address)
-        # Tidecoin coinbase values are lower at these heights than Bitcoin's
+        # Quidpay coinbase values are lower at these heights than Bitcoin's
         # assumptions. Use smaller deterministic transfers for this test.
         send_amount_w = COIN // 10   # 0.1
         send_amount_w2 = COIN // 5   # 0.2

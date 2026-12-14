@@ -18,7 +18,7 @@ from test_framework.test_framework import BitcoinTestFramework
 VB_PERIOD = 144           # versionbits period length for regtest
 VB_THRESHOLD = 108        # versionbits activation threshold for regtest
 VB_TOP_BITS = 0x20000000
-VB_UNKNOWN_BIT = 15       # Choose a bit unassigned to any deployment and valid for Tidecoin's version checks
+VB_UNKNOWN_BIT = 15       # Choose a bit unassigned to any deployment and valid for Quidpay's version checks
 VB_UNKNOWN_VERSION = VB_TOP_BITS | (1 << VB_UNKNOWN_BIT)
 
 WARN_UNKNOWN_RULES_ACTIVE = f"Unknown new rules activated (versionbit {VB_UNKNOWN_BIT})"
@@ -80,18 +80,18 @@ class VersionBitsWarningTest(BitcoinTestFramework):
         self.send_blocks_with_version(peer, VB_THRESHOLD, VB_UNKNOWN_VERSION)
         self.generatetoaddress(node, VB_PERIOD - VB_THRESHOLD, node_deterministic_address)
 
-        self.log.info("Check that no versionbits warning is raised even after >=VB_THRESHOLD blocks with unknown version bits in Tidecoin.")
+        self.log.info("Check that no versionbits warning is raised even after >=VB_THRESHOLD blocks with unknown version bits in Quidpay.")
         # Mine a period worth of expected blocks so any transient block-version warning would be cleared.
         self.generatetoaddress(node, VB_PERIOD, node_deterministic_address)
 
         # Stop-start the node. Bitcoin Core warns only once per process lifetime;
-        # Tidecoin should not emit this warning.
+        # Quidpay should not emit this warning.
         self.restart_node(0)
 
         # Ensure the node leaves IBD.
         self.generatetoaddress(node, 1, node_deterministic_address)
         self.wait_until(lambda: not node.getblockchaininfo()['initialblockdownload'])
-        # Mine one more block; Tidecoin should still expose no warning.
+        # Mine one more block; Quidpay should still expose no warning.
         self.generatetoaddress(node, 1, node_deterministic_address)
         # Check that get*info() does not report the versionbits unknown rules warning.
         assert WARN_UNKNOWN_RULES_ACTIVE not in ",".join(node.getmininginfo()["warnings"])

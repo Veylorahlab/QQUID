@@ -1,5 +1,5 @@
-#ifndef TIDECOIN_PQ_PQHD_PARAMS_H
-#define TIDECOIN_PQ_PQHD_PARAMS_H
+#ifndef QUIDPAY_PQ_PQHD_PARAMS_H
+#define QUIDPAY_PQ_PQHD_PARAMS_H
 
 #include <cstdint>
 
@@ -38,4 +38,4 @@ constexpr bool IsKnownCoinType(uint32_t coin_type)
 
 } // namespace pqhd
 
-#endif // TIDECOIN_PQ_PQHD_PARAMS_H
+#endif // QUIDPAY_PQ_PQHD_PARAMS_H

@@ -1,13 +1,13 @@
 # Preserved PQClean origin
 
-Tidecoin maintains its own PQ source. This directory preserves the relevant
+Quidpay maintains its own PQ source. This directory preserves the relevant
 original files from PQClean commit
 `3730b32aa50ba9e712592c1476bdd048f5f6ed7e`, so reconstructing our source does not
 depend on the continued availability of the archived repository.
 
 The snapshot contains 120 original files: the six clean implementation
 directories, the two shared FIPS202 files, `common/compat.h`, and PQClean's README. It includes the
-implementation licenses and upstream Makefiles. It contains no Tidecoin changes.
+implementation licenses and upstream Makefiles. It contains no Quidpay changes.
 The checked-in archive's SHA-256 digest and selection paths are recorded in
 `../VERSIONS.toml`. Original per-file license terms still apply.
 
@@ -16,7 +16,7 @@ PQClean commit `0586a824fc0d49df0b6b6e9179d8d15d06d0974f` (26 files under
 `crypto_kem/ml-kem-1024/clean`), because the first revision does not contain it.
 
 The compatibility header is preserved so its Clang version-macro correction is
-also reconstructed. Its original contents match Tidecoin's imported header
+also reconstructed. Its original contents match Quidpay's imported header
 exactly. Adding it does not change the origin revision or any of the other
 119 original files.
 

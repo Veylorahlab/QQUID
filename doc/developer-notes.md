@@ -190,7 +190,7 @@ Refer to [/test/functional/README.md#style-guidelines](/test/functional/README.m
 
 ## Coding Style (Doxygen-compatible comments)
 
-Tidecoin uses [Doxygen](https://www.doxygen.nl/) to generate its official documentation.
+Quidpay uses [Doxygen](https://www.doxygen.nl/) to generate its official documentation.
 
 Use Doxygen-compatible comment blocks for functions, methods, and fields.
 
@@ -294,14 +294,14 @@ MacOS: `brew install doxygen graphviz`
 
 ## Development tips and tricks
 
-### Tidecoin naming invariants
+### Quidpay naming invariants
 
-Active code, tools, and operator docs must use Tidecoin naming:
+Active code, tools, and operator docs must use Quidpay naming:
 
-- config file: `tidecoin.conf`
+- config file: `quidpay.conf`
 - daemon: `quidpayd`
-- CLI/tools: `tidecoin-*`
-- default datadir family: Tidecoin paths (`~/.tidecoin`, `.../Tidecoin/...`)
+- CLI/tools: `quidpay-*`
+- default datadir family: Quidpay paths (`~/.quidpay`, `.../Quidpay/...`)
 
 Historical upstream references are acceptable in historical contexts (for
 example old release notes), but should not be reintroduced in active
@@ -310,7 +310,7 @@ runtime/operator surfaces.
 Check naming consistency with:
 
 ```shell
-test/lint/lint-tidecoin-naming.py
+test/lint/lint-quidpay-naming.py
 ```
 
 ### Compiling for debugging
@@ -380,7 +380,7 @@ see [test/functional/](/test/functional) for tests that run in `-regtest` mode.
 
 ### DEBUG_LOCKORDER
 
-Tidecoin is a multi-threaded application, and deadlocks or other
+Quidpay is a multi-threaded application, and deadlocks or other
 multi-threading bugs can be very difficult to track down. The `-DCMAKE_BUILD_TYPE=Debug`
 build option adds `-DDEBUG_LOCKORDER` to the compiler flags. This inserts
 run-time checks to keep track of which locks are held and adds warnings to the
@@ -439,9 +439,9 @@ which includes known Valgrind warnings in our dependencies that cannot be fixed
 in-tree. Example use:
 
 ```shell
-$ valgrind --suppressions=contrib/valgrind.supp build/bin/test_tidecoin
+$ valgrind --suppressions=contrib/valgrind.supp build/bin/test_quidpay
 $ valgrind --suppressions=contrib/valgrind.supp --leak-check=full \
-      --show-leak-kinds=all build/bin/test_tidecoin --log_level=test_suite
+      --show-leak-kinds=all build/bin/test_quidpay --log_level=test_suite
 $ valgrind -v --leak-check=full build/bin/quidpayd -printtoconsole
 $ ./build/test/functional/test_runner.py --valgrind
 ```
@@ -461,7 +461,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Coverage
 cmake --build build
 cmake -P build/Coverage.cmake
 
-# A coverage report will now be accessible at `./build/test_tidecoin.coverage/index.html`,
+# A coverage report will now be accessible at `./build/test_quidpay.coverage/index.html`,
 # which covers unit tests, and `./build/total.coverage/index.html`, which covers
 # unit and functional tests.
 ```
@@ -518,7 +518,7 @@ Generating the coverage report:
 
 ```shell
 llvm-cov show \
-    --object=build/bin/test_tidecoin \
+    --object=build/bin/test_quidpay \
     --object=build/bin/quidpayd \
     -Xdemangler=llvm-cxxfilt \
     --instr-profile=build/coverage.profdata \
@@ -528,7 +528,7 @@ llvm-cov show \
     --show-line-counts-or-regions \
     --show-expansions \
     --output-dir=build/coverage_report \
-    --project-title="Tidecoin Coverage Report"
+    --project-title="Quidpay Coverage Report"
 ```
 
 > **Note:** The "functions have mismatched data" warning can be safely ignored, the coverage report will still be generated correctly despite this warning.
@@ -538,7 +538,7 @@ The generated coverage report can be accessed at `build/coverage_report/index.ht
 
 #### PQ Script Fixture and Corpus Maintenance
 
-Tidecoin keeps PQ script coverage maintenance in test fixtures, generators, and
+Quidpay keeps PQ script coverage maintenance in test fixtures, generators, and
 lint manifests, not in long-lived plan/checklist/gap-tracking docs.
 
 Primary artifacts:
@@ -567,16 +567,16 @@ nonempty witnesses before and after activation, rather than an amount commitment
 Regenerate a candidate from `script_build` and copy it only if generation succeeds:
 
 ```shell
-cmake --build build --target test_tidecoin && \
+cmake --build build --target test_quidpay && \
 TIDE_SCRIPT_TESTS_GEN_OUTPUT=/tmp/script_tests_pq.json \
-  build/bin/test_tidecoin \
+  build/bin/test_quidpay \
   --run_test=script_tests/script_build \
   --catch_system_errors=no \
   --color_output=no && \
   cp /tmp/script_tests_pq.json src/test/data/script_tests_pq.json
 
-cmake --build build --target test_tidecoin
-build/bin/test_tidecoin --run_test=script_tests
+cmake --build build --target test_quidpay
+build/bin/test_quidpay --run_test=script_tests
 test/lint/lint-pq-script-coverage.py
 ```
 
@@ -644,7 +644,7 @@ llvm-cov show \
     --show-line-counts-or-regions \
     --show-expansions \
     --output-dir=build/coverage_report \
-    --project-title="Tidecoin Fuzz Coverage Report"
+    --project-title="Quidpay Fuzz Coverage Report"
 ```
 
 The generated coverage report can be accessed at `build/coverage_report/index.html`.
@@ -695,7 +695,7 @@ See the functional test documentation for how to invoke perf within tests.
 
 ### Sanitizers
 
-Tidecoin can be compiled with various "sanitizers" enabled, which add
+Quidpay can be compiled with various "sanitizers" enabled, which add
 instrumentation for issues regarding things like memory safety, thread race
 conditions, or undefined behavior. This is controlled with the
 `-DSANITIZERS` cmake build flag, which should be a comma separated list of
@@ -843,9 +843,9 @@ and its `cs_KeyStore` lock for example).
 # Development guidelines
 
 A few non-style-related recommendations for developers, as well as points to
-pay attention to for reviewers of Tidecoin code.
+pay attention to for reviewers of Quidpay code.
 
-## General Tidecoin
+## General Quidpay
 
 - New features should be exposed on RPC first, then can be made available in the GUI.
 
@@ -1014,7 +1014,7 @@ int GetInt(Tabs tab)
 
 - For `strprintf`, `LogInfo`, `LogDebug`, etc formatting characters don't need size specifiers (hh, h, l, ll, j, z, t, L) for arithmetic types.
 
-  - *Rationale*: Tidecoin uses tinyformat, which is type safe. Leave them out to avoid confusion.
+  - *Rationale*: Quidpay uses tinyformat, which is type safe. Leave them out to avoid confusion.
 
 - Use `.c_str()` sparingly. Its only valid use is to pass C++ strings to C functions that take NULL-terminated
   strings.
@@ -1220,7 +1220,7 @@ namespace {
 
 Several parts of the repository are subtrees of software maintained elsewhere.
 
-Normally, these are maintained by active developers of Tidecoin, in which case
+Normally, these are maintained by active developers of Quidpay, in which case
 changes should go directly upstream without being PRed directly against the project.
 They will be merged back in the next subtree merge.
 
@@ -1238,7 +1238,7 @@ The ultimate upstream of the few externally managed subtrees are:
 
 - src/leveldb
   - Upstream at https://github.com/google/leveldb ; maintained by Google. Open
-    important PRs to the Tidecoin subtree to avoid delay.
+    important PRs to the Quidpay subtree to avoid delay.
   - **Note**: Follow the instructions in [Upgrading LevelDB](#upgrading-leveldb) when
     merging upstream changes to the LevelDB subtree.
 
@@ -1246,13 +1246,13 @@ The ultimate upstream of the few externally managed subtrees are:
   - Used by leveldb for hardware acceleration of CRC32C checksums for data integrity.
   - Upstream at https://github.com/google/crc32c ; maintained by Google.
 
-## Tidecoin-maintained PQ implementations
+## Quidpay-maintained PQ implementations
 
-Tidecoin maintains the checked-in source under `src/pq/`, derived from a pinned
+Quidpay maintains the checked-in source under `src/pq/`, derived from a pinned
 PQClean revision. PQClean is now [retired and archived read-only](https://github.com/PQClean/PQClean#readme).
 The node builds our source directly; it does not download PQClean or apply patch
 files at build time. Preserve original attribution and licenses. Implementation
-updates and their effect on Tidecoin's existing behavior require our own review
+updates and their effect on Quidpay's existing behavior require our own review
 and tests, regardless of changes in other projects.
 
 Maintenance artifacts:
@@ -1286,7 +1286,7 @@ See [the maintenance workflow](../src/pq/patches/README.md) and
 offline operation and an optional comparison with the pinned Git objects.
 Reconstruction verifies the change record; it does not replace implementation
 or compatibility testing. Include the affected components, reason for each
-change, and any effect on Tidecoin's rules in the PR description.
+change, and any effect on Quidpay's rules in the PR description.
 
 ## Upgrading LevelDB
 
@@ -1297,7 +1297,7 @@ you must be aware of.
 
 In most configurations, we use the default LevelDB value for `max_open_files`,
 which is 1000 at the time of this writing. If LevelDB actually uses this many
-file descriptors, it will cause problems with Tidecoin's `select()` loop, because
+file descriptors, it will cause problems with Quidpay's `select()` loop, because
 it may cause new sockets to be created where the fd value is >= 1024. For this
 reason, on 64-bit Unix systems, we rely on an internal LevelDB optimization that
 uses `mmap()` + `close()` to open table files without actually retaining
@@ -1330,7 +1330,7 @@ to check for issues affecting consensus compatibility.
 For example, if LevelDB had a bug that accidentally prevented a key from being
 returned in an edge case, and that bug was fixed upstream, the bug "fix" would
 be an incompatible consensus change. In this situation, the correct behavior
-would be to revert the upstream fix before applying the updates to Tidecoin's
+would be to revert the upstream fix before applying the updates to Quidpay's
 copy of LevelDB. In general, you should be wary of any upstream changes affecting
 what data is returned from LevelDB queries.
 
@@ -1469,7 +1469,7 @@ A few guidelines for introducing and reviewing new RPC interfaces:
   RPCs whose behavior does *not* depend on the current chainstate may omit this
   call.
 
-  - *Rationale*: In previous versions of Tidecoin, the wallet was always
+  - *Rationale*: In previous versions of Quidpay, the wallet was always
     in-sync with the chainstate (by virtue of them all being updated in the
     same cs_main lock). In order to maintain the behavior that wallet RPCs
     return results as of at least the highest best-known block an RPC

@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 #include <qt/test/wallettests.h>
 #include <qt/test/util.h>
 
@@ -13,8 +13,8 @@
 #include <policy/policy.h>
 #include <pq/pq_scheme.h>
 #include <qt/askpassphrasedialog.h>
-#include <qt/tidecoinamountfield.h>
-#include <qt/tidecoinunits.h>
+#include <qt/quidpayamountfield.h>
+#include <qt/quidpayunits.h>
 #include <qt/clientmodel.h>
 #include <qt/coincontroldialog.h>
 #include <qt/optionsmodel.h>
@@ -660,9 +660,9 @@ void TestPSBTSigningDataStatus(interfaces::Node& node)
 //
 // This also requires overriding the default minimal Qt platform:
 //
-//     QT_QPA_PLATFORM=xcb     build/bin/test_tidecoin-qt  # Linux
-//     QT_QPA_PLATFORM=windows build/bin/test_tidecoin-qt  # Windows
-//     QT_QPA_PLATFORM=cocoa   build/bin/test_tidecoin-qt  # macOS
+//     QT_QPA_PLATFORM=xcb     build/bin/test_quidpay-qt  # Linux
+//     QT_QPA_PLATFORM=windows build/bin/test_quidpay-qt  # Windows
+//     QT_QPA_PLATFORM=cocoa   build/bin/test_quidpay-qt  # macOS
 void TestCoinControlPreview(CWallet& wallet, WalletModel& model, SendCoinsDialog& dialog)
 {
     const auto groups = model.wallet().listCoins();
@@ -794,7 +794,7 @@ void TestGUI(interfaces::Node& node, const std::shared_ptr<CWallet>& wallet)
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("payment_header")->text(), QString("Payment information"));
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("uri_tag")->text(), QString("URI:"));
             QString uri = receiveRequestDialog->QObject::findChild<QLabel*>("uri_content")->text();
-            QCOMPARE(uri.count("tidecoin:"), 2);
+            QCOMPARE(uri.count("quidpay:"), 2);
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("address_tag")->text(), QString("Address:"));
             QVERIFY(address.isEmpty());
             address = receiveRequestDialog->QObject::findChild<QLabel*>("address_content")->text();
@@ -1041,7 +1041,7 @@ void WalletTests::walletTests()
         // and fails to handle returned nulls
         // (https://bugreports.qt.io/browse/QTBUG-49686).
         qWarning() << "Skipping WalletTests on mac build with 'minimal' platform set due to Qt bugs. To run AppTests, invoke "
-                      "with 'QT_QPA_PLATFORM=cocoa test_tidecoin-qt' on mac, or else use a linux or windows build.";
+                      "with 'QT_QPA_PLATFORM=cocoa test_quidpay-qt' on mac, or else use a linux or windows build.";
         return;
     }
 #endif

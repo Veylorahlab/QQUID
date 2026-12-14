@@ -4,7 +4,7 @@
 
 include(AddWindowsResources)
 
-configure_file(${PROJECT_SOURCE_DIR}/cmake/tidecoin-build-config.h.in tidecoin-build-config.h USE_SOURCE_PERMISSIONS @ONLY)
+configure_file(${PROJECT_SOURCE_DIR}/cmake/quidpay-build-config.h.in quidpay-build-config.h USE_SOURCE_PERMISSIONS @ONLY)
 target_include_directories(core_interface INTERFACE
   ${CMAKE_CURRENT_BINARY_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}
@@ -39,19 +39,19 @@ if(NOT CMAKE_ARCHIVE_OUTPUT_DIRECTORY)
 endif()
 
 add_custom_target(generate_build_info
-  BYPRODUCTS ${PROJECT_BINARY_DIR}/src/tidecoin-build-info.h
-  COMMAND ${CMAKE_COMMAND} -DBUILD_INFO_HEADER_PATH=${PROJECT_BINARY_DIR}/src/tidecoin-build-info.h -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -P ${PROJECT_SOURCE_DIR}/cmake/script/GenerateBuildInfo.cmake
-  COMMENT "Generating tidecoin-build-info.h"
+  BYPRODUCTS ${PROJECT_BINARY_DIR}/src/quidpay-build-info.h
+  COMMAND ${CMAKE_COMMAND} -DBUILD_INFO_HEADER_PATH=${PROJECT_BINARY_DIR}/src/quidpay-build-info.h -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -P ${PROJECT_SOURCE_DIR}/cmake/script/GenerateBuildInfo.cmake
+  COMMENT "Generating quidpay-build-info.h"
   VERBATIM
 )
-add_library(tidecoin_clientversion STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_clientversion STATIC EXCLUDE_FROM_ALL
   clientversion.cpp
 )
-target_link_libraries(tidecoin_clientversion
+target_link_libraries(quidpay_clientversion
   PRIVATE
     core_interface
 )
-add_dependencies(tidecoin_clientversion generate_build_info)
+add_dependencies(quidpay_clientversion generate_build_info)
 
 add_subdirectory(crypto)
 add_subdirectory(util)
@@ -60,7 +60,7 @@ if(ENABLE_IPC)
   add_subdirectory(ipc)
 endif()
 
-add_library(tidecoin_consensus STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_consensus STATIC EXCLUDE_FROM_ALL
   arith_uint256.cpp
   consensus/merkle.cpp
   consensus/tx_check.cpp
@@ -74,12 +74,12 @@ add_library(tidecoin_consensus STATIC EXCLUDE_FROM_ALL
   script/script_error.cpp
   uint256.cpp
 )
-target_link_libraries(tidecoin_consensus
+target_link_libraries(quidpay_consensus
   PRIVATE
     core_interface
-    tidecoin_crypto
+    quidpay_crypto
   PUBLIC
-    tidecoin_quantum
+    quidpay_quantum
 )
 
 if(WITH_ZMQ)
@@ -87,8 +87,8 @@ if(WITH_ZMQ)
 endif()
 
 # Home for common functionality shared by different executables and libraries.
-# Similar to `tidecoin_util` library, but higher-level.
-add_library(tidecoin_common STATIC EXCLUDE_FROM_ALL
+# Similar to `quidpay_util` library, but higher-level.
+add_library(quidpay_common STATIC EXCLUDE_FROM_ALL
   addresstype.cpp
   auxpow.cpp
   base58.cpp
@@ -147,18 +147,18 @@ add_library(tidecoin_common STATIC EXCLUDE_FROM_ALL
   script/signingprovider.cpp
   script/solver.cpp
 )
-target_link_libraries(tidecoin_common
+target_link_libraries(quidpay_common
   PRIVATE
     core_interface
-    tidecoin_consensus
-    tidecoin_crypto
-    tidecoin_util
+    quidpay_consensus
+    quidpay_crypto
+    quidpay_util
     univalue
     Boost::headers
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
     $<$<PLATFORM_ID:Windows>:ws2_32>
   PUBLIC
-    tidecoin_quantum
+    quidpay_quantum
 )
 
 include(InstallBinaryComponent)
@@ -177,10 +177,10 @@ if(ENABLE_WALLET)
     add_windows_application_manifest(quidpay-wallet)
     target_link_libraries(quidpay-wallet
       core_interface
-      tidecoin_wallet
-      tidecoin_node
-      tidecoin_common
-      tidecoin_util
+      quidpay_wallet
+      quidpay_node
+      quidpay_common
+      quidpay_util
       Boost::headers
     )
     install_binary_component(quidpay-wallet HAS_MANPAGE)
@@ -189,7 +189,7 @@ endif()
 
 
 # P2P and RPC server functionality used by `quidpayd` and `quidpay-qt` executables.
-add_library(tidecoin_node STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_node STATIC EXCLUDE_FROM_ALL
   addrdb.cpp
   addrman.cpp
   banman.cpp
@@ -282,15 +282,15 @@ add_library(tidecoin_node STATIC EXCLUDE_FROM_ALL
   validation.cpp
   validationinterface.cpp
   versionbits.cpp
-  $<$<TARGET_EXISTS:tidecoin_wallet>:wallet/init.cpp>
-  $<$<NOT:$<TARGET_EXISTS:tidecoin_wallet>>:dummywallet.cpp>
+  $<$<TARGET_EXISTS:quidpay_wallet>:wallet/init.cpp>
+  $<$<NOT:$<TARGET_EXISTS:quidpay_wallet>>:dummywallet.cpp>
 )
-target_link_libraries(tidecoin_node
+target_link_libraries(quidpay_node
   PRIVATE
     core_interface
-    tidecoin_common
-    tidecoin_util
-    $<TARGET_NAME_IF_EXISTS:tidecoin_zmq>
+    quidpay_common
+    quidpay_util
+    $<TARGET_NAME_IF_EXISTS:quidpay_zmq>
     leveldb
     minisketch
     univalue
@@ -302,16 +302,16 @@ target_link_libraries(tidecoin_node
 )
 
 # Bitcoin wrapper executable that can call other executables.
-if(BUILD_TIDECOIN_BIN)
-  add_executable(tidecoin tidecoin.cpp)
-  set_target_properties(tidecoin PROPERTIES OUTPUT_NAME quidpay)
-  add_windows_resources(tidecoin tidecoin-res.rc)
-  add_windows_application_manifest(tidecoin)
-  target_link_libraries(tidecoin core_interface tidecoin_util)
-  install_binary_component(tidecoin HAS_MANPAGE)
+if(BUILD_QUIDPAY_BIN)
+  add_executable(quidpay quidpay.cpp)
+  set_target_properties(quidpay PROPERTIES OUTPUT_NAME quidpay)
+  add_windows_resources(quidpay quidpay-res.rc)
+  add_windows_application_manifest(quidpay)
+  target_link_libraries(quidpay core_interface quidpay_util)
+  install_binary_component(quidpay HAS_MANPAGE)
 endif()
 
-# Tidecoin daemon.
+# Quidpay daemon.
 if(BUILD_DAEMON)
   add_executable(quidpayd
     quidpayd.cpp
@@ -322,8 +322,8 @@ if(BUILD_DAEMON)
   add_windows_application_manifest(quidpayd)
   target_link_libraries(quidpayd
     core_interface
-    tidecoin_node
-    $<TARGET_NAME_IF_EXISTS:tidecoin_wallet>
+    quidpay_node
+    $<TARGET_NAME_IF_EXISTS:quidpay_wallet>
   )
   install_binary_component(quidpayd HAS_MANPAGE)
 endif()
@@ -335,35 +335,35 @@ if(ENABLE_IPC AND BUILD_DAEMON)
   set_target_properties(quidpay-node PROPERTIES OUTPUT_NAME quidpay-node)
   target_link_libraries(quidpay-node
     core_interface
-    tidecoin_node
-    tidecoin_ipc
-    $<TARGET_NAME_IF_EXISTS:tidecoin_wallet>
+    quidpay_node
+    quidpay_ipc
+    $<TARGET_NAME_IF_EXISTS:quidpay_wallet>
   )
   install_binary_component(quidpay-node INTERNAL)
 endif()
 
 if(ENABLE_IPC AND BUILD_TESTS)
-    # tidecoin_ipc_test library target is defined here in src/CMakeLists.txt
+    # quidpay_ipc_test library target is defined here in src/CMakeLists.txt
     # instead of src/test/CMakeLists.txt so capnp files in src/test/ are able to
     # reference capnp files in src/ipc/capnp/ by relative path. The Cap'n Proto
     # compiler only allows importing by relative path when the importing and
     # imported files are underneath the same compilation source prefix, so the
     # source prefix must be src/, not src/test/
-    add_library(tidecoin_ipc_test STATIC EXCLUDE_FROM_ALL
+    add_library(quidpay_ipc_test STATIC EXCLUDE_FROM_ALL
       test/ipc_test.cpp
     )
-    target_capnp_sources(tidecoin_ipc_test ${PROJECT_SOURCE_DIR}
+    target_capnp_sources(quidpay_ipc_test ${PROJECT_SOURCE_DIR}
       test/ipc_test.capnp
     )
-    add_dependencies(tidecoin_ipc_test tidecoin_ipc_headers)
+    add_dependencies(quidpay_ipc_test quidpay_ipc_headers)
 endif()
 
 
-add_library(tidecoin_cli STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_cli STATIC EXCLUDE_FROM_ALL
   compat/stdin.cpp
   rpc/client.cpp
 )
-target_link_libraries(tidecoin_cli
+target_link_libraries(quidpay_cli
   PUBLIC
     core_interface
     univalue
@@ -378,9 +378,9 @@ if(BUILD_CLI)
   add_windows_application_manifest(quidpay-cli)
   target_link_libraries(quidpay-cli
     core_interface
-    tidecoin_cli
-    tidecoin_common
-    tidecoin_util
+    quidpay_cli
+    quidpay_common
+    quidpay_util
     libevent::core
     libevent::extra
   )
@@ -395,8 +395,8 @@ if(BUILD_TX)
   add_windows_application_manifest(quidpay-tx)
   target_link_libraries(quidpay-tx
     core_interface
-    tidecoin_common
-    tidecoin_util
+    quidpay_common
+    quidpay_util
     univalue
   )
   install_binary_component(quidpay-tx HAS_MANPAGE)
@@ -410,8 +410,8 @@ if(BUILD_UTIL)
   add_windows_application_manifest(quidpay-util)
   target_link_libraries(quidpay-util
     core_interface
-    tidecoin_common
-    tidecoin_util
+    quidpay_common
+    quidpay_util
   )
   install_binary_component(quidpay-util HAS_MANPAGE)
 endif()
@@ -443,7 +443,7 @@ if(BUILD_UTIL_CHAINSTATE)
   target_link_libraries(quidpay-chainstate
     PRIVATE
       core_interface
-      tidecoinkernel
+      quidpaykernel
   )
   install_binary_component(quidpay-chainstate INTERNAL)
 endif()

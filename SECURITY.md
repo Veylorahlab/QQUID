@@ -18,7 +18,7 @@ The `master` branch is maintained. Version 1.0.0 is supported.
 
 Use GitHub's built-in private vulnerability reporting:
 
-1. Go to the [Security tab](https://github.com/tidecoin/tidecoin/security)
+1. Go to the [Security tab](https://github.com/Veylorahlab/QQUID/security)
 2. Click "Report a vulnerability"
 3. Fill in the details
 
@@ -47,7 +47,7 @@ If you are also using Proton Mail, end-to-end PQ encryption is automatic.
 
 ## Scope
 
-This policy covers the Tidecoin node software (`quidpayd`, `quidpay-qt`,
+This policy covers the Quidpay node software (`quidpayd`, `quidpay-qt`,
 `quidpay-cli`, `quidpay-wallet`, `quidpay-tx`, `quidpay-util`), including:
 
 - Post-quantum signature schemes (Falcon-512/1024, ML-DSA-44/65/87)

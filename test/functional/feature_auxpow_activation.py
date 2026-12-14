@@ -24,7 +24,7 @@ class AuxpowActivationTest(BitcoinTestFramework):
     def setup_network(self):
         # Different consensus settings must not exchange blocks automatically.
         self.add_nodes(self.num_nodes, self.extra_args)
-        with self.nodes[2].tidecoinconf.open("a", encoding="utf8") as conf:
+        with self.nodes[2].quidpayconf.open("a", encoding="utf8") as conf:
             conf.write("\n[regtest]\nauxpowactivationheight=never\n")
         self.start_nodes()
 

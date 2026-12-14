@@ -12,10 +12,10 @@ export CI_BASE_PACKAGES="build-base musl-dev pkgconf curl ccache make ninja git 
 export PIP_PACKAGES="--break-system-packages pyzmq pycapnp"
 export DEP_OPTS="DEBUG=1"
 export GOAL="install"
-export TIDECOIN_CONFIG="\
+export QUIDPAY_CONFIG="\
  -DWITH_ZMQ=ON \
  -DBUILD_GUI=ON \
  -DREDUCE_EXPORTS=ON \
  -DCMAKE_BUILD_TYPE=Debug \
 "
-export TIDECOIN_CMD="quidpay -m" # Used in functional tests
+export QUIDPAY_CMD="quidpay -m" # Used in functional tests

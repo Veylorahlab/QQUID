@@ -1,11 +1,11 @@
-Tidecoin Documentation
+Quidpay Documentation
 =====================
 
-This directory contains user, operator, and developer documentation for Tidecoin.
+This directory contains user, operator, and developer documentation for Quidpay.
 
 Post-Quantum First
 ------------------
-Start here for Tidecoin-specific behavior and architecture:
+Start here for Quidpay-specific behavior and architecture:
 
 - [Post-Quantum RPC Commands](pq-rpc.md)
 - [Developer Notes](developer-notes.md)
@@ -31,7 +31,7 @@ Runtime and Interfaces
 - [JSON-RPC Interface](JSON-RPC-interface.md)
 - [REST Interface](REST-interface.md)
 - [ZMQ](zmq.md)
-- [tidecoin.conf Configuration File](tidecoin-conf.md)
+- [quidpay.conf Configuration File](quidpay-conf.md)
 - [Init Scripts](init.md)
 
 Wallet and Transaction Flow

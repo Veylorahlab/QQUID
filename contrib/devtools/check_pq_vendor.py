@@ -3,7 +3,7 @@
 # Copyright (c) 2026-present The Tidecoin developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
-"""Reconstruct Tidecoin-maintained PQ sources from preserved origins and patches."""
+"""Reconstruct Quidpay-maintained PQ sources from preserved origins and patches."""
 
 from __future__ import annotations
 

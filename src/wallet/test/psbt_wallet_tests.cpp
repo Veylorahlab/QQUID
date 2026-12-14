@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 #include <key.h>
 #include <key_io.h>
 #include <script/descriptor.h>
@@ -105,7 +105,7 @@ BOOST_AUTO_TEST_CASE(psbt_updater_test)
     };
     ssData >> psbtx;
 
-    // Fill transaction with wallet data. Tidecoin PSBT does not emit BIP32 derivations.
+    // Fill transaction with wallet data. Quidpay PSBT does not emit BIP32 derivations.
     bool complete = true;
     const auto err = m_wallet.FillPSBT(psbtx, complete, std::nullopt, /*sign=*/false);
     BOOST_REQUIRE(!err);
@@ -191,9 +191,9 @@ BOOST_AUTO_TEST_CASE(psbt_fill_emits_pqhd_origin_records)
     BOOST_REQUIRE(!err);
     BOOST_CHECK(!complete);
 
-    auto extract_origin = [](const std::set<PSBTProprietary>& records) -> std::optional<psbt::tidecoin::PQHDOrigin> {
+    auto extract_origin = [](const std::set<PSBTProprietary>& records) -> std::optional<psbt::quidpay::PQHDOrigin> {
         for (const auto& record : records) {
-            if (auto decoded = psbt::tidecoin::DecodePQHDOrigin(record)) return decoded;
+            if (auto decoded = psbt::quidpay::DecodePQHDOrigin(record)) return decoded;
         }
         return std::nullopt;
     };
@@ -282,7 +282,7 @@ BOOST_AUTO_TEST_CASE(public_fallback_and_multikey_origins)
         BOOST_CHECK_EQUAL(psbt.inputs[0].m_proprietary.size(), 2U);
         std::set<uint32_t> accounts;
         for (const auto& entry : psbt.inputs[0].m_proprietary) {
-            const auto origin = psbt::tidecoin::DecodePQHDOrigin(entry);
+            const auto origin = psbt::quidpay::DecodePQHDOrigin(entry);
             BOOST_REQUIRE(origin);
             BOOST_CHECK(origin->seed_id == seed_id);
             accounts.insert(origin->path_hardened[3] & 0x7fffffffU);

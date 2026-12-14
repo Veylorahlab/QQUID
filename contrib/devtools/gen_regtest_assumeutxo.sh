@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Generate regtest assumeutxo parameters for Tidecoin's deterministic unit-test chain.
+# Generate regtest assumeutxo parameters for Quidpay's deterministic unit-test chain.
 #
 # This reuses the existing unit test that writes a UTXO snapshot at height 110 and
 # prints the needed fields (base_hash/txoutset_hash/nchaintx).
@@ -14,7 +14,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-OUT="$(./build/bin/test_tidecoin \
+OUT="$(./build/bin/test_quidpay \
   --run_test=validation_chainstatemanager_tests/chainstatemanager_activate_snapshot \
   --report_level=no \
   -- \

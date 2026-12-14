@@ -17,7 +17,7 @@ transactions:
     102:      a block containing a transaction spending the coinbase
               transaction output. The transaction has an invalid signature.
     103-22102: bury the bad block with just over two weeks' worth of blocks
-               for Tidecoin's 60-second target spacing (~20160 blocks)
+               for Quidpay's 60-second target spacing (~20160 blocks)
 
 Start three nodes:
 
@@ -157,7 +157,7 @@ class AssumeValidTest(BitcoinTestFramework):
         # Create a transaction spending the coinbase output with an invalid (null) signature
         tx = CTransaction()
         tx.vin.append(CTxIn(COutPoint(self.block1.vtx[0].txid_int, 0), scriptSig=b""))
-        # Keep this tx value-valid on Tidecoin (40-coin subsidy at height 1),
+        # Keep this tx value-valid on Quidpay (40-coin subsidy at height 1),
         # so the intended failure mode remains "bad signature", not bad amount.
         tx.vout.append(CTxOut(39 * 100000000, CScript([OP_TRUE])))
 
@@ -169,7 +169,7 @@ class AssumeValidTest(BitcoinTestFramework):
         self.block_time += 1
         height += 1
 
-        # Bury the assumed-valid block deep enough for Tidecoin's 60s target spacing.
+        # Bury the assumed-valid block deep enough for Quidpay's 60s target spacing.
         ASSUMEVALID_BURY_DEPTH = 22000
         for _ in range(ASSUMEVALID_BURY_DEPTH):
             block = create_block(self.tip, create_coinbase(height), self.block_time)

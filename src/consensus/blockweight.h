@@ -1,4 +1,5 @@
 // Copyright (c) 2026-present QUIDPAY
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 

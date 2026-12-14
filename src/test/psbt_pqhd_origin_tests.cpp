@@ -524,11 +524,11 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_conflicts_reject_before_merge)
     const auto key = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
     const auto path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     auto left = MakeMinimalPSBT();
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256::ONE, path));
-    BOOST_CHECK(psbt::tidecoin::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256::ONE, path));
-    BOOST_CHECK(!psbt::tidecoin::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256{}, path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256::ONE, path));
+    BOOST_CHECK(psbt::quidpay::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256::ONE, path));
+    BOOST_CHECK(!psbt::quidpay::AddPQHDOrigin(left.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256{}, path));
     auto right = MakeMinimalPSBT();
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(right.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256{}, path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(right.outputs[0].m_proprietary, PSBT_OUT_PROPRIETARY, key, uint256{}, path));
     right.inputs[0].witness_utxo = CTxOut(1, CScript{} << OP_TRUE);
     DataStream original;
     original << left;
@@ -562,8 +562,8 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_roundtrip_input_and_output)
     const auto path_in = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     const auto path_out = MakePQHDPathForScheme(pq::SchemeId::MLDSA_65);
 
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbtx.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, pubkey_in, seed_id, path_in));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbtx.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, pubkey_out, seed_id, path_out));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbtx.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, pubkey_in, seed_id, path_in));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbtx.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, pubkey_out, seed_id, path_out));
 
     DataStream ds;
     ds << psbtx;
@@ -577,13 +577,13 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_roundtrip_input_and_output)
     BOOST_CHECK_EQUAL(decoded.inputs.at(0).m_proprietary.size(), 1U);
     BOOST_CHECK_EQUAL(decoded.outputs.at(0).m_proprietary.size(), 1U);
 
-    const auto origin_in = psbt::tidecoin::DecodePQHDOrigin(*decoded.inputs.at(0).m_proprietary.begin());
+    const auto origin_in = psbt::quidpay::DecodePQHDOrigin(*decoded.inputs.at(0).m_proprietary.begin());
     BOOST_REQUIRE(origin_in);
     BOOST_CHECK(origin_in->pubkey == pubkey_in);
     BOOST_CHECK(origin_in->seed_id == seed_id);
     BOOST_CHECK(origin_in->path_hardened == path_in);
 
-    const auto origin_out = psbt::tidecoin::DecodePQHDOrigin(*decoded.outputs.at(0).m_proprietary.begin());
+    const auto origin_out = psbt::quidpay::DecodePQHDOrigin(*decoded.outputs.at(0).m_proprietary.begin());
     BOOST_REQUIRE(origin_out);
     BOOST_CHECK(origin_out->pubkey == pubkey_out);
     BOOST_CHECK(origin_out->seed_id == seed_id);
@@ -594,43 +594,43 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_wrong_identifier_or_subtype)
 {
     PSBTProprietary entry;
     entry.identifier.assign({'n','o','t','t','i','d','e'});
-    entry.subtype = psbt::tidecoin::SUBTYPE_PQHD_ORIGIN;
-    entry.key = psbt::tidecoin::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
+    entry.subtype = psbt::quidpay::SUBTYPE_PQHD_ORIGIN;
+    entry.key = psbt::quidpay::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
                                                    std::span<const unsigned char>(entry.identifier.data(), entry.identifier.size()),
                                                    entry.subtype,
                                                    std::span<const unsigned char>());
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, std::span<const uint32_t>());
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, std::span<const uint32_t>());
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
-    entry.identifier.assign(psbt::tidecoin::PROPRIETARY_IDENTIFIER.begin(), psbt::tidecoin::PROPRIETARY_IDENTIFIER.end());
-    entry.subtype = psbt::tidecoin::SUBTYPE_PQHD_ORIGIN + 1;
-    entry.key = psbt::tidecoin::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
+    entry.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
+    entry.subtype = psbt::quidpay::SUBTYPE_PQHD_ORIGIN + 1;
+    entry.key = psbt::quidpay::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
                                                    std::span<const unsigned char>(entry.identifier.data(), entry.identifier.size()),
                                                    entry.subtype,
                                                    std::span<const unsigned char>());
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, std::span<const uint32_t>());
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, std::span<const uint32_t>());
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 }
 
 BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_malformed_values)
 {
     const auto pubkey = MakeDummyTidePubKey(pq::SchemeId::FALCON_512);
     PSBTProprietary entry;
-    entry.identifier.assign(psbt::tidecoin::PROPRIETARY_IDENTIFIER.begin(), psbt::tidecoin::PROPRIETARY_IDENTIFIER.end());
-    entry.subtype = psbt::tidecoin::SUBTYPE_PQHD_ORIGIN;
-    entry.key = psbt::tidecoin::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
+    entry.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
+    entry.subtype = psbt::quidpay::SUBTYPE_PQHD_ORIGIN;
+    entry.key = psbt::quidpay::MakeProprietaryKey(PSBT_IN_PROPRIETARY,
                                                    std::span<const unsigned char>(entry.identifier.data(), entry.identifier.size()),
                                                    entry.subtype,
                                                    std::span<const unsigned char>(pubkey.data(), pubkey.size()));
 
     // Too short to contain SeedID32.
     entry.value = {0x01, 0x02, 0x03};
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // Non-hardened path elements should be rejected.
     const std::vector<uint32_t> non_hardened_path{0U, 1U, 2U};
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, non_hardened_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, non_hardened_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // Legacy short paths (3 elements) are rejected; PQHD v1 requires 6 elements.
     const std::vector<uint32_t> short_path{
@@ -638,26 +638,26 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_malformed_values)
         HARDENED | pqhd::COIN_TYPE_MAIN,
         HARDENED | static_cast<uint32_t>(static_cast<uint8_t>(pq::SchemeId::FALCON_512)),
     };
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, short_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, short_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // Wrong purpose should be rejected.
     auto bad_purpose_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     bad_purpose_path[0] = HARDENED | (pqhd::PURPOSE_GENERIC + 1U);
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, bad_purpose_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, bad_purpose_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // Wrong coin type should be rejected.
     auto bad_coin_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     bad_coin_path[1] = HARDENED | (pqhd::COIN_TYPE_MAIN + 1U);
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, bad_coin_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, bad_coin_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // change must be 0 or 1.
     auto bad_change_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     bad_change_path[4] = HARDENED | 2U;
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, bad_change_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, bad_change_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 
     // Hardened path, but scheme mismatch between path[2] and pubkey prefix.
     const std::vector<uint32_t> mismatch_scheme_path{
@@ -668,8 +668,8 @@ BOOST_AUTO_TEST_CASE(pqhd_origin_decode_rejects_malformed_values)
         HARDENED | 0U,
         HARDENED | 0U,
     };
-    entry.value = psbt::tidecoin::MakePQHDOriginValue(uint256::ONE, mismatch_scheme_path);
-    BOOST_CHECK(!psbt::tidecoin::DecodePQHDOrigin(entry));
+    entry.value = psbt::quidpay::MakePQHDOriginValue(uint256::ONE, mismatch_scheme_path);
+    BOOST_CHECK(!psbt::quidpay::DecodePQHDOrigin(entry));
 }
 
 BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
@@ -689,16 +689,16 @@ BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
     const auto out_path_a = MakePQHDPathForScheme(pq::SchemeId::FALCON_1024);
     const auto out_path_b = MakePQHDPathForScheme(pq::SchemeId::MLDSA_87);
 
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_a.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey_a, seed_id_a, in_path_a));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_b.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey_b, seed_id_b, in_path_b));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_a.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey_a, seed_id_a, out_path_a));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_b.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey_b, seed_id_b, out_path_b));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_a.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey_a, seed_id_a, in_path_a));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_b.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey_b, seed_id_b, in_path_b));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_a.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey_a, seed_id_a, out_path_a));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_b.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey_b, seed_id_b, out_path_b));
 
     PSBTProprietary global_a;
-    global_a.identifier.assign(psbt::tidecoin::PROPRIETARY_IDENTIFIER.begin(), psbt::tidecoin::PROPRIETARY_IDENTIFIER.end());
+    global_a.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
     global_a.subtype = 0xAA;
     const std::vector<unsigned char> global_a_keydata{0x01};
-    global_a.key = psbt::tidecoin::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
+    global_a.key = psbt::quidpay::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
                                                       std::span<const unsigned char>(global_a.identifier.data(), global_a.identifier.size()),
                                                       global_a.subtype,
                                                       std::span<const unsigned char>(global_a_keydata.data(), global_a_keydata.size()));
@@ -706,10 +706,10 @@ BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
     psbt_a.m_proprietary.insert(global_a);
 
     PSBTProprietary global_b;
-    global_b.identifier.assign(psbt::tidecoin::PROPRIETARY_IDENTIFIER.begin(), psbt::tidecoin::PROPRIETARY_IDENTIFIER.end());
+    global_b.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
     global_b.subtype = 0xAB;
     const std::vector<unsigned char> global_b_keydata{0x02};
-    global_b.key = psbt::tidecoin::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
+    global_b.key = psbt::quidpay::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
                                                       std::span<const unsigned char>(global_b.identifier.data(), global_b.identifier.size()),
                                                       global_b.subtype,
                                                       std::span<const unsigned char>(global_b_keydata.data(), global_b_keydata.size()));
@@ -724,7 +724,7 @@ BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
 
     std::set<uint256> input_seed_ids;
     for (const auto& entry : combined.inputs.at(0).m_proprietary) {
-        const auto origin = psbt::tidecoin::DecodePQHDOrigin(entry);
+        const auto origin = psbt::quidpay::DecodePQHDOrigin(entry);
         BOOST_REQUIRE(origin);
         input_seed_ids.insert(origin->seed_id);
     }
@@ -733,7 +733,7 @@ BOOST_AUTO_TEST_CASE(combine_psbt_preserves_proprietary_records)
 
     std::set<uint256> output_seed_ids;
     for (const auto& entry : combined.outputs.at(0).m_proprietary) {
-        const auto origin = psbt::tidecoin::DecodePQHDOrigin(entry);
+        const auto origin = psbt::quidpay::DecodePQHDOrigin(entry);
         BOOST_REQUIRE(origin);
         output_seed_ids.insert(origin->seed_id);
     }
@@ -752,16 +752,16 @@ BOOST_AUTO_TEST_CASE(combine_psbt_deduplicates_identical_proprietary_records)
     const auto in_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_512);
     const auto out_path = MakePQHDPathForScheme(pq::SchemeId::FALCON_1024);
 
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_a.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey, seed_id, in_path));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_b.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey, seed_id, in_path));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_a.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey, seed_id, out_path));
-    BOOST_REQUIRE(psbt::tidecoin::AddPQHDOrigin(psbt_b.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey, seed_id, out_path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_a.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey, seed_id, in_path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_b.inputs.at(0).m_proprietary, PSBT_IN_PROPRIETARY, in_pubkey, seed_id, in_path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_a.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey, seed_id, out_path));
+    BOOST_REQUIRE(psbt::quidpay::AddPQHDOrigin(psbt_b.outputs.at(0).m_proprietary, PSBT_OUT_PROPRIETARY, out_pubkey, seed_id, out_path));
 
     PSBTProprietary global_prop;
-    global_prop.identifier.assign(psbt::tidecoin::PROPRIETARY_IDENTIFIER.begin(), psbt::tidecoin::PROPRIETARY_IDENTIFIER.end());
+    global_prop.identifier.assign(psbt::quidpay::PROPRIETARY_IDENTIFIER.begin(), psbt::quidpay::PROPRIETARY_IDENTIFIER.end());
     global_prop.subtype = 0xAA;
     const std::vector<unsigned char> keydata{0x01};
-    global_prop.key = psbt::tidecoin::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
+    global_prop.key = psbt::quidpay::MakeProprietaryKey(PSBT_GLOBAL_PROPRIETARY,
                                                          std::span<const unsigned char>(global_prop.identifier.data(), global_prop.identifier.size()),
                                                          global_prop.subtype,
                                                          std::span<const unsigned char>(keydata.data(), keydata.size()));

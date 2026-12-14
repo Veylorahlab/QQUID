@@ -1133,7 +1133,7 @@ bool BlockManager::ReadBlockImpl(CBlock& block, const FlatFilePos& pos, const st
 
     const auto block_hash{block.GetHash()};
     // AuxPoW blocks are validated against the parent header's scrypt PoW, not
-    // against the (unmined) Tidecoin header's PoW hash.
+    // against the (unmined) Quidpay header's PoW hash.
     if (block.IsAuxpow()) {
         if (!block.auxpow) {
             LogError("AuxPoW flag set but auxpow data missing at %s while reading block", pos.ToString());
@@ -1378,7 +1378,7 @@ BlockManager::BlockManager(const util::SignalInterrupt& interrupt, Options opts)
             BlockTreeDB existing_db{params};
             const auto version = existing_db.ReadDatabaseFormatVersion();
             if (version && *version != BlockTreeDB::DATABASE_FORMAT_VERSION) {
-                throw std::runtime_error{"Unsupported database format version. Use a compatible version of Tidecoin."};
+                throw std::runtime_error{"Unsupported database format version. Use a compatible version of Quidpay."};
             }
         } catch (const BlockTreeDB::InvalidFormatVersion& e) {
             throw std::runtime_error{e.what()};

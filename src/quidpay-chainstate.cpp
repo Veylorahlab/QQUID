@@ -3,13 +3,13 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 //
 // The quidpay-chainstate executable serves to surface the dependencies required
-// by a program wishing to use Tidecoin Core's consensus engine as it is right
+// by a program wishing to use Quidpay Core's consensus engine as it is right
 // now.
 //
 // DEVELOPER NOTE: Since this is a "demo-only", experimental, etc. executable,
 //                 it may diverge from Bitcoin Core's coding style.
 //
-// It is part of the libtidecoinkernel project.
+// It is part of the libquidpaykernel project.
 
 #include <kernel/chainparams.h>
 #include <kernel/chainstatemanager_opts.h>

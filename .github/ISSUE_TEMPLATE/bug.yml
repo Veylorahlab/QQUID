@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        ## This issue tracker is only for technical issues related to Tidecoin.
+        ## This issue tracker is only for technical issues related to Quidpay.
 
-        * For reporting security issues, please read instructions at [SECURITY.md](https://github.com/tidecoin/tidecoin/blob/master/SECURITY.md).
+        * For reporting security issues, please read instructions at [SECURITY.md](https://github.com/Veylorahlab/QQUID/blob/master/SECURITY.md).
         * If the node is "stuck" during sync or giving "block checksum mismatch" errors, please ensure your hardware is stable by running `memtest` and observe CPU temperature with a load-test tool such as `linpack` before creating an issue.
 
         ----
@@ -49,14 +49,14 @@ body:
       description: |
         Please copy and paste any relevant log output or attach a debug log file.
 
-        You can find the debug.log in your [data dir.](https://github.com/tidecoin/tidecoin/blob/master/doc/files.md#data-directory-location)
+        You can find the debug.log in your [data dir.](https://github.com/Veylorahlab/QQUID/blob/master/doc/files.md#data-directory-location)
 
         Please be aware that the debug log might contain personally identifying information.
     validations:
       required: false
   - type: dropdown
     attributes:
-      label: How did you obtain Tidecoin
+      label: How did you obtain Quidpay
       multiple: false
       options:
         - Compiled from source
@@ -68,8 +68,8 @@ body:
   - type: input
     id: core-version
     attributes:
-      label: What version of Tidecoin are you using?
-      description: Run `quidpayd --version` or in Tidecoin-Qt use `Help > About Tidecoin`
+      label: What version of Quidpay are you using?
+      description: Run `quidpayd --version` or in Quidpay-Qt use `Help > About Quidpay`
       placeholder: e.g. v24.0.1 or master@e1bf547
     validations:
       required: true

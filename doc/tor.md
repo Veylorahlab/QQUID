@@ -1,18 +1,18 @@
-# TOR SUPPORT IN TIDECOIN
+# TOR SUPPORT IN QUIDPAY
 
-It is possible to run Tidecoin as a Tor onion service, and connect to such services.
+It is possible to run Quidpay as a Tor onion service, and connect to such services.
 
 The following directions assume you have a Tor proxy running on port 9050. Many distributions default to having a SOCKS proxy listening on port 9050, but others may not. In particular, the Tor Browser Bundle defaults to listening on port 9150.
 
 ## Security reporting
 
-If you discover a potential security vulnerability in Tidecoin's Tor integration,
-report it privately according to the [Tidecoin security policy](../SECURITY.md).
+If you discover a potential security vulnerability in Quidpay's Tor integration,
+report it privately according to the [Quidpay security policy](../SECURITY.md).
 Do not open a public issue for security bugs.
 
-## How to see information about your Tor configuration via Tidecoin
+## How to see information about your Tor configuration via Quidpay
 
-There are several ways to see your local onion address in Tidecoin:
+There are several ways to see your local onion address in Quidpay:
 - in the "Local addresses" output of CLI `-netinfo`
 - in the "localaddresses" output of RPC `getnetworkinfo`
 - in the debug log (grep for "AddLocal"; the Tor address ends in `.onion`)
@@ -26,9 +26,9 @@ e.g. for `-onlynet=onion`.
 
 You can use the `getnodeaddresses` RPC to fetch a number of onion peers known to your node; run `quidpay-cli help getnodeaddresses` for details.
 
-## 1. Run Tidecoin behind a Tor proxy
+## 1. Run Quidpay behind a Tor proxy
 
-The first step is running Tidecoin behind a Tor proxy. This will already anonymize all
+The first step is running Quidpay behind a Tor proxy. This will already anonymize all
 outgoing connections, but more is possible.
 
     -proxy=ip[:port]
@@ -83,15 +83,15 @@ In a typical situation, this suffices to run behind a Tor proxy:
 
     quidpayd -proxy=127.0.0.1:9050
 
-## 2. Automatically create a Tidecoin onion service
+## 2. Automatically create a Quidpay onion service
 
-Tidecoin makes use of Tor's control socket API to create and destroy
+Quidpay makes use of Tor's control socket API to create and destroy
 ephemeral onion services programmatically. This means that if Tor is running and
-proper authentication has been configured, Tidecoin automatically creates an
+proper authentication has been configured, Quidpay automatically creates an
 onion service to listen on. The goal is to increase the number of available
 onion nodes.
 
-This feature is enabled by default if Tidecoin is listening (`-listen`) and
+This feature is enabled by default if Quidpay is listening (`-listen`) and
 it requires a Tor connection to work. It can be explicitly disabled with
 `-listenonion=0`. If it is not disabled, it can be configured using the
 `-torcontrol` and `-torpassword` settings.
@@ -193,22 +193,22 @@ Manual](https://2019.www.torproject.org/docs/tor-manual.html.en) for more
 details).
 
 
-## 3. Manually create a Tidecoin onion service
+## 3. Manually create a Quidpay onion service
 
 You can also manually configure your node to be reachable from the Tor network.
 Add these lines to your `/etc/tor/torrc` (or equivalent config file):
 
-    HiddenServiceDir /var/lib/tor/tidecoin-service/
+    HiddenServiceDir /var/lib/tor/quidpay-service/
     HiddenServicePort 8755 127.0.0.1:8756
 
 The directory can be different of course, but virtual port numbers should be equal to
 your quidpayd's P2P listen port (8755 by default), and target addresses and ports
 should be equal to binding address and port for inbound Tor connections (127.0.0.1:8756 by default).
 
-    -externalip=X   You can tell tidecoin about its publicly reachable addresses using
+    -externalip=X   You can tell quidpay about its publicly reachable addresses using
                     this option, and this can be an onion address. Given the above
                     configuration, you can find your onion address in
-                    /var/lib/tor/tidecoin-service/hostname. For connections
+                    /var/lib/tor/quidpay-service/hostname. For connections
                     coming from unroutable addresses (such as 127.0.0.1, where the
                     Tor proxy typically runs), onion addresses are given
                     preference for your node to advertise itself with.
@@ -252,7 +252,7 @@ for normal IPv4/IPv6 communication, use:
 
 ## 4. Privacy recommendations
 
-- Do not add anything but Tidecoin ports to the onion service created in section 3.
+- Do not add anything but Quidpay ports to the onion service created in section 3.
   If you run a web service too, create a new onion service for that.
   Otherwise it is trivial to link them, which may reduce privacy. Onion
   services created automatically (as in section 2) always have only one port

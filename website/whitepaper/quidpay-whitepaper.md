@@ -264,8 +264,7 @@ node policy, not consensus.
 | Coinbase maturity | 100 blocks | 100 blocks |
 | Reference software | `quidpayd`, `quidpay-cli`, `quidpay-wallet` | |
 
-The reference implementation is derived from Tidecoin, which in turn derives
-from Bitcoin Core, and is released under the MIT licence.
+The reference implementation is derived from Bitcoin Core and is released under the MIT licence.
 
 ## 8. Security considerations and limits
 

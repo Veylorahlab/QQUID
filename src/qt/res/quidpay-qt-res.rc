@@ -1,6 +1,6 @@
-IDI_ICON1 ICON DISCARDABLE "icons/tidecoin.ico"
-IDI_ICON2 ICON DISCARDABLE "icons/tidecoin_testnet.ico"
-IDI_ICON4 ICON DISCARDABLE "icons/tidecoin_testnet.ico" // testnet
+IDI_ICON1 ICON DISCARDABLE "icons/quidpay.ico"
+IDI_ICON2 ICON DISCARDABLE "icons/quidpay_testnet.ico"
+IDI_ICON4 ICON DISCARDABLE "icons/quidpay_testnet.ico" // testnet
 
 #include <windows.h>             // needed for VERSIONINFO
 #include "../../clientversion.h" // holds the needed client version information
@@ -21,7 +21,7 @@ BEGIN
         BLOCK "040904E4" // U.S. English - multilingual (hex)
         BEGIN
             VALUE "CompanyName",        CLIENT_NAME " project"
-            VALUE "FileDescription",    CLIENT_NAME " (GUI node for Tidecoin)"
+            VALUE "FileDescription",    CLIENT_NAME " (GUI node for Quidpay)"
             VALUE "FileVersion",        VER_FILEVERSION_STR
             VALUE "InternalName",       "quidpay-qt"
             VALUE "LegalCopyright",     COPYRIGHT_STR

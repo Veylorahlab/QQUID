@@ -1,5 +1,6 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -109,13 +110,13 @@ struct Params {
     int nAuxpowStartHeight{AUXPOW_DISABLED};
     /** Quidpay: block height from which the post-quantum script/signature rule
      *  era (strict PQ scripts, witness v1 512-bit, SHA-512 opcodes, all PQ
-     *  signature schemes) applies. In Tidecoin this era was tied to AuxPoW
+     *  signature schemes) applies. In the base code this era was tied to AuxPoW
      *  activation; Quidpay separates the two so the new rules apply from genesis
      *  while AuxPoW (scrypt merged mining) stays permanently disabled. */
     int nPQRulesStartHeight{AUXPOW_DISABLED};
     /** Quidpay: block height from which difficulty is retargeted every block
      *  (averaging window of nPowAveragingWindow blocks, median-time based,
-     *  clamped by nPowMaxAdjustUp/Down). In Tidecoin this rule was tied to
+     *  clamped by nPowMaxAdjustUp/Down). In the base code this rule was tied to
      *  AuxPoW activation; Quidpay uses it from genesis so difficulty follows
      *  hashrate within minutes and the legacy whole-period retarget (which can
      *  overflow while difficulty is low) is never used. */

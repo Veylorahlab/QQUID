@@ -1,8 +1,7 @@
 # Quidpay (QPAY)
 
 Quidpay is a CPU-mined cryptocurrency designed to resist known quantum attacks
-from its first block. It is forked from Tidecoin Core 1.0.0, which is derived
-from Bitcoin Core. No part of Quidpay has had an independent security audit yet.
+from its first block. It is derived from Bitcoin Core. No part of Quidpay has had an independent security audit yet.
 
 | | |
 |---|---|
@@ -34,7 +33,7 @@ Quidpay is not a privacy coin. Amounts, addresses and payments are all public.
 
 ## Documentation
 
-- [doc/quidpay.md](doc/quidpay.md): every change from Tidecoin, launch rules,
+- [doc/quidpay.md](doc/quidpay.md): every change from the base code, launch rules,
   fees, SLH-DSA and the quantum resistance checklist.
 - [doc/quidpay-audit-scope.md](doc/quidpay-audit-scope.md): scope for the outside
   security audit.

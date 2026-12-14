@@ -109,7 +109,7 @@ mkdir -p "$DISTSRC"
             esac
 
             # Apply detached codesignatures (in-place)
-            signapple apply dist/Tidecoin-Qt.app codesignatures/osx/"${HOST}"/dist/Tidecoin-Qt.app
+            signapple apply dist/Quidpay-Qt.app codesignatures/osx/"${HOST}"/dist/Quidpay-Qt.app
             find "${DISTNAME}" \( -wholename "*/bin/*" -o -wholename "*/libexec/*" \) -type f | while read -r bin
             do
                 signapple apply "${bin}" "codesignatures/osx/${HOST}/${bin}.${ARCH}sign"
