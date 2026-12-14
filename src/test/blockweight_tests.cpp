@@ -110,7 +110,7 @@ struct FakeChain {
         CBlockIndex* prev{Tip()};
         index.emplace_back();
         CBlockIndex& b{index.back()};
-        hashes.emplace_back(uint256{static_cast<uint8_t>(0)});
+        hashes.emplace_back(uint8_t{0});
         // Unique hash per block (height in the first bytes).
         const int h{prev ? prev->nHeight + 1 : 0};
         uint256& hash{hashes.back()};
