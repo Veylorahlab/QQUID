@@ -30,7 +30,7 @@ defaults:
 jobs:
   test-each-commit:
     name: 'test each commit'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request' && github.event.pull_request.commits != 1
     timeout-minutes: 360  # Use maximum time, see https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idtimeout-minutes. Assuming a worst case time of 1 hour per commit, this leads to a --max-count=6 below.
     env:
@@ -344,7 +344,7 @@ jobs:
 
   windows-cross:
     name: 'Linux->Windows cross, no tests'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: ${{ vars.SKIP_BRANCH_PUSH != 'true' || github.event_name == 'pull_request' }}
 
     env:
@@ -485,43 +485,43 @@ jobs:
             file-env: './ci/test/00_setup_env_arm.sh'
 
           - name: 'ASan + LSan + UBSan + integer, no depends, USDT'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_asan.sh'
 
           - name: 'macOS-cross, gui, no tests'
-            runner: '["self-hosted", "Linux", "X64"]'
+            runner: '"ubuntu-24.04"'
             timeout-minutes: 120
             file-env: './ci/test/00_setup_env_mac_cross.sh'
 
           - name: 'No wallet, libtidecoinkernel'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_nowallet_libtidecoinkernel.sh'
 
           - name: 'no IPC, i686, DEBUG'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_i686_no_ipc.sh'
 
           - name: 'fuzzer,address,undefined,integer, no depends'
-            runner: '["self-hosted", "Linux", "X64"]'
+            runner: '"ubuntu-24.04"'
             timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_fuzz.sh'
 
           - name: 'extended coverage, depends DEBUG'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_extended_debug.sh'
 
           - name: 'Alpine (musl), depends, gui'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_alpine_musl.sh'
 
           - name: 'tidy'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_tidy.sh'
 
           - name: 'TSan, depends, no gui'
@@ -605,7 +605,7 @@ jobs:
 
   lint:
     name: 'lint'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: ${{ vars.SKIP_BRANCH_PUSH != 'true' || github.event_name == 'pull_request' }}
     timeout-minutes: 120
     env:
