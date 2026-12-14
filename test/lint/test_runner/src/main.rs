@@ -249,6 +249,21 @@ fn get_pathspecs_default_excludes() -> Vec<String> {
 fn lint_subtree() -> LintResult {
     // Check imported trees and exact recorded local patches, without a full
     // check with -r to not have to fetch all the remotes.
+    //
+    // The source tree was imported as a single commit, so the history has no
+    // subtree merges to compare against. Skip the check until a subtree is
+    // updated with git-subtree.
+    let subtree_history = check_output(git().args([
+        "log",
+        "--max-count=1",
+        "--format=%H",
+        "--grep=^git-subtree-dir: ",
+        "HEAD",
+    ]))?;
+    if subtree_history.is_empty() {
+        println!("No subtree merges in the history, skipping the subtree check.");
+        return Ok(());
+    }
     let mut good = true;
     for subtree in get_subtrees() {
         good &= Command::new("test/lint/git-subtree-check.sh")
@@ -506,6 +521,7 @@ fn get_pathspecs_exclude_whitespace() -> Vec<String> {
             "src/crypto/scrypt.cpp",
             "src/crypto/scrypt-sse2.cpp",
             "src/crypto/yespower",
+            "src/pq/slh-dsa",
             "src/univalue/include/univalue_escapes.h",
             "src/univalue/test/object.cpp",
             "test/lint/git-subtree-check.sh",

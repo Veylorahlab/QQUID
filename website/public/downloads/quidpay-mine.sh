@@ -8,6 +8,7 @@
 #
 # Usage:  ./quidpay-mine.sh [threads] [wallet-name]
 # Stop:   press Ctrl+C
+export LC_ALL=C
 set -euo pipefail
 
 THREADS="${1:-$(nproc)}"

@@ -4,6 +4,7 @@
 #
 #   sudo bash website/deploy/install-website.sh          first run (before HTTPS)
 #   sudo bash website/deploy/install-website.sh https    after the certificates exist
+export LC_ALL=C
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then echo "Run this with sudo." >&2; exit 1; fi
