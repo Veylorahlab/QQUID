@@ -99,6 +99,7 @@ BASE_SCRIPTS = [
     'feature_block.py',
     'feature_tail_emission.py',
     'feature_fair_launch.py',
+    'wallet_scheme_choice.py',
     'mempool_ephemeral_dust.py',
     'wallet_conflicts.py',
     'p2p_opportunistic_1p1c.py',
