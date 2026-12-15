@@ -7,6 +7,15 @@
  */
 #define BOOST_TEST_MODULE Quidpay Core Test Suite
 
+#include <cstdlib> // Also defines __GLIBC__ where it applies.
+
+// The fixed SIGSTKSZ of non-glibc Linux C libraries (musl) is smaller than the
+// kernel accepts on processors with large register state. Boost.Test then
+// cannot install its alternate signal stack and fails every test at setup.
+#if defined(__linux__) && !defined(__GLIBC__)
+#define BOOST_TEST_DISABLE_ALT_STACK
+#endif
+
 #include <boost/test/included/unit_test.hpp>
 
 #include <test/util/setup_common.h>
