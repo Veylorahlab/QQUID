@@ -1,1 +1,4 @@
-# Testnet fixed seed candidates. None yet.
+# Testnet fixed seed nodes.
+85.190.118.82:41420
+85.190.124.73:41420
+85.190.118.134:41420

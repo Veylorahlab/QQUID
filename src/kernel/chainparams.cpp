@@ -300,7 +300,7 @@ public:
         consensus.hashGenesisBlock = genesis.GetHash();
         QUIDPAY_GENESIS_ASSERTS_TEST
 
-        vFixedSeeds.clear();
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_test), std::end(chainparams_seed_test));
         vSeeds.clear();
         // nodes with support for servicebits filtering should be at the top
 
