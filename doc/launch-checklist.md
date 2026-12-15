@@ -79,6 +79,12 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
 - [ ] All files are `OK`.
 - [ ] The Linux `quidpayd -version` and the Windows `quidpay-qt.exe` start.
 - [ ] Publish the draft release. (GitHub website, Releases, Edit, Publish)
+- [ ] Publish the release binaries at, or just before, the announced launch
+      time, not days earlier. Anyone who has the final binaries could start
+      mining in private, so everyone should get them at the same moment.
+- [ ] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` was set to the
+      announced launch time before the tag was created; the placeholder
+      (2100-01-01) is gone.
 
 The packages are not code-signed. Windows and macOS show a warning the first
 time the programs are opened. Say so on the download page.
