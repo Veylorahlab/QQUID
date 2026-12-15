@@ -637,4 +637,57 @@ BOOST_AUTO_TEST_CASE(quidpay_permitted_transition_at_pow_limit)
     BOOST_CHECK(PermittedDifficultyTransition(params, 1, bits(pow_limit / 2), bits(pow_limit / 8 * 5)));
 }
 
+// Fixed vectors for the per-block retarget on mainnet parameters. The expected
+// values were worked out separately with plain integer arithmetic. The
+// calculation divides the average target by the window timespan before it
+// multiplies by the measured timespan: multiplying first would overflow 256
+// bits near the proof-of-work limit, and the two orders round differently for
+// small values, so the order is part of the consensus rule.
+BOOST_AUTO_TEST_CASE(quidpay_per_block_retarget_vectors)
+{
+    const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const Consensus::Params& params{chain_params->GetConsensus()};
+    BOOST_REQUIRE_EQUAL(params.AveragingWindowTimespan(), 1020);
+    BOOST_REQUIRE_EQUAL(params.MinActualTimespan(), 856);
+    BOOST_REQUIRE_EQUAL(params.MaxActualTimespan(), 1346);
+    BOOST_REQUIRE_EQUAL(UintToArith256(params.powLimit).GetCompact(), 0x2001ffffU);
+
+    struct Vector {
+        const char* name;
+        const char* average_target;
+        int64_t window_seconds; // median time of the last block minus that of the first
+        uint32_t expected_bits;
+    };
+    const Vector vectors[]{
+        {"pow limit, on schedule", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 1020, 0x2001ffff},
+        {"pow limit, slow", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 5000, 0x2001ffff},
+        {"pow limit, fast", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 0, 0x2001adad},
+        {"just under pow limit, slow", "01e0000000000000000000000000000000000000000000000000000000000000", 1500, 0x2001ffff},
+        {"just under pow limit, slightly slow", "01e0000000000000000000000000000000000000000000000000000000000000", 1100, 0x2001e969},
+        {"typical, on schedule", "00000000ffff0000000000000000000000000000000000000000000000000000", 1020, 0x1d00ffff},
+        {"typical, fast", "00000000ffff0000000000000000000000000000000000000000000000000000", 600, 0x1d00e5a4},
+        {"typical, slow", "00000000ffff0000000000000000000000000000000000000000000000000000", 1600, 0x1d012463},
+        {"typical, time going backwards", "000000000ffff000000000000000000000000000000000000000000000000000", -300, 0x1c0d6d60},
+        {"typical, very slow", "000000000ffff000000000000000000000000000000000000000000000000000", 100000, 0x1c151d08},
+        {"typical, slightly fast", "00000000000404cb000000000000000000000000000000000000000000000000", 1000, 0x1b03ffbf},
+        {"typical, slightly slow", "00000000000404cb000000000000000000000000000000000000000000000000", 1041, 0x1b0409d6},
+        // Multiplying first would give 0x0207f700 and 0x0203fb00 here.
+        {"small value, division first", "00000000000000000000000000000000000000000000000000000000000007f7", 1020, 0x0203fc00},
+        {"smaller than the window", "00000000000000000000000000000000000000000000000000000000000003fb", 1020, 0x00000000},
+    };
+    const int64_t first_time{1'700'000'000};
+    for (const auto& v : vectors) {
+        BOOST_TEST_CONTEXT(v.name) {
+            const auto average{uint256::FromHex(v.average_target)};
+            BOOST_REQUIRE(average);
+            const uint32_t bits{CalculateNextWorkRequiredNew(UintToArith256(*average), first_time + v.window_seconds, first_time, params)};
+            BOOST_CHECK_EQUAL(bits, v.expected_bits);
+            // The result never exceeds the proof-of-work limit.
+            arith_uint256 target;
+            target.SetCompact(bits);
+            BOOST_CHECK(target <= UintToArith256(params.powLimit));
+        }
+    }
+}
+
 BOOST_AUTO_TEST_SUITE_END()
