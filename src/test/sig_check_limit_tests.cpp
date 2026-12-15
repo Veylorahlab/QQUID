@@ -3,6 +3,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <consensus/blockweight.h>
+#include <consensus/consensus.h>
 #include <crypto/sha256.h>
 #include <crypto/sha512.h>
 #include <key.h>
@@ -16,11 +18,13 @@
 #include <serialize.h>
 #include <test/util/setup_common.h>
 #include <test/util/transaction_utils.h>
+#include <tinyformat.h>
 
 #include <boost/test/unit_test.hpp>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <vector>
 
 // Quidpay: the signature check cost limit. Audit findings: one input could make
@@ -60,6 +64,8 @@ struct Result {
     ScriptError err;
     int verifications;
     int64_t budget; //!< budget the input started with
+    int64_t weight; //!< block weight the input uses (outpoint and sequence at 4 per byte, witness at 1)
+    std::chrono::nanoseconds verify_time; //!< time VerifyScript took
 };
 
 int64_t Budget(int64_t size) { return size + SIG_CHECK_BUDGET_OFFSET; }
@@ -95,10 +101,14 @@ Result Spend(const CScript& witness_script, const std::vector<CKey>& signers, st
     const PrecomputedTransactionData txdata{CTransaction{spend}};
     CountingChecker checker{&spend, 0, credit.vout[0].nValue, txdata, MissingDataBehavior::ASSERT_FAIL, /*allow_legacy=*/false};
     Result r;
+    const auto start{std::chrono::steady_clock::now()};
     r.ok = VerifyScript(spend.vin[0].scriptSig, credit.vout[0].scriptPubKey, &spend.vin[0].scriptWitness,
                         SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_PQ_STRICT, checker, &r.err);
+    r.verify_time = std::chrono::steady_clock::now() - start;
     r.verifications = checker.calls;
-    r.budget = Budget(static_cast<int64_t>(::GetSerializeSize(spend.vin[0].scriptWitness.stack)));
+    const int64_t witness_size{static_cast<int64_t>(::GetSerializeSize(spend.vin[0].scriptWitness.stack))};
+    r.budget = Budget(witness_size);
+    r.weight = WITNESS_SCALE_FACTOR * static_cast<int64_t>(::GetSerializeSize(spend.vin[0])) + witness_size;
     return r;
 }
 
@@ -113,6 +123,14 @@ CScript DistinctChecks(const CKey& key, int n)
     CScript s{Push(key)};
     for (int i = 0; i < n; ++i) s << OP_2DUP << OP_CHECKSIG << OP_DROP << OP_CODESEPARATOR;
     s << OP_CHECKSIG;
+    return s;
+}
+
+/** <pk1> CHECKSIGVERIFY ... <pkN> CHECKSIG: one check per key, each with its own signature. */
+CScript DistinctSignatures(const std::vector<CKey>& keys)
+{
+    CScript s;
+    for (size_t i = 0; i < keys.size(); ++i) s << ToByteVector(keys[i].GetPubKey()) << (i + 1 < keys.size() ? OP_CHECKSIGVERIFY : OP_CHECKSIG);
     return s;
 }
 
@@ -286,6 +304,67 @@ BOOST_AUTO_TEST_CASE(empty_signatures_and_unknown_keys_cost_nothing)
     const Result r2{Spend(s2, {}, {{}})};
     BOOST_CHECK(r2.ok);
     BOOST_CHECK_EQUAL(r2.verifications, 40);
+}
+
+// Proof test for the densest signature checking a block can hold.
+//
+// "Distinct signatures": every check has its own key and signature, so each
+// one costs the block a full signature and key. This is the same density as a
+// block of ordinary single-signature spends, and the block weight limit, not
+// the per-input budget, is what bounds it.
+// "Distinct script codes": one signature checked against many script codes.
+// Here the per-input budget is what stops it.
+//
+// The counts below are exact and are checked. The times are printed for
+// information (run with --log_level=message); they depend on the machine and
+// on how the binary was built.
+BOOST_AUTO_TEST_CASE(distinct_signature_checks_per_block)
+{
+    // The largest block allowed at launch, and the hard ceiling.
+    const int64_t launch_weight{2 * static_cast<int64_t>(BLOCK_WEIGHT_PENALTY_FREE_FLOOR)};
+    const int64_t ceiling_weight{MAX_BLOCK_WEIGHT};
+    constexpr int KEYS{4};
+
+    for (const auto scheme : ALL_SCHEMES) {
+        const pq::SchemeInfo* info{pq::SchemeFromId(scheme)};
+        std::vector<CKey> keys;
+        for (int i = 0; i < KEYS; ++i) keys.push_back(MakeKey(scheme, static_cast<uint8_t>(40 + i)));
+        // The witness stack is consumed from the top, so sign in reverse key order.
+        const std::vector<CKey> signers(keys.rbegin(), keys.rend());
+
+        const Result sigs{Spend(DistinctSignatures(keys), signers)};
+        BOOST_REQUIRE(sigs.ok);
+        BOOST_CHECK_EQUAL(sigs.verifications, KEYS);
+
+        const Result codes{Spend(DistinctChecks(keys[0], 50), {keys[0]})};
+        BOOST_CHECK(!codes.ok);
+        BOOST_CHECK_EQUAL(codes.err, SCRIPT_ERR_SIG_CHECK_LIMIT);
+
+        // Each distinct-signature check needs at least a signature and a key
+        // of block space, whatever the script around it.
+        const int64_t weight_per_check{sigs.weight / sigs.verifications};
+        BOOST_CHECK_GE(weight_per_check, static_cast<int64_t>(info->pubkey_bytes));
+
+        const auto per_block = [](const Result& r, int64_t block_weight) { return block_weight / r.weight * r.verifications; };
+        const auto seconds = [](const Result& r, int64_t checks) {
+            return std::chrono::duration<double>(r.verify_time).count() / r.verifications * checks;
+        };
+        const int64_t sig_checks{per_block(sigs, launch_weight)};
+        const int64_t code_checks{per_block(codes, launch_weight)};
+        BOOST_TEST_MESSAGE(strprintf(
+            "%s: distinct signatures %d checks per %d-weight block (%.2f s), %d at the ceiling (%.2f s); "
+            "distinct script codes %d checks (%.2f s), %d at the ceiling (%.2f s); %.3f ms per check",
+            info->name, sig_checks, launch_weight, seconds(sigs, sig_checks),
+            per_block(sigs, ceiling_weight), seconds(sigs, per_block(sigs, ceiling_weight)),
+            code_checks, seconds(codes, code_checks),
+            per_block(codes, ceiling_weight), seconds(codes, per_block(codes, ceiling_weight)),
+            std::chrono::duration<double, std::milli>(sigs.verify_time).count() / sigs.verifications));
+
+        // The budget keeps the one-signature attack within a fixed multiple of
+        // what ordinary spends of the same scheme already cost (largest for
+        // Falcon-512, whose signature and key are the smallest).
+        BOOST_CHECK_LE(code_checks, 10 * sig_checks);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()
