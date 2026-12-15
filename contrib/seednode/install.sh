@@ -12,20 +12,37 @@
 #   /opt/quidpay/cli       shortcut for quidpay-cli with the right settings
 #
 # Usage:
-#   sudo bash install.sh <release-package.tar.gz> [peer-ip ...]
+#   sudo bash install.sh [--testnet] <release-package.tar.gz> [peer-ip ...]
 # The optional peer IPs are your other seed nodes; the node keeps a
 # connection to each of them.
+#
+# Add --testnet as the first argument for a testnet node. It gets its own
+# user, folder (/opt/quidpay-testnet), service (quidpayd-testnet) and ports,
+# so it can run next to a mainnet node on the same server.
 export LC_ALL=C
 set -euo pipefail
 
-ROOT=/opt/quidpay
-P2P_PORT=41410
-RPC_PORT=7585
-SERVICE=quidpayd
+NETWORK="main"
+if [ "${1:-}" = "--testnet" ]; then NETWORK="test"; shift; fi
+if [ "$NETWORK" = "test" ]; then
+  ROOT=/opt/quidpay-testnet
+  RUN_USER=quidpay-testnet
+  SERVICE=quidpayd-testnet
+  P2P_PORT=41420
+  RPC_PORT=17585
+  LOG_FILE="$ROOT/data/testnet/debug.log"
+else
+  ROOT=/opt/quidpay
+  RUN_USER=quidpay
+  SERVICE=quidpayd
+  P2P_PORT=41410
+  RPC_PORT=7585
+  LOG_FILE="$ROOT/data/debug.log"
+fi
 
 if [ "$(id -u)" -ne 0 ]; then echo "Run this with sudo." >&2; exit 1; fi
 if [ "$#" -lt 1 ]; then
-  echo "Usage: sudo bash install.sh <release-package.tar.gz> [peer-ip ...]" >&2
+  echo "Usage: sudo bash install.sh [--testnet] <release-package.tar.gz> [peer-ip ...]" >&2
   exit 1
 fi
 PACKAGE="$1"
@@ -67,8 +84,8 @@ if ! "$BIN_DIR/quidpayd" -version >/dev/null; then
   exit 1
 fi
 
-echo "== Creating the quidpay user and folders =="
-id quidpay >/dev/null 2>&1 || useradd --system --home-dir "$ROOT" --shell /usr/sbin/nologin quidpay
+echo "== Creating the $RUN_USER user and folders =="
+id "$RUN_USER" >/dev/null 2>&1 || useradd --system --home-dir "$ROOT" --shell /usr/sbin/nologin "$RUN_USER"
 mkdir -p "$ROOT/bin" "$ROOT/data"
 if systemctl is-active --quiet "$SERVICE"; then systemctl stop "$SERVICE"; fi
 install -m 755 "$BIN_DIR/quidpayd" "$BIN_DIR/quidpay-cli" "$ROOT/bin/"
@@ -80,39 +97,43 @@ if [ ! -f "$CONF" ]; then
     echo "# Quidpay seed node settings"
     echo "server=1"
     echo "listen=1"
+    echo "disablewallet=1"
+    echo "maxconnections=256"
+    echo "shrinkdebugfile=0"
+    if [ "$NETWORK" = "test" ]; then
+      echo "testnet=1"
+      echo "[test]"
+    fi
     echo "port=$P2P_PORT"
     echo "rpcport=$RPC_PORT"
     echo "rpcbind=127.0.0.1"
     echo "rpcallowip=127.0.0.1"
-    echo "disablewallet=1"
-    echo "maxconnections=256"
-    echo "shrinkdebugfile=0"
     for peer in "$@"; do echo "addnode=$peer:$P2P_PORT"; done
   } > "$CONF"
 else
   echo "Keeping the existing $CONF"
 fi
-chown -R quidpay:quidpay "$ROOT"
+chown -R "$RUN_USER:$RUN_USER" "$ROOT"
 chmod 750 "$ROOT/data"
 chmod 640 "$CONF"
 
 cat > "$ROOT/cli" <<CLI
 #!/usr/bin/env bash
-exec sudo -u quidpay $ROOT/bin/quidpay-cli -datadir=$ROOT/data "\$@"
+exec sudo -u $RUN_USER $ROOT/bin/quidpay-cli -datadir=$ROOT/data "\$@"
 CLI
 chmod 755 "$ROOT/cli"
 
 echo "== Installing the service =="
 cat > "/etc/systemd/system/$SERVICE.service" <<UNIT
 [Unit]
-Description=Quidpay seed node
+Description=Quidpay seed node ($NETWORK)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=quidpay
-Group=quidpay
+User=$RUN_USER
+Group=$RUN_USER
 ExecStart=$ROOT/bin/quidpayd -datadir=$ROOT/data -conf=$CONF -printtoconsole=0
 ExecStop=$ROOT/bin/quidpay-cli -datadir=$ROOT/data stop
 ExecReload=/bin/kill -HUP \$MAINPID
@@ -147,16 +168,16 @@ WantedBy=multi-user.target
 UNIT
 
 echo "== Installing log rotation =="
-cat > /etc/logrotate.d/quidpay <<ROTATE
-$ROOT/data/debug.log {
+cat > "/etc/logrotate.d/$SERVICE" <<ROTATE
+$LOG_FILE {
     weekly
     rotate 8
     compress
     delaycompress
     missingok
     notifempty
-    su quidpay quidpay
-    create 640 quidpay quidpay
+    su $RUN_USER $RUN_USER
+    create 640 $RUN_USER $RUN_USER
     postrotate
         systemctl kill --signal=HUP $SERVICE.service >/dev/null 2>&1 || true
     endscript
@@ -168,7 +189,7 @@ systemctl enable --now "$SERVICE"
 
 echo "== Firewall =="
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
-  ufw allow "$P2P_PORT/tcp" comment "Quidpay node"
+  ufw allow "$P2P_PORT/tcp" comment "Quidpay node ($NETWORK)"
 else
   echo "ufw is not active, so no firewall rule was added."
   echo "If this server has another firewall, open TCP port $P2P_PORT there."
@@ -178,4 +199,8 @@ sleep 5
 echo
 echo "== Done =="
 "$ROOT/cli" getnetworkinfo | grep -E '"subversion"|"connections"' || true
-echo "Check the node any time with:  sudo bash status.sh"
+if [ "$NETWORK" = "test" ]; then
+  echo "Check the node any time with:  sudo bash status.sh --testnet"
+else
+  echo "Check the node any time with:  sudo bash status.sh"
+fi

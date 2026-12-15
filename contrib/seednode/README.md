@@ -59,6 +59,36 @@ in a terminal connected to it.
 
 The service starts by itself after a reboot.
 
+## Testnet node
+
+Add `--testnet` as the first argument of every script. A testnet node is kept
+apart from a mainnet node and both can run on the same server:
+
+| | Mainnet | Testnet |
+|---|---|---|
+| Folder | `/opt/quidpay` | `/opt/quidpay-testnet` |
+| User | `quidpay` | `quidpay-testnet` |
+| Service | `quidpayd` | `quidpayd-testnet` |
+| Peer-to-peer port (public) | TCP 41410 | TCP 41420 |
+| RPC port (127.0.0.1 only) | 7585 | 17585 |
+| Log | `/opt/quidpay/data/debug.log` | `/opt/quidpay-testnet/data/testnet/debug.log` |
+
+Install (on the server):
+
+    sudo bash seednode/install.sh --testnet "quidpay-${VERSION}-x86_64-pc-linux-gnu.tar.gz" 203.0.113.10 203.0.113.11
+
+Status, stop and remove (on the server):
+
+    sudo bash seednode/status.sh --testnet
+
+    sudo bash seednode/stop.sh --testnet
+
+    sudo bash seednode/uninstall.sh --testnet --purge
+
+Node commands go through `/opt/quidpay-testnet/cli`, for example
+`/opt/quidpay-testnet/cli getpeerinfo`. The two-day public testnet is described
+step by step in [doc/testnet-2day.md](/doc/testnet-2day.md).
+
 ## Everyday commands
 
 All typed on the server.
