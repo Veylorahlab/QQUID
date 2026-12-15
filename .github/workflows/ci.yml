@@ -15,7 +15,9 @@ on:
       - '**'
 
 concurrency:
-  group: ${{ github.event_name != 'pull_request' && github.run_id || github.ref }}
+  # A newer push to the same branch or pull request replaces the run before it.
+  # Runs on main are never cancelled.
+  group: ${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
