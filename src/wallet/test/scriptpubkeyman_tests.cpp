@@ -354,7 +354,7 @@ BOOST_AUTO_TEST_CASE(PQHDSchemeGatePreAuxpow)
     }
 }
 
-BOOST_AUTO_TEST_CASE(PQHDWitnessV1IssuanceGatedPreAuxpow)
+BOOST_FIXTURE_TEST_CASE(PQHDWitnessV1IssuanceGatedPreAuxpow, InactivePQWalletTestingSetup)
 {
     REQUIRE_WALLET_TESTS_ENABLED();
     std::unique_ptr<interfaces::Chain>& chain = m_node.chain;
@@ -368,7 +368,7 @@ BOOST_AUTO_TEST_CASE(PQHDWitnessV1IssuanceGatedPreAuxpow)
         wallet.SetupDescriptorScriptPubKeyMans();
         seed_id = Assert(wallet.GetPQHDPolicy())->default_seed_id;
     }
-    BOOST_REQUIRE(wallet.GetTargetHeightForOutputs() < Params().GetConsensus().nAuxpowStartHeight);
+    BOOST_REQUIRE(wallet.GetTargetHeightForOutputs() < Params().GetConsensus().nPQRulesStartHeight);
 
     // Native v1 issuance is gated; P2SH-wrapped v0 remains available.
     const auto key = [&](uint32_t purpose) {
@@ -417,8 +417,11 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseFamilyPaths, ActivePQWalletTest
             LOCK(manager->cs_desc_man);
             const auto info = manager->GetWalletDescriptor().descriptor->GetPQHDKeyPathInfo();
             BOOST_REQUIRE(info);
+            // The scheme element follows the wallet's default scheme (ML-DSA-87).
+            const uint32_t scheme{internal ? policy->default_change_scheme : policy->default_receive_scheme};
+            BOOST_CHECK_EQUAL(scheme, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
             const std::vector<uint32_t> expected_path{
-                0x80000000U | purpose, 0x80000001U, 0x80000007U, 0x80000000U, 0x80000000U | uint32_t{internal}};
+                0x80000000U | purpose, 0x80000001U, 0x80000000U | scheme, 0x80000000U, 0x80000000U | uint32_t{internal}};
             BOOST_CHECK_EQUAL_COLLECTIONS(info->path.begin(), info->path.end(), expected_path.begin(), expected_path.end());
             BOOST_CHECK(info->is_range);
             BOOST_CHECK(info->seed_id == policy->default_seed_id);
@@ -436,7 +439,7 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseFamilyPaths, ActivePQWalletTest
         wallet.DeactivateScriptPubKeyMan(id, slot.first, slot.second);
     }
     const auto manager_count = wallet.GetAllScriptPubKeyMans().size();
-    BOOST_REQUIRE(wallet.SetPQHDPolicy(/*receive_scheme=*/7, /*change_scheme=*/7));
+    BOOST_REQUIRE(wallet.SetPQHDPolicy(policy->default_receive_scheme, policy->default_change_scheme));
     BOOST_CHECK_EQUAL(wallet.GetAllScriptPubKeyMans().size(), manager_count);
     for (const auto& [slot, id] : manager_ids) {
         const auto [type, internal] = slot;
@@ -538,7 +541,7 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     LOCK(desc_spk_man->cs_desc_man);
     const std::optional<uint8_t> scheme_prefix = desc_spk_man->GetWalletDescriptor().descriptor->GetPQHDSchemePrefix();
     BOOST_REQUIRE(scheme_prefix);
-    BOOST_CHECK_EQUAL(*scheme_prefix, static_cast<uint8_t>(pq::SchemeId::FALCON_512));
+    BOOST_CHECK_EQUAL(*scheme_prefix, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
 }
 
 BOOST_AUTO_TEST_CASE(PQHDSeedRemovalBlockedForMixedDescriptorPaths)
@@ -963,7 +966,7 @@ BOOST_FIXTURE_TEST_CASE(PQHDOnDemandDescriptorCreationCommitFailureRollsBack, Ac
     BOOST_CHECK(db_ptr->CountDBKeys(DBKeys::WALLETDESCRIPTOR) > descriptor_records_before);
 }
 
-BOOST_AUTO_TEST_CASE(PQHDOnDemandDescriptorCreationPreAuxpowDoesNotThrow)
+BOOST_FIXTURE_TEST_CASE(PQHDOnDemandDescriptorCreationPreAuxpowDoesNotThrow, InactivePQWalletTestingSetup)
 {
     REQUIRE_WALLET_TESTS_ENABLED();
     std::unique_ptr<interfaces::Chain>& chain = m_node.chain;
@@ -976,7 +979,7 @@ BOOST_AUTO_TEST_CASE(PQHDOnDemandDescriptorCreationPreAuxpowDoesNotThrow)
 
     const int target_height = wallet.GetTargetHeightForOutputs();
     const Consensus::Params& params = Params().GetConsensus();
-    if (target_height >= params.nAuxpowStartHeight) return;
+    BOOST_REQUIRE_LT(target_height, params.nPQRulesStartHeight);
 
     BOOST_CHECK_NO_THROW(wallet.GetScriptPubKeyMan(OutputType::BECH32PQ, /*internal=*/false, static_cast<uint8_t>(pq::SchemeId::FALCON_512)));
     BOOST_CHECK(!wallet.GetScriptPubKeyMan(OutputType::BECH32PQ, /*internal=*/false, static_cast<uint8_t>(pq::SchemeId::FALCON_512)));

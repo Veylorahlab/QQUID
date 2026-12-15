@@ -125,7 +125,7 @@ BOOST_AUTO_TEST_CASE(walletutil_pqhd_descriptor_auxpow_gate)
     const auto falcon_prefix = static_cast<uint8_t>(pq::SchemeId::FALCON_512);
     const auto mldsa_prefix = static_cast<uint8_t>(pq::SchemeId::MLDSA_44);
     Consensus::Params params;
-    params.nAuxpowStartHeight = 100;
+    params.nPQRulesStartHeight = 100;
 
     BOOST_CHECK_NO_THROW(GeneratePQHDWalletDescriptor(seed_id, falcon_prefix, OutputType::BECH32, false, params, 0));
     BOOST_CHECK_THROW(GeneratePQHDWalletDescriptor(seed_id, mldsa_prefix, OutputType::BECH32, false, params, 0), std::runtime_error);

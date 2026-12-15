@@ -1404,24 +1404,33 @@ BOOST_AUTO_TEST_CASE(check_max_selection_weight)
         // Then tries to spend 39.5 BTC
         // A combination of coins should be selected, such that the created transaction is not too large
 
+        // The amounts above assume room for about 460 inputs, as with
+        // Falcon-512. A scheme with larger signatures fits fewer inputs in a
+        // standard transaction, so scale the coin values up by the same factor.
+        const int max_inputs{max_weight / (P2WPKHInputVsizeForWallet(*wallet) * WITNESS_SCALE_FACTOR)};
+        BOOST_REQUIRE_GT(max_inputs, 0);
+        const CAmount scale{std::max(1, (460 + max_inputs - 1) / max_inputs)};
+        const CAmount larger_coin{scale * CAmount(0.3 * COIN)};
+        const CAmount smaller_coin{scale * CAmount(0.2 * COIN)};
+
         // Perform selection
         const auto result = select_coins(
             target, cs_params, cc, [&](CWallet& wallet) {
                 CoinsResult available_coins;
                 const int input_vsize = P2WPKHInputVsizeForWallet(wallet);
                 for (int j = 0; j < 400; ++j) {
-                    add_coin_fast(available_coins, CAmount(0.3 * COIN), input_vsize, CFeeRate(0), 144);
+                    add_coin_fast(available_coins, larger_coin, input_vsize, CFeeRate(0), 144);
                 }
                 for (int j = 0; j < 2000; ++j) {
-                    add_coin_fast(available_coins, CAmount(0.2 * COIN), input_vsize, CFeeRate(0), 144);
+                    add_coin_fast(available_coins, smaller_coin, input_vsize, CFeeRate(0), 144);
                 }
                 return available_coins;
             },
             *wallet);
 
         BOOST_REQUIRE(result);
-        BOOST_CHECK(has_coin(result->GetInputSet(), CAmount(0.3 * COIN)));
-        BOOST_CHECK(has_coin(result->GetInputSet(), CAmount(0.2 * COIN)));
+        BOOST_CHECK(has_coin(result->GetInputSet(), larger_coin));
+        BOOST_CHECK(has_coin(result->GetInputSet(), smaller_coin));
         BOOST_CHECK_LE(result->GetWeight(), max_weight);
     }
 

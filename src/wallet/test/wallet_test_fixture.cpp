@@ -9,8 +9,8 @@
 #include <util/chaintype.h>
 
 namespace wallet {
-WalletTestingSetup::WalletTestingSetup(const ChainType chainType)
-    : TestingSetup(chainType),
+WalletTestingSetup::WalletTestingSetup(const ChainType chainType, TestOpts opts)
+    : TestingSetup(chainType, opts),
       m_wallet_loader{interfaces::MakeWalletLoader(*m_node.chain, *Assert(m_node.args))},
       m_wallet(m_node.chain.get(), "", CreateMockableWalletDatabase())
 {
@@ -22,5 +22,9 @@ WalletTestingSetup::WalletTestingSetup(const ChainType chainType)
 WalletTestingSetup::~WalletTestingSetup()
 {
     if (m_node.scheduler) m_node.scheduler->stop();
+}
+InactivePQWalletTestingSetup::InactivePQWalletTestingSetup()
+    : WalletTestingSetup(ChainType::REGTEST, {.extra_args = {"-auxpowactivationheight=1000"}})
+{
 }
 } // namespace wallet

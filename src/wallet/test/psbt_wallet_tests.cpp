@@ -30,7 +30,7 @@ using namespace util::hex_literals;
 namespace wallet {
 BOOST_FIXTURE_TEST_SUITE(psbt_wallet_tests, WalletTestingSetup)
 
-BOOST_AUTO_TEST_CASE(explicit_transaction_rules)
+BOOST_FIXTURE_TEST_CASE(explicit_transaction_rules, InactivePQWalletTestingSetup)
 {
     REQUIRE_WALLET_TESTS_ENABLED();
     LOCK(m_wallet.cs_wallet);
@@ -213,11 +213,11 @@ BOOST_AUTO_TEST_CASE(psbt_fill_emits_pqhd_origin_records)
     BOOST_CHECK_EQUAL(output_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WPKH);
     BOOST_CHECK_EQUAL(output_origin->path_hardened.at(1), 0x80000000U | Params().PQHDCoinType());
 
-    // Current wallet default scheme for receive/change is Falcon-512.
-    BOOST_CHECK_EQUAL(input_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::FALCON_512));
-    BOOST_CHECK_EQUAL(output_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::FALCON_512));
-    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::FALCON_512));
-    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::FALCON_512));
+    // The wallet's default scheme for receive/change is ML-DSA-87.
+    BOOST_CHECK_EQUAL(input_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    BOOST_CHECK_EQUAL(output_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
 
     // Metadata emission is configurable and can be disabled for privacy-sensitive flows.
     PartiallySignedTransaction psbtx_no_origin{mtx};
