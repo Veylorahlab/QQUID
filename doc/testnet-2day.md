@@ -216,6 +216,26 @@ is named.
 
           quidpay-cli -rpcwallet=second sendtoaddress "ADDRESS_FROM_MAIN" 0.5
 
+- [ ] **ML-DSA-65 spend ("everyday, smaller fees").** The same with an
+      ML-DSA-65 address. Its payments are about a quarter smaller:
+
+          quidpay-cli -rpcwallet=second getnewaddress "" "bech32pq" "ml-dsa-65"
+
+          quidpay-cli -rpcwallet=main sendtoaddress "MLDSA65_ADDRESS" 1
+
+- [ ] **Scheme choice in the graphical wallet.** In `quidpay-qt -testnet`, the
+      Receive tab offers "Standard (ML-DSA-87)", "Everyday, smaller fees
+      (ML-DSA-65)" and "Long-term savings (SLH-DSA)". Create one address of
+      each and pay to it.
+- [ ] **Backup after using a new scheme.** Make a backup, restore it under
+      another name and check the balance is the same:
+
+          quidpay-cli -rpcwallet=second backupwallet ~/second-testnet.bak
+
+          quidpay-cli restorewallet second-copy ~/second-testnet.bak
+
+          quidpay-cli -rpcwallet=second-copy getbalance
+
 - [ ] **SLH-DSA spend.** Make an SLH-DSA address, pay to it, then pay from the
       wallet until that coin is spent (send the whole balance to be sure):
 

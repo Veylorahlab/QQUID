@@ -162,6 +162,35 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   check cost limit" below) covers it like every other scheme.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
 
+## Choosing a signature scheme per address
+
+New addresses use ML-DSA-87. That default does not change. A user can ask for
+another scheme for a single address; the consensus rules already accept every
+scheme, so this is a wallet choice only.
+
+| Choice | Scheme | One-input payment | Meant for |
+| --- | --- | --- | --- |
+| Standard (default) | ML-DSA-87 | about 1,920 vB | everything, unless you choose otherwise |
+| Everyday, smaller fees | ML-DSA-65 | about 1,430 vB | frequent, smaller payments |
+| Long-term savings | SLH-DSA-SHAKE-128s | about 2,090 vB | coins that rarely move; hash-based, slower to sign |
+
+- Command line: `getnewaddress "" "bech32pq" "ml-dsa-65"` or
+  `"slh-dsa-128s"`; `getrawchangeaddress "bech32pq" "ml-dsa-65"`. Leave the
+  scheme out for the default. `setpqhdpolicy` changes the default of a wallet.
+- Graphical wallet: the Receive tab has a list with the three choices above
+  and a one-line explanation of each.
+- Fees: the wallet sizes each input from its own scheme before signing, so the
+  fee follows the real size. One transaction can spend coins of different
+  schemes together.
+- Keys: every scheme is derived from the same wallet seed, on its own path.
+- **Backups.** A backup made after a scheme was first used restores its coins
+  at once. A backup made before does not know the scheme was used: after
+  restoring it, ask for addresses of that scheme again (the same addresses
+  come back, in the same order) and run `rescanblockchain`. Nothing is lost,
+  but it is simpler to make a new backup after the first use of a new scheme.
+
+`test/functional/wallet_scheme_choice.py` covers all of the above.
+
 ## Signature check cost limit
 
 Post-quantum signatures are slow to check (on one core: Falcon-512 about
