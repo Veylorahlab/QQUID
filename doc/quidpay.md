@@ -10,11 +10,12 @@ quantum attacks. No part of Quidpay has had an independent audit yet.
 | Rule | Quidpay | Base code |
 | --- | --- | --- |
 | Supply cap | None. Permanent tail emission (see below). `MAX_MONEY` is 200,000,000 QPAY, a per-amount sanity bound only | 21,000,000 cap |
-| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever | Quarters until zero, 262,800 blocks |
+| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever. Rises in equal steps over the first 1,440 blocks (see Fair launch) | Quarters until zero, 262,800 blocks |
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
 | Proof of work | yespower 1.0 (N=2048, r=8), personalization `Quidpay-yespower-v1` | yespower 1.0, no personalization |
-| Difficulty adjustment | Every block from block 1 (17-block average, see below) | Every 7,200 blocks until AuxPoW |
+| Difficulty adjustment | Every block from block 1 (17-block average, 8-block average for the first 1,440 blocks, see below) | Every 7,200 blocks until AuxPoW |
+| Launch | No block before the launch time; block 1 starts at about 1,200,000 hashes (see Fair launch) | Minimum difficulty from genesis |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
 | Signature schemes | Falcon-512/1024, ML-DSA-44/65/87, **SLH-DSA-SHAKE-128s** | Falcon-512 only until AuxPoW |
@@ -267,7 +268,8 @@ the per-block rule the base code reserved for its AuxPoW era: the average target
 the last 17 blocks, scaled by their median-time-past timespan, damped by a
 factor of 4. Each new target must stay between 84% and 132% of the average
 target (at most about 19% more difficulty or about 24% less per block). The
-first 17 blocks use the minimum difficulty.
+first 1,440 blocks use an 8-block average and start from the launch target
+instead of the minimum difficulty (see Fair launch).
 
 The base code's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
 new chain it had three problems: its 256-bit multiplication overflows while
@@ -278,7 +280,8 @@ difficulty and left could stall the chain for weeks. The per-block rule
 never multiplies a target large enough to overflow. Full block validation
 checks every header's target exactly. Before that, initial header sync
 (`HeadersSyncState`) only screens headers to limit denial of service: it
-skips the first averaging window, compares later headers with the moving
+skips the first 1,440 blocks and the averaging window after them (full
+validation checks those), compares later headers with the moving
 average, and accepts a mismatch that stays within the per-block bound
 (`PermittedDifficultyTransition`). That bound divides before it multiplies,
 so it also works at the minimum difficulty.
@@ -287,12 +290,67 @@ Simulated on the same formula:
 
 | Case | Old rule | Per-block rule |
 | --- | --- | --- |
-| Blocks mined before block times reach about 40 s, from launch | 7,200 | about 270 (1 kH/s) to 750 (10 MH/s) |
+| Blocks mined before block times reach 30 s, from launch, with 100 times the hashrate the launch target assumes | 7,200 | about 110 (13 minutes) |
 | Hashrate 10 times the normal level for 300 blocks, then leaves | about 20 days of 4-minute blocks | about 6 hours, longest block about 26 minutes |
 | Hashrate 3 times the normal level, then leaves | about 15 days of 3-minute blocks | about 2 hours |
 
 Testnet also allows a minimum-difficulty block when no block has been found for
 6 block intervals. Regtest is unchanged.
+
+## Fair launch
+
+Four consensus rules shape the first day. They apply on mainnet and testnet;
+regtest has them off unless a test switches them on (`-launchtime`,
+`-slowstartblocks`). The genesis block is unchanged.
+
+**Launch time.** A block at height 1 or above is invalid if its timestamp is
+before `nLaunchTime` (`QUIDPAY_MAIN_LAUNCH_TIME` in
+`src/kernel/chainparams.cpp`). The check is on the block's own timestamp, so
+the median-time-past rule cannot be used to get around it. Nodes also reject
+timestamps more than 2 hours ahead of their clock, so no node accepts block 1
+earlier than 2 hours before the launch time. The constant is a placeholder
+(1 January 2100) until the release is built; until it is set, nobody can mine a
+valid mainnet block. Testnet's launch time is its genesis time.
+
+What this rule does not do: it cannot stop someone who has the final software
+from mining blocks in private before the launch, with timestamps at or after
+the launch time, and publishing them when the launch time arrives. The window
+for that is the time between publishing the launch time and the launch itself,
+so keep it short, and publish the release and the launch time to everyone at
+once. The slow start and the starting difficulty below limit what such a head
+start is worth.
+
+**Slow start.** The subsidy of heights 1 to 1,440 is `40 QPAY * height / 1440`,
+rounded down to a whole quidlet: 0.02777777 QPAY at height 1, 20 QPAY at height
+720 and the full 40 QPAY at height 1,440. The first 1,440 blocks pay
+28,819.99999360 QPAY in total instead of 57,600. Nothing else moves: the
+stages still end at heights 512,500, 1,537,500 and 3,587,500, and every height
+from 1,440 on pays what it paid before. The schedule is not shifted to make up
+for the slow start, because the supply has no cap to preserve and unshifted
+boundaries keep every published height and date true; total issuance is
+28,780.00000640 QPAY lower.
+
+**Starting difficulty.** Block 1 has the target `powStartLimit` (compact
+`0x1e0dfb23`), about 1,200,000 hashes, instead of the easiest target `powLimit`
+(about 128 hashes). That is one block a minute at 20,000 hashes per second:
+roughly one high-end desktop processor, or a handful of ordinary computers. A
+server thread measured about 900 hashes per second. `powLimit` is unchanged, so
+difficulty can still fall all the way if few miners turn up: in simulation,
+with a tenth of the assumed hashrate block 1 takes about 10 minutes and blocks
+are back within twice the target spacing after 27 blocks (about 2 hours); with
+a hundredth, block 1 takes about 100 minutes and recovery takes about a day.
+Testnet starts at about 2,048 hashes.
+
+**Short early window.** For heights 1 to 1,440 the retarget averages 8 blocks
+instead of 17. The first blocks have less history than the window needs, so the
+missing blocks count as blocks at the launch target that arrived exactly on
+time, and the gap between genesis and block 1 is ignored. Difficulty therefore
+moves from block 2 on. In simulation, with 100 times the assumed hashrate from
+the first second, block times reach half the target spacing after 109 blocks,
+13 minutes after launch (213 blocks and 26 minutes with the 17-block window).
+The per-block limits (at most 16% harder, 32% easier) are the same in both
+windows, and the calculation still divides before it multiplies
+(`GetNextWorkRequiredLaunch` in `src/pow.cpp`).
 
 ## Limits on changing transaction ids
 

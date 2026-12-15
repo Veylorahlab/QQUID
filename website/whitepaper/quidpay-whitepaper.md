@@ -149,7 +149,8 @@ The target block interval is **60 seconds**. Difficulty is adjusted at
 **every block from block 1**: the new target is the average target of the last
 17 blocks, scaled by their timespan measured with median-time-past and damped by
 a factor of 4. Each new target must stay between 84% and 132% of that average.
-The first 17 blocks use the minimum difficulty.
+For the first 1,440 blocks the average covers 8 blocks instead of 17, so
+difficulty follows the miners who arrive at launch more quickly.
 
 Per-block adjustment matters on a young chain. A slow, periodic retarget would
 let whoever mines first take thousands of blocks in minutes, and a miner who
@@ -211,6 +212,11 @@ interval. It then stays at 0.625 QPAY per block forever.
 In short: **40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail,
 so miners are always paid.** Miners also receive every transaction fee.
 
+The first day is a slow start. The reward of blocks 1 to 1,440 rises in equal
+steps, from 0.02777777 QPAY for block 1 to the full 40 QPAY at block 1,440.
+Those blocks pay about 28,820 QPAY in total instead of 57,600. The stages in
+the table are not moved.
+
 ### 5.2 Supply
 
 | Point in time | Coins issued | Yearly inflation |
@@ -250,8 +256,17 @@ node policy, not consensus.
   miner who found the block.
 * **CPU mining from block 1.** Anyone can mine with the built-in miner of the
   reference node.
-* **Smooth start.** Per-block difficulty adjustment from block 1 stops the
-  first miner from taking a large share of early coins.
+* **A set launch time.** No block after the genesis block is valid with a
+  timestamp before the published launch time, so mining opens for everyone at
+  the same moment.
+* **Slow start.** The reward rises in equal steps over the first 1,440 blocks
+  (about one day), so being first by a few minutes is worth very little.
+* **A real starting difficulty.** Block 1 needs about 1.2 million hashes,
+  roughly a minute of work for one high-end desktop processor, instead of
+  starting almost free. Difficulty can still fall if fewer miners turn up.
+* **Smooth start.** Difficulty is adjusted at every block from block 1, over a
+  shorter 8-block average during the first day, which stops the first miners
+  from taking a large share of early coins.
 
 ## 7. Network parameters
 
