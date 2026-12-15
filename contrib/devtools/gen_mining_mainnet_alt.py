@@ -27,7 +27,9 @@ from test_framework.test_framework import BitcoinTestFramework  # noqa: E402
 COINBASE_SCRIPT_PUBKEY = "76a914eadbac7f36c37e39361168b7aaee3cb24a25312d88ac"
 ON_TIME_BLOCKS = 30
 FAST_BLOCKS = 20
-START_MOCKTIME = 1796601620
+# Testnet's launch time placeholder (2100-01-01) plus 20 seconds. Blocks stamped
+# after the placeholder stay valid once a real, earlier launch time is set.
+START_MOCKTIME = 4102444820
 
 
 class GenerateMiningMainnetAlt(BitcoinTestFramework):

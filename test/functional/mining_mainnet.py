@@ -34,6 +34,10 @@ class MiningMainnetTest(BitcoinTestFramework):
         # too high to precompute blocks for. Testnet has the same rules with
         # an easier start.
         self.chain = "testnet"
+        # The vectors are stamped after the launch time, which is in the future.
+        with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), 'data/mainnet_quidpay_alt.json'), encoding='utf-8') as f:
+            last_time = json.load(f)["blocks"][-1]["time"]
+        self.extra_args = [[f"-mocktime={last_time + 1}"]]
 
     def add_options(self, parser):
         parser.add_argument(
@@ -87,14 +91,6 @@ class MiningMainnetTest(BitcoinTestFramework):
             cur = uint256_from_compact(int(blocks[i]["bits"], 16))
             assert cur <= prev
             assert cur * 100 >= prev * 84 - prev  # at most 16% harder per block
-
-        # Testnet lets a block use the minimum difficulty when none has been
-        # found for six block intervals, so ask at the time the vectors end.
-        node.stderr.seek(0)
-        node.stderr.truncate()
-        self.restart_node(0, extra_args=[f"-mocktime={blocks[-1]['time'] + 1}"])
-        node.stderr.seek(0)
-        node.stderr.truncate()
 
         self.log.info("Check the next block's difficulty with getmininginfo")
         mining_info = node.getmininginfo()

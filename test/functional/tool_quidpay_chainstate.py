@@ -25,7 +25,7 @@ class BitcoinChainstateTest(BitcoinTestFramework):
 
     def add_block(self, datadir, input, expected_stderr, expected_returncode=0):
         proc = subprocess.Popen(
-            self.get_binaries().chainstate_argv() + [datadir, "testnet"],
+            self.get_binaries().chainstate_argv() + [datadir, "testnet", str(self.mock_time)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -48,7 +48,10 @@ class BitcoinChainstateTest(BitcoinTestFramework):
     def get_precomputed_block_one(self):
         data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_quidpay_alt.json")
         with open(data_path, encoding="utf8") as f:
-            return json.load(f)["blocks"][0]["hex"]
+            block = json.load(f)["blocks"][0]
+        # The block is stamped after the launch time, which is in the future.
+        self.mock_time = block["time"] + 1
+        return block["hex"]
 
     def run_test(self):
         node = self.nodes[0]

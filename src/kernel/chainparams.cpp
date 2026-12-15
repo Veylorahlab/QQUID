@@ -91,8 +91,10 @@ static constexpr uint32_t QUIDPAY_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:
 // set QUIDPAY_MAIN_LAUNCH_TIME to the real launch moment when the release is
 // built. Until then nobody can mine a valid mainnet block.
 static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{4102444800};
-// Testnet is open from its genesis so the launch rules can be rehearsed.
-static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{QUIDPAY_GENESIS_TIME + 1};
+// TESTNET LAUNCH TIME IS A PLACEHOLDER TOO (2100-01-01 00:00:00 UTC). Set
+// QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
+// testnet binaries from that commit, so testnet rehearses the mainnet launch.
+static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{4102444800};
 // The block subsidy rises in equal steps over the first day of blocks.
 static constexpr int QUIDPAY_SLOW_START_BLOCKS{1440};
 // The first day of blocks is retargeted over a shorter window.
@@ -261,10 +263,10 @@ public:
         consensus.powLimit = uint256{"01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         consensus.nPowTargetTimespan = 5 * 24 * 60 * 60; // 5 days
         consensus.nPowTargetSpacing = 60;
-        consensus.fPowAllowMinDifficultyBlocks = true;
+        consensus.fPowAllowMinDifficultyBlocks = false; // as on mainnet, so testnet rehearses the same launch
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
-        consensus.nPowAllowMinDifficultyBlocksAfterHeight = 0; // testnet: a block 6 spacings late may use minimum difficulty
+        consensus.nPowAllowMinDifficultyBlocksAfterHeight = std::nullopt;
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up

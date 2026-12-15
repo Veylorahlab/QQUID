@@ -28,7 +28,9 @@
 #include <util/chaintype.h>
 #include <util/fs.h>
 #include <util/signalinterrupt.h>
+#include <util/strencodings.h>
 #include <util/task_runner.h>
+#include <util/time.h>
 #include <util/translation.h>
 #include <validation.h>
 #include <validationinterface.h>
@@ -40,6 +42,7 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -183,10 +186,12 @@ static int Run(int argc, char* argv[])
     LogInstance().DisableLogging();
 
     // SETUP: Argument parsing and handling
-    const bool use_testnet{argc == 3 && std::string_view{argv[2]} == "testnet"};
-    if (argc != 2 && !use_testnet) {
+    const bool use_testnet{argc >= 3 && std::string_view{argv[2]} == "testnet"};
+    // An optional clock for tests: the launch rule stamps blocks in the future.
+    const auto mock_time{argc == 4 ? ToIntegral<int64_t>(std::string_view{argv[3]}) : std::nullopt};
+    if (!(argc == 2 || (argc == 3 && use_testnet) || (argc == 4 && use_testnet && mock_time))) {
         std::cerr
-            << "Usage: " << argv[0] << " DATADIR [testnet]" << std::endl
+            << "Usage: " << argv[0] << " DATADIR [testnet [MOCKTIME]]" << std::endl
             << "Display DATADIR information, and process hex-encoded blocks on standard input." << std::endl
             << "DATADIR holds a mainnet chain, or a testnet chain when \"testnet\" is given." << std::endl
             << std::endl
@@ -194,6 +199,7 @@ static int Run(int argc, char* argv[])
             << "           BREAK IN FUTURE VERSIONS. DO NOT USE ON YOUR ACTUAL DATADIR." << std::endl;
         return 1;
     }
+    if (mock_time) SetMockTime(*mock_time);
     fs::path abs_datadir{fs::absolute(argv[1])};
     fs::create_directories(abs_datadir);
 
