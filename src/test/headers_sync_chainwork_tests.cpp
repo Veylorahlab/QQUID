@@ -312,6 +312,17 @@ BOOST_AUTO_TEST_CASE(headers_sync_window_retarget_post_auxpow)
     BOOST_CHECK(!result.success);
 }
 
+/** Parameters without the fair launch difficulty rules, for tests of the
+ *  rules that apply once the chain has a full history. The launch rules have
+ *  their own tests in pow_tests.cpp. */
+static Consensus::Params WithoutLaunchRules(Consensus::Params params)
+{
+    params.powStartLimit = uint256{};
+    params.nPowEarlyBlocks = 0;
+    params.nPowEarlyAveragingWindow = 0;
+    return params;
+}
+
 BOOST_AUTO_TEST_CASE(headers_sync_mainnet_moving_average_targets)
 {
     // Regression: with per-block retargeting from genesis, presync must check
@@ -319,7 +330,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_mainnet_moving_average_targets)
     // Fast blocks, then slow blocks, then fast blocks again produce a valid
     // step larger than 16% relative to the previous block.
     const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
-    const Consensus::Params& params{chain_params->GetConsensus()};
+    const Consensus::Params params{WithoutLaunchRules(chain_params->GetConsensus())};
     BOOST_REQUIRE(UsePerBlockRetarget(params, 1));
 
     constexpr int LENGTH{160};
@@ -376,7 +387,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_mainnet_launch_headers)
     // genesis target (powLimit). The per-block bound multiplication at
     // powLimit used to overflow and reject them.
     const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
-    const Consensus::Params& params{chain_params->GetConsensus()};
+    const Consensus::Params params{WithoutLaunchRules(chain_params->GetConsensus())};
     BOOST_REQUIRE(UsePerBlockRetarget(params, 1));
     const uint32_t genesis_bits{chain_params->GenesisBlock().nBits};
     arith_uint256 target;
@@ -444,7 +455,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_legacy_retarget)
 
 BOOST_AUTO_TEST_CASE(headers_sync_retarget_activation_window)
 {
-    auto params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    auto params = WithoutLaunchRules(CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus());
     params.nAuxpowStartHeight = 1000;
     params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     BOOST_REQUIRE_EQUAL(params.nPowAveragingWindow, 17);

@@ -155,6 +155,21 @@ struct Params {
     int64_t nPowAveragingWindow;
     int64_t nPowMaxAdjustDown;
     int64_t nPowMaxAdjustUp;
+    /** Quidpay fair launch: the target of block 1, and of the blocks the
+     *  averaging window would need from before block 1. Null means powLimit
+     *  and switches the launch rules below off (regtest). powLimit stays the
+     *  easiest target the retarget can ever reach. */
+    uint256 powStartLimit{};
+    /** Quidpay fair launch: blocks at heights 1..nPowEarlyBlocks are retargeted
+     *  over nPowEarlyAveragingWindow blocks instead of nPowAveragingWindow. */
+    int nPowEarlyBlocks{0};
+    int64_t nPowEarlyAveragingWindow{0};
+    /** Quidpay fair launch: a block at height 1 or above is invalid when its
+     *  timestamp is earlier than this (seconds since the epoch). 0 means no rule. */
+    int64_t nLaunchTime{0};
+    /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
+     *  rises in equal steps up to the full subsidy. 0 means no slow start. */
+    int nSubsidySlowStartBlocks{0};
     std::chrono::seconds PowTargetSpacing() const
     {
         return std::chrono::seconds{nPowTargetSpacing};
@@ -167,6 +182,13 @@ struct Params {
     int64_t AveragingWindowTimespan() const { return nPowAveragingWindow * PoWTargetSpacing().count(); }
     int64_t MinActualTimespan() const { return (AveragingWindowTimespan() * (100 - nPowMaxAdjustUp)) / 100; }
     int64_t MaxActualTimespan() const { return (AveragingWindowTimespan() * (100 + nPowMaxAdjustDown)) / 100; }
+    /** True when the fair launch difficulty rules are in use. */
+    bool UsesLaunchPowRules() const { return !powStartLimit.IsNull(); }
+    /** Averaging window used to work out the target of the block at this height. */
+    int64_t AveragingWindowAt(int64_t height) const
+    {
+        return (nPowEarlyAveragingWindow > 0 && height <= nPowEarlyBlocks) ? nPowEarlyAveragingWindow : nPowAveragingWindow;
+    }
     /** The best chain should have at least this much work */
     uint256 nMinimumChainWork;
     /** By default assume that the signatures in ancestors of this block are valid */

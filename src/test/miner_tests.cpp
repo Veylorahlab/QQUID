@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <addresstype.h>
+#include <chainparams.h>
 #include <coins.h>
 #include <common/system.h>
 #include <consensus/consensus.h>
@@ -45,6 +46,19 @@ using node::BlockAssembler;
 
 namespace miner_tests {
 struct MinerTestingSetup : public TestingSetup {
+    // These tests exercise the miner on mainnet parameters and mine their own
+    // blocks. Mainnet's fair launch rules (launch time, starting difficulty,
+    // slow start) would make that impossible, and they have their own tests,
+    // so switch them off for this fixture's copy of the parameters.
+    MinerTestingSetup()
+    {
+        auto& consensus{const_cast<Consensus::Params&>(Params().GetConsensus())};
+        consensus.nLaunchTime = 0;
+        consensus.powStartLimit = uint256{};
+        consensus.nPowEarlyBlocks = 0;
+        consensus.nPowEarlyAveragingWindow = 0;
+        consensus.nSubsidySlowStartBlocks = 0;
+    }
     void TestPackageSelection(const CScript& scriptPubKey, const std::vector<CTransactionRef>& txFirst) EXCLUSIVE_LOCKS_REQUIRED(::cs_main);
     void TestSigOpsAdjustedWeightChunkLimit(const CScript& scriptPubKey, const std::vector<CTransactionRef>& txFirst) EXCLUSIVE_LOCKS_REQUIRED(::cs_main);
     void TestBasicMining(const CScript& scriptPubKey, const std::vector<CTransactionRef>& txFirst, int baseheight) EXCLUSIVE_LOCKS_REQUIRED(::cs_main);

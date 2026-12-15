@@ -9,8 +9,12 @@
 #include <core_io.h>
 #include <hash.h>
 #include <net.h>
+#include <pow.h>
+#include <primitives/block.h>
 #include <uint256.h>
 #include <util/chaintype.h>
+#include <versionbits.h>
+#include <util/time.h>
 #include <validation.h>
 
 #include <algorithm>
@@ -122,6 +126,61 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
     BOOST_CHECK_EQUAL(sum, expected_total);
 }
 
+// Fair launch slow start: the subsidy of heights 1..1440 rises in equal steps
+// to the full 40 QPAY. Later heights, including every stage boundary, pay
+// exactly what they paid without it.
+BOOST_AUTO_TEST_CASE(slow_start_subsidy_test)
+{
+    for (const auto chain : {ChainType::MAIN, ChainType::TESTNET}) {
+        const auto chain_params = CreateChainParams(*m_node.args, chain);
+        const Consensus::Params& consensus{chain_params->GetConsensus()};
+        BOOST_CHECK_EQUAL(consensus.nSubsidySlowStartBlocks, 1440);
+
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1, consensus), 40 * COIN / 1440); // 0.02777777 QPAY
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1, consensus), 2'777'777);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(2, consensus), 5'555'555);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(720, consensus), 20 * COIN);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1439, consensus), 40 * COIN * 1439 / 1440);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1439, consensus), 3'997'222'222);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1440, consensus), 40 * COIN);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1441, consensus), 40 * COIN);
+
+        CAmount first_day{0};
+        CAmount previous{0};
+        for (int height = 1; height <= 1440; ++height) {
+            const CAmount subsidy{GetBlockSubsidy(height, consensus)};
+            BOOST_CHECK(subsidy > previous); // strictly rising
+            BOOST_CHECK(subsidy <= 40 * COIN);
+            previous = subsidy;
+            first_day += subsidy;
+        }
+        // First 1,440 blocks: 28,819.99999360 QPAY, against 57,600 without the slow start.
+        BOOST_CHECK_EQUAL(first_day, 2'881'999'999'360);
+        BOOST_CHECK_EQUAL(40 * COIN * 1440, 57'600 * COIN);
+
+        // The stage boundaries are not shifted.
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(512'499, consensus), 40 * COIN);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(512'500, consensus), 10 * COIN);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1'537'499, consensus), 10 * COIN);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(1'537'500, consensus), 5 * COIN / 2);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(3'587'499, consensus), 5 * COIN / 2);
+        BOOST_CHECK_EQUAL(GetBlockSubsidy(3'587'500, consensus), TAIL_EMISSION);
+    }
+
+    // Regtest has no slow start unless a test asks for one.
+    const auto regtest = CreateChainParams(*m_node.args, ChainType::REGTEST);
+    BOOST_CHECK_EQUAL(regtest->GetConsensus().nSubsidySlowStartBlocks, 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1, regtest->GetConsensus()), 40 * COIN);
+
+    // A slow start longer than the first stage still never exceeds the stage's subsidy.
+    Consensus::Params odd{regtest->GetConsensus()};
+    odd.nSubsidyHalvingInterval = 20;
+    odd.nSubsidySlowStartBlocks = 100;
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(19, odd), 40 * COIN * 19 / 100);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(20, odd), 10 * COIN * 20 / 100);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(100, odd), 5 * COIN / 2);
+}
+
 BOOST_AUTO_TEST_CASE(tail_emission_test)
 {
     // Mainnet schedule: 40, 10 and 2.5 QPAY per block for the first three
@@ -152,7 +211,9 @@ BOOST_AUTO_TEST_CASE(tail_emission_test)
         Consensus::Params p{consensus};
         p.nSubsidyHalvingInterval = interval;
         for (int64_t h{0}; h <= std::numeric_limits<int>::max(); h = h * 2 + 1) {
-            BOOST_CHECK(GetBlockSubsidy(static_cast<int>(h), p) >= TAIL_EMISSION);
+            // The slow start pays less than the tail for a short while, but never nothing.
+            const CAmount floor{h >= 1 && h < p.nSubsidySlowStartBlocks ? 1 : TAIL_EMISSION};
+            BOOST_CHECK(GetBlockSubsidy(static_cast<int>(h), p) >= floor);
         }
         BOOST_CHECK_EQUAL(GetBlockSubsidy(std::numeric_limits<int>::max(), p), TAIL_EMISSION);
     }
@@ -420,6 +481,89 @@ BOOST_AUTO_TEST_CASE(block_malleation)
         }
         BOOST_CHECK(is_mutated(block, /*check_witness_root=*/true));
     }
+}
+
+namespace {
+constexpr int64_t TEST_LAUNCH_TIME{2'000'000'000};
+struct LaunchTimeTestingSetup : TestingSetup {
+    LaunchTimeTestingSetup() : TestingSetup{ChainType::REGTEST, {.extra_args = {"-launchtime=2000000000"}}} {}
+};
+} // namespace
+
+// Fair launch: no block after genesis is valid with a timestamp before the
+// launch time, and a node does not accept one stamped at the launch time
+// until its own clock is within the future-timestamp limit of it.
+BOOST_FIXTURE_TEST_CASE(launch_time_rule, LaunchTimeTestingSetup)
+{
+    ChainstateManager& chainman{*Assert(m_node.chainman)};
+    const Consensus::Params& consensus{chainman.GetConsensus()};
+    BOOST_REQUIRE_EQUAL(consensus.nLaunchTime, TEST_LAUNCH_TIME);
+    const CBlockIndex* genesis{WITH_LOCK(cs_main, return chainman.ActiveChain().Tip())};
+    BOOST_REQUIRE_EQUAL(genesis->nHeight, 0);
+    BOOST_REQUIRE_LT(genesis->GetBlockTime(), TEST_LAUNCH_TIME);
+
+    // A header for the block after `prev`, with valid proof of work.
+    const auto make_header = [&](const CBlockIndex* prev, int64_t time, uint32_t salt) {
+        CBlockHeader header;
+        header.nVersion = VERSIONBITS_TOP_BITS;
+        header.hashPrevBlock = prev->GetBlockHash();
+        header.hashMerkleRoot = uint256{static_cast<uint8_t>(salt)};
+        header.nTime = static_cast<uint32_t>(time);
+        header.nBits = GetNextWorkRequired(prev, &header, consensus);
+        while (!CheckProofOfWork(header, consensus, prev->nHeight + 1)) ++header.nNonce;
+        return header;
+    };
+    const auto reject_reason = [&](const CBlockHeader& header) -> std::string {
+        BlockValidationState state;
+        const bool accepted{chainman.ProcessNewBlockHeaders({{header}}, /*min_pow_checked=*/true, state)};
+        return accepted ? "" : state.GetRejectReason();
+    };
+
+    // Long before launch: a block stamped "now" is too early, and a block
+    // stamped at the launch time is too far in the future. Nothing is valid.
+    SetMockTime(TEST_LAUNCH_TIME - 3 * 60 * 60);
+    BOOST_CHECK_EQUAL(reject_reason(make_header(genesis, TEST_LAUNCH_TIME - 3 * 60 * 60, 1)), "time-before-launch");
+    BOOST_CHECK_EQUAL(reject_reason(make_header(genesis, TEST_LAUNCH_TIME - 1, 2)), "time-before-launch");
+    BOOST_CHECK_EQUAL(reject_reason(make_header(genesis, TEST_LAUNCH_TIME, 3)), "time-too-new");
+
+    // At launch: one second early is still invalid, the launch second is valid.
+    SetMockTime(TEST_LAUNCH_TIME);
+    BOOST_CHECK_EQUAL(reject_reason(make_header(genesis, TEST_LAUNCH_TIME - 1, 4)), "time-before-launch");
+    const CBlockHeader first{make_header(genesis, TEST_LAUNCH_TIME, 5)};
+    BOOST_CHECK_EQUAL(reject_reason(first), "");
+    const CBlockIndex* first_index{WITH_LOCK(cs_main, return chainman.m_blockman.LookupBlockIndex(first.GetHash()))};
+    BOOST_REQUIRE(first_index != nullptr);
+
+    // Later blocks are checked the same way.
+    BOOST_REQUIRE_LT(first_index->GetMedianTimePast(), TEST_LAUNCH_TIME + 1);
+    BOOST_CHECK_EQUAL(reject_reason(make_header(first_index, TEST_LAUNCH_TIME - 1, 6)), "time-too-old");
+    const CBlockHeader second{make_header(first_index, TEST_LAUNCH_TIME + 1, 7)};
+    BOOST_CHECK_EQUAL(reject_reason(second), "");
+    const CBlockIndex* second_index{WITH_LOCK(cs_main, return chainman.m_blockman.LookupBlockIndex(second.GetHash()))};
+    BOOST_REQUIRE(second_index != nullptr);
+    // Median-time-past of block 2 is block 1's time, so a block 3 stamped
+    // before the launch can only be refused by one of the two rules.
+    const std::string third{reject_reason(make_header(second_index, TEST_LAUNCH_TIME - 1, 8))};
+    BOOST_CHECK(third == "time-too-old" || third == "time-before-launch");
+    SetMockTime(0);
+}
+
+// The launch time set for each network.
+BOOST_AUTO_TEST_CASE(launch_time_parameters)
+{
+    const auto main_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const auto test_params{CreateChainParams(*m_node.args, ChainType::TESTNET)};
+    const auto regtest_params{CreateChainParams(*m_node.args, ChainType::REGTEST)};
+    // Mainnet carries a placeholder until the release is built: 2100-01-01.
+    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 4'102'444'800);
+    BOOST_CHECK_GT(main_params->GetConsensus().nLaunchTime, main_params->GenesisBlock().GetBlockTime());
+    BOOST_CHECK_LE(main_params->GetConsensus().nLaunchTime, std::numeric_limits<uint32_t>::max());
+    // Testnet is open from its genesis; regtest has no rule unless asked.
+    BOOST_CHECK_EQUAL(test_params->GetConsensus().nLaunchTime, test_params->GenesisBlock().GetBlockTime());
+    BOOST_CHECK_EQUAL(regtest_params->GetConsensus().nLaunchTime, 0);
+    // The genesis blocks are unchanged.
+    BOOST_CHECK_EQUAL(main_params->GenesisBlock().GetHash().ToString(), "c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36");
+    BOOST_CHECK_EQUAL(test_params->GenesisBlock().GetHash().ToString(), "107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14");
 }
 
 BOOST_AUTO_TEST_SUITE_END()

@@ -49,6 +49,22 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
         options.scriptsig_rules_height = *height;
     }
 
+    if (const auto value = args.GetArg("-launchtime")) {
+        const auto time = ToIntegral<int64_t>(*value);
+        if (!time || *time < 0 || *time > std::numeric_limits<uint32_t>::max()) {
+            throw std::runtime_error(strprintf("Invalid value (%s) for -launchtime: expected seconds since the epoch.", *value));
+        }
+        options.launch_time = *time;
+    }
+
+    if (const auto value = args.GetArg("-slowstartblocks")) {
+        const auto blocks = ToIntegral<int32_t>(*value);
+        if (!blocks || *blocks < 0) {
+            throw std::runtime_error(strprintf("Invalid value (%s) for -slowstartblocks: expected a number of blocks.", *value));
+        }
+        options.subsidy_slow_start_blocks = *blocks;
+    }
+
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
         if (found == std::string::npos) {
@@ -124,6 +140,9 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     }
     if (chain != ChainType::REGTEST && args.IsArgSet("-scriptsigrulesheight")) {
         throw std::runtime_error("-scriptsigrulesheight is only supported on regtest.");
+    }
+    if (chain != ChainType::REGTEST && (args.IsArgSet("-launchtime") || args.IsArgSet("-slowstartblocks"))) {
+        throw std::runtime_error("-launchtime and -slowstartblocks are only supported on regtest.");
     }
     switch (chain) {
     case ChainType::MAIN:

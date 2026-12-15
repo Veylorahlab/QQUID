@@ -86,6 +86,18 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 // Quidpay genesis parameters. Nonces were found by mining the genesis header
 // with Quidpay's yespower (rebuild with -DQUIDPAY_MINE_GENESIS to re-mine).
 static constexpr uint32_t QUIDPAY_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
+// Fair launch. No block after genesis is valid with a timestamp before the
+// launch time. MAINNET LAUNCH TIME IS A PLACEHOLDER (2100-01-01 00:00:00 UTC):
+// set QUIDPAY_MAIN_LAUNCH_TIME to the real launch moment when the release is
+// built. Until then nobody can mine a valid mainnet block.
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{4102444800};
+// Testnet is open from its genesis so the launch rules can be rehearsed.
+static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{QUIDPAY_GENESIS_TIME + 1};
+// The block subsidy rises in equal steps over the first day of blocks.
+static constexpr int QUIDPAY_SLOW_START_BLOCKS{1440};
+// The first day of blocks is retargeted over a shorter window.
+static constexpr int QUIDPAY_EARLY_POW_BLOCKS{1440};
+static constexpr int64_t QUIDPAY_EARLY_POW_WINDOW{8};
 static constexpr uint32_t QUIDPAY_MAIN_GENESIS_NONCE{286};
 static constexpr uint32_t QUIDPAY_TEST_GENESIS_NONCE{850};
 
@@ -156,6 +168,16 @@ public:
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
+        // Fair launch. Block 1 needs about 1,200,000 hashes (compact 0x1e0dfb23):
+        // one minute for 20,000 hashes per second, roughly one high-end desktop
+        // processor or a handful of ordinary ones. The easiest target, powLimit
+        // (about 128 hashes), is unchanged, so difficulty can still fall as far
+        // as before if fewer miners turn up.
+        consensus.powStartLimit = uint256{"00000dfb23000000000000000000000000000000000000000000000000000000"};
+        consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
+        consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
+        consensus.nLaunchTime = QUIDPAY_MAIN_LAUNCH_TIME;
+        consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -246,6 +268,13 @@ public:
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
+        // Fair launch rules as on mainnet, with a much easier start (about
+        // 2,048 hashes, compact 0x1f1fffff) because few machines mine testnet.
+        consensus.powStartLimit = uint256{"001fffff00000000000000000000000000000000000000000000000000000000"};
+        consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
+        consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
+        consensus.nLaunchTime = QUIDPAY_TEST_LAUNCH_TIME;
+        consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -317,6 +346,9 @@ public:
         // Off by default so the inherited test suite can build arbitrary scriptSigs;
         // enable with -scriptsigrulesheight=<n>.
         consensus.nScriptSigRulesHeight = opts.scriptsig_rules_height;
+        // Fair launch rules are off by default; tests switch them on.
+        consensus.nLaunchTime = opts.launch_time;
+        consensus.nSubsidySlowStartBlocks = opts.subsidy_slow_start_blocks;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;
