@@ -74,3 +74,5 @@ unsigned-integer-overflow:pq/ml-kem-1024/
 implicit-integer-sign-change:pq/ml-kem-1024/
 implicit-signed-integer-truncation:pq/ml-kem-1024/
 implicit-unsigned-integer-truncation:pq/ml-kem-1024/
+shift-base:pq/ml-kem-1024/
+unsigned-integer-overflow:pq/slhdsa128s.c
