@@ -366,6 +366,10 @@ BOOST_AUTO_TEST_CASE(headers_sync_mainnet_moving_average_targets)
     }
     BOOST_REQUIRE(has_large_step);
 
+    // The headers above are dated from a fixed time. Keep the clock after
+    // them, as it is for any chain a node can receive.
+    SetMockTime(std::chrono::seconds{time} + std::chrono::hours{1});
+
     HeadersSyncState sync{0, params, &index[0], ~arith_uint256{0}};
     const auto result{sync.ProcessNextHeaders(headers, true)};
     BOOST_CHECK(result.success);
@@ -379,6 +383,7 @@ BOOST_AUTO_TEST_CASE(headers_sync_mainnet_moving_average_targets)
     bad.back().nBits = target.GetCompact();
     HeadersSyncState bad_sync{0, params, &index[0], ~arith_uint256{0}};
     BOOST_CHECK(!bad_sync.ProcessNextHeaders(bad, true).success);
+    SetMockTime(0s);
 }
 
 BOOST_AUTO_TEST_CASE(headers_sync_mainnet_launch_headers)

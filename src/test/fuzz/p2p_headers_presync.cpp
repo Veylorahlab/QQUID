@@ -163,6 +163,10 @@ void initialize()
     static auto setup{
         MakeNoLogFileContext<HeadersSyncSetup>(ChainType::MAIN,
                                                {
+                                                   // Mainnet has no minimum chain work before launch. Set one above
+                                                   // anything this harness can build (at most 1600 headers of about
+                                                   // 2048 work each), so that the headers stay in pre-sync.
+                                                   .extra_args = {"-minimumchainwork=1000000"},
                                                    .setup_validation_interface = false,
                                                }),
     };
