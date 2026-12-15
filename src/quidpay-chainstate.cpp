@@ -41,6 +41,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 
 static int ProcessBlocks(ChainstateManager& chainman, ValidationSignals& validation_signals, const kernel::CacheSizes& cache_sizes)
 {
@@ -182,10 +183,12 @@ static int Run(int argc, char* argv[])
     LogInstance().DisableLogging();
 
     // SETUP: Argument parsing and handling
-    if (argc != 2) {
+    const bool use_testnet{argc == 3 && std::string_view{argv[2]} == "testnet"};
+    if (argc != 2 && !use_testnet) {
         std::cerr
-            << "Usage: " << argv[0] << " DATADIR" << std::endl
+            << "Usage: " << argv[0] << " DATADIR [testnet]" << std::endl
             << "Display DATADIR information, and process hex-encoded blocks on standard input." << std::endl
+            << "DATADIR holds a mainnet chain, or a testnet chain when \"testnet\" is given." << std::endl
             << std::endl
             << "IMPORTANT: THIS EXECUTABLE IS EXPERIMENTAL, FOR TESTING ONLY, AND EXPECTED TO" << std::endl
             << "           BREAK IN FUTURE VERSIONS. DO NOT USE ON YOUR ACTUAL DATADIR." << std::endl;
@@ -239,7 +242,7 @@ static int Run(int argc, char* argv[])
     kernel::CacheSizes cache_sizes{DEFAULT_KERNEL_CACHE};
 
     // SETUP: Chainstate
-    auto chainparams = CChainParams::Main();
+    auto chainparams = use_testnet ? CChainParams::TestNet() : CChainParams::Main();
     const ChainstateManager::Options chainman_opts{
         .chainparams = *chainparams,
         .datadir = abs_datadir,

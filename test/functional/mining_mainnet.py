@@ -3,10 +3,11 @@
 # Copyright (c) 2026 The Quidpay developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
-"""Test mining on a Quidpay alternate mainnet chain.
+"""Test mining from launch on a precomputed Quidpay testnet chain.
 
-The test replays precomputed mainnet blocks: first blocks 60 seconds apart,
-which keep the minimum difficulty, then blocks 1 second apart, which the
+The test replays precomputed testnet blocks (testnet has mainnet's launch
+rules with an easier starting difficulty): first blocks 60 seconds apart,
+which keep the starting difficulty, then blocks 1 second apart, which the
 per-block retarget must make harder. Every block's nBits is checked by
 consensus on submit, and getmininginfo must report the next block's target.
 See test/functional/data/README.md for vector generation details.
@@ -29,7 +30,10 @@ class MiningMainnetTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
         self.setup_clean_chain = True
-        self.chain = "" # main
+        # Mainnet is closed until its launch time and starts at a difficulty
+        # too high to precompute blocks for. Testnet has the same rules with
+        # an easier start.
+        self.chain = "testnet"
 
     def add_options(self, parser):
         parser.add_argument(
@@ -67,7 +71,7 @@ class MiningMainnetTest(BitcoinTestFramework):
             self.submit_precomputed(i + 1, block, node)
         assert_equal(node.getblockcount(), on_time + fast)
 
-        self.log.info("On-time blocks stay close to the minimum difficulty")
+        self.log.info("On-time blocks stay close to the starting difficulty")
         min_target = uint256_from_compact(initial_nbits)
         assert_equal(blocks[0]["bits"], nbits_str(initial_nbits))
         for i in range(on_time):
@@ -83,6 +87,14 @@ class MiningMainnetTest(BitcoinTestFramework):
             cur = uint256_from_compact(int(blocks[i]["bits"], 16))
             assert cur <= prev
             assert cur * 100 >= prev * 84 - prev  # at most 16% harder per block
+
+        # Testnet lets a block use the minimum difficulty when none has been
+        # found for six block intervals, so ask at the time the vectors end.
+        node.stderr.seek(0)
+        node.stderr.truncate()
+        self.restart_node(0, extra_args=[f"-mocktime={blocks[-1]['time'] + 1}"])
+        node.stderr.seek(0)
+        node.stderr.truncate()
 
         self.log.info("Check the next block's difficulty with getmininginfo")
         mining_info = node.getmininginfo()

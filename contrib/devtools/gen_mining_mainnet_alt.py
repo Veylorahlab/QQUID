@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Generate Quidpay mainnet vectors for test/functional/mining_mainnet.py.
+"""Generate Quidpay launch vectors for test/functional/mining_mainnet.py.
 
-This script mines blocks on a clean main-chain datadir with deterministic
+This script mines blocks on a clean testnet datadir with deterministic
 mocktime and stores full block hex + header fields: ON_TIME_BLOCKS blocks 60
-seconds apart (difficulty stays at the minimum), then FAST_BLOCKS blocks 1 second
-apart (per-block retargeting raises difficulty). The functional test replays
-those blocks through submitblock, so every block's nBits is checked against the
-per-block retarget rule, and verifies getmininginfo.next.
+seconds apart (difficulty stays at the starting value), then FAST_BLOCKS blocks
+1 second apart (per-block retargeting raises difficulty). The functional test
+replays those blocks through submitblock, so every block's nBits is checked
+against the retarget rule, and verifies getmininginfo.next.
+
+Testnet is used because it has mainnet's launch rules with an easier starting
+difficulty, and because mainnet accepts no block before its launch time.
 """
 
 from __future__ import annotations
@@ -22,8 +25,8 @@ from test_framework.test_framework import BitcoinTestFramework  # noqa: E402
 
 
 COINBASE_SCRIPT_PUBKEY = "76a914eadbac7f36c37e39361168b7aaee3cb24a25312d88ac"
-ON_TIME_BLOCKS = 40
-FAST_BLOCKS = 30
+ON_TIME_BLOCKS = 30
+FAST_BLOCKS = 20
 START_MOCKTIME = 1796601620
 
 
@@ -31,8 +34,11 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
         self.setup_clean_chain = True
-        self.chain = ""  # main
-        self.extra_args = [[f"-mocktime={START_MOCKTIME}"]]
+        # Testnet has the same launch rules as mainnet with a much easier start,
+        # and is open for mining; mainnet is closed until its launch time.
+        self.chain = "testnet"
+        # Pruning keeps the node from warning about disk space on small machines.
+        self.extra_args = [[f"-mocktime={START_MOCKTIME}", "-prune=550"]]
 
     def add_options(self, parser):
         parser.add_argument(
@@ -53,7 +59,7 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
         for height in range(1, total + 1):
             mocktime += 60 if height <= ON_TIME_BLOCKS else 1
             # setmocktime is regtest-only, so restart the node at each block time.
-            self.restart_node(0, extra_args=[f"-mocktime={mocktime}"])
+            self.restart_node(0, extra_args=[f"-mocktime={mocktime}", "-prune=550"])
             block_hash = node.generateblock(descriptor, [], called_by_framework=True)["hash"]
             header = node.getblockheader(block_hash)
             blocks.append({
@@ -68,7 +74,7 @@ class GenerateMiningMainnetAlt(BitcoinTestFramework):
                 self.log.info(f"Generated {height}/{total} blocks")
 
         vectors = {
-            "chain": "quidpay-main",
+            "chain": "quidpay-test",
             "genesis_hash": genesis_hash,
             "on_time_blocks": ON_TIME_BLOCKS,
             "fast_blocks": FAST_BLOCKS,

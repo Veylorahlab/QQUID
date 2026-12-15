@@ -17,14 +17,15 @@ class BitcoinChainstateTest(BitcoinTestFramework):
 
     def set_test_params(self):
         self.setup_clean_chain = True
-        self.chain = ""
+        # Mainnet has no valid block 1 before its launch time, so use testnet.
+        self.chain = "testnet"
         self.num_nodes = 1
         # Set prune to avoid disk space warning.
         self.extra_args = [["-prune=550"]]
 
     def add_block(self, datadir, input, expected_stderr, expected_returncode=0):
         proc = subprocess.Popen(
-            self.get_binaries().chainstate_argv() + [datadir],
+            self.get_binaries().chainstate_argv() + [datadir, "testnet"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -44,18 +45,18 @@ class BitcoinChainstateTest(BitcoinTestFramework):
             raise AssertionError(f"Expected stderr output {expected_stderr} does not partially match stderr:\n{stderr}")
         return stdout
 
-    def get_quidpay_mainnet_block_one(self):
+    def get_precomputed_block_one(self):
         data_path = os.path.join(self.config["environment"]["SRCDIR"], "test", "functional", "data", "mainnet_quidpay_alt.json")
         with open(data_path, encoding="utf8") as f:
             return json.load(f)["blocks"][0]["hex"]
 
     def run_test(self):
         node = self.nodes[0]
-        datadir = node.cli.datadir
+        datadir = str(node.chain_path)
         node.stop_node()
 
         self.log.info(f"Testing quidpay-chainstate {self.get_binaries().chainstate_argv()} with datadir: {datadir}")
-        block_one = self.get_quidpay_mainnet_block_one()
+        block_one = self.get_precomputed_block_one()
         self.add_block(datadir, block_one, "Block has not yet been rejected")
         self.add_block(datadir, block_one, "duplicate")
         self.add_block(datadir, "00", "Block decode failed")
