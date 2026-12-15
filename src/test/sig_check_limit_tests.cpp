@@ -328,6 +328,7 @@ BOOST_AUTO_TEST_CASE(distinct_signature_checks_per_block)
     for (const auto scheme : ALL_SCHEMES) {
         const pq::SchemeInfo* info{pq::SchemeFromId(scheme)};
         std::vector<CKey> keys;
+        keys.reserve(KEYS);
         for (int i = 0; i < KEYS; ++i) keys.push_back(MakeKey(scheme, static_cast<uint8_t>(40 + i)));
         // The witness stack is consumed from the top, so sign in reverse key order.
         const std::vector<CKey> signers(keys.rbegin(), keys.rend());
