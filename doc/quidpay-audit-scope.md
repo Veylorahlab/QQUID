@@ -38,7 +38,8 @@ post-quantum code.
 
 ## What the firm receives
 
-- Repository: `Veylorahlab/QUIDPAY`, commit to be fixed at audit start.
+- Repository: `Veylorahlab/QQUID` (the repository may be renamed later; the old
+  address will then redirect), commit to be fixed at audit start.
 - `doc/quidpay.md` (every change from the base code, quantum safety checklist).
 - Build: `cmake -B build -G Ninja -DENABLE_IPC=OFF && cmake --build build`;
   tests: `build/bin/test_quidpay`, `build/test/functional/test_runner.py`.
