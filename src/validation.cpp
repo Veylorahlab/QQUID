@@ -3960,7 +3960,15 @@ namespace {
 //! manager, so it cannot grow without limit or outlive the chain it describes.
 constexpr size_t MAX_BLOCK_WEIGHT_CACHE_ENTRIES{10'000};
 GlobalMutex g_block_weight_cache_mutex;
-std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
+using BlockWeightCache = std::unordered_map<uint256, uint64_t, SaltedUint256Hasher>;
+
+//! The map is built on first use. Its hasher draws a random salt, which must
+//! not happen during static initialisation.
+BlockWeightCache& BlockWeightCacheMap() EXCLUSIVE_LOCKS_REQUIRED(g_block_weight_cache_mutex)
+{
+    static BlockWeightCache cache;
+    return cache;
+}
 
 /** Work out N for the block after pindex_prev. `complete` is false when an
  *  ancestor's weight is not known yet (its block has not been received). Only
@@ -3983,7 +3991,7 @@ uint64_t ComputePenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Con
     {
         LOCK(g_block_weight_cache_mutex);
         while (boundary != nullptr) {
-            if (auto it{g_block_weight_cache.find(boundary->GetBlockHash())}; it != g_block_weight_cache.end()) {
+            if (auto it{BlockWeightCacheMap().find(boundary->GetBlockHash())}; it != BlockWeightCacheMap().end()) {
                 penalty_free = it->second;
                 break;
             }
@@ -4004,8 +4012,8 @@ uint64_t ComputePenaltyFreeBlockWeight(const CBlockIndex* pindex_prev, const Con
         penalty_free = NextPenaltyFreeWeight(penalty_free, BlockWeightMedian(weights));
         if (complete) {
             LOCK(g_block_weight_cache_mutex);
-            if (g_block_weight_cache.size() >= MAX_BLOCK_WEIGHT_CACHE_ENTRIES) g_block_weight_cache.clear();
-            g_block_weight_cache.emplace((*it)->GetBlockHash(), penalty_free);
+            if (BlockWeightCacheMap().size() >= MAX_BLOCK_WEIGHT_CACHE_ENTRIES) BlockWeightCacheMap().clear();
+            BlockWeightCacheMap().emplace((*it)->GetBlockHash(), penalty_free);
         }
     }
     return penalty_free;
@@ -4042,13 +4050,13 @@ std::optional<uint64_t> TryGetPenaltyFreeBlockWeight(const CBlockIndex* pindex_p
 void ResetPenaltyFreeBlockWeightCache()
 {
     LOCK(g_block_weight_cache_mutex);
-    g_block_weight_cache.clear();
+    BlockWeightCacheMap().clear();
 }
 
 size_t PenaltyFreeBlockWeightCacheSize()
 {
     LOCK(g_block_weight_cache_mutex);
-    return g_block_weight_cache.size();
+    return BlockWeightCacheMap().size();
 }
 
 void ChainstateManager::ReceivedBlockTransactions(const CBlock& block, CBlockIndex* pindexNew, const FlatFilePos& pos)
