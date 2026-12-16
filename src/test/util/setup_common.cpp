@@ -273,7 +273,7 @@ ChainTestingSetup::ChainTestingSetup(const ChainType chainType, TestOpts opts)
         };
         // A test may ask for a minimum chain work with -minimumchainwork=<hex>.
         // Without it the value of the chain parameters is used.
-        if (const auto min_work{m_args.GetArg("-minimumchainwork")}) {
+        if (const auto min_work{m_node.args->GetArg("-minimumchainwork")}) {
             chainman_opts.minimum_chain_work = UintToArith256(*Assert(uint256::FromUserHex(*min_work)));
         }
         if (opts.min_validation_cache) {
