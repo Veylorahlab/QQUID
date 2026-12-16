@@ -14,8 +14,8 @@ Fixed facts used below:
 
 ## 1. Code is ready
 
-- [ ] The branches are merged into `main` in this order: `ci/fix-main`,
-      `rename/remove-tidecoin`, `launch/prep`. (GitHub website)
+- [ ] The branch `release/v1-prep` is merged into `main` as one squashed pull
+      request. (GitHub website)
 - [ ] CI is green on `main`: every job of the CI workflow passed on the merge
       commit. (GitHub website, Actions tab)
 - [ ] The gated wallet unit tests were run once by hand and reviewed
