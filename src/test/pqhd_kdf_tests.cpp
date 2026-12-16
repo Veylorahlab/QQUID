@@ -78,13 +78,13 @@ BOOST_AUTO_TEST_CASE(vectors_master_seed_0)
 
     const auto seedid = pqhd::ComputeSeedID32(std::span<const uint8_t, 32>(master_seed));
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(seedid)),
-                      "13f45473287a2920f659a303dfc449ab5bf97cba2e23024c61439348ae0eb602");
+                      "ffdf1a895c51bf6599c3455a5dd4e4142517584c0d837f4b9b5c2a5cb4288ed3");
 
     const auto master = pqhd::MakeMasterNode(std::span<const uint8_t, 32>(master_seed));
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(master.node_secret)),
-                      "9f46d25ef75d6dd7e5af0e0e88351e80792962fbc8fe936f8685db6aa42edc96");
+                      "014ffd4453ed64abc9ed4e380424ebb8289b9aceedc37b4750952e5d711b66ba");
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(master.chain_code)),
-                      "7238ac4acb263a6caa7728529d899aebd8fdafdd9f232664bb6894cb79b143b8");
+                      "f339fbb1e08b0995e3d029dd525b5f4f7aac93544bf9772c400af77c4687d407");
 }
 
 BOOST_AUTO_TEST_CASE(seedid_uint256_conversion_is_canonical_and_roundtrips)
@@ -121,9 +121,9 @@ BOOST_AUTO_TEST_CASE(vectors_leaf_falcon512_receive_0)
     const auto leaf = pqhd::DerivePath(master, path);
     BOOST_REQUIRE(leaf);
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(leaf->node_secret)),
-                      "6a314c506be113c29cdfde990b32494205789711f93e8b435bc42d11177ed6a9");
+                      "a2f5bee9642c10c5bbb89119a96f41ff467e85a548ea7e563d1d75562ccce427");
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(leaf->chain_code)),
-                      "6333f60d7b7636d6bb0d76adeec9392461f511f4d29877b48fe0738d4aed8418");
+                      "cdcdbe53cfaca13d0a73a4a971dbe63993ba1b8829a092e056ced4776503dfc2");
 
     const auto stream_key =
         pqhd::DeriveKeygenStreamKey(std::span<const uint8_t, 32>(leaf->node_secret),
@@ -131,20 +131,20 @@ BOOST_AUTO_TEST_CASE(vectors_leaf_falcon512_receive_0)
     BOOST_REQUIRE(stream_key);
     BOOST_CHECK_EQUAL(
         HexStr(stream_key->Span()),
-        "1d28d7fc52b10ad564be42667eea7830ffddcd9beb7666966c9e7fd1f0c6769d"
-        "90da93994e186053b4fe6655e9b79aa19306b0994af09d6b77ae141f88cac2e8");
+        "ceaa3305cae7bd4720225e5df1dd7a141387ee9cf821473a08f7d0efd84af6b7"
+        "05c18807b2b2ece2118d79c57aaa3fc501cdcaf8b8f8aae1ff74bf5256a048d0");
 
     const auto block0 = pqhd::DeriveKeygenStreamBlock(stream_key->Span(), /*ctr=*/0);
     BOOST_CHECK_EQUAL(
         HexStr(std::span<const uint8_t, 64>(block0)),
-        "a826fbc6d97bb72b34628430561b572aca14b6281caeb4fd9fa6b9295f1d711f"
-        "4bbcd9f1d3697afda50b9889216634edc8a4ea7b18126cdc0d754b853474ebd2");
+        "d903ddc29562f1bd871083d1563bffcf11003c4b2c48574b3a933525d3de94c5"
+        "484a77dc97edd40baf6e1ae639b9506720b771f0db5b4f753009f5ebec97d3ad");
 
     const auto block1 = pqhd::DeriveKeygenStreamBlock(stream_key->Span(), /*ctr=*/1);
     BOOST_CHECK_EQUAL(
         HexStr(std::span<const uint8_t, 64>(block1)),
-        "979d62443c10984b5b05af367181c33bb39541b9a1841896858c4df39c5c2347"
-        "e7a452264c58eb756c9bc869106cdf76b8e4615b950cd1608b5052049a220719");
+        "24eabbe031e5b40c7ee64f15f16856542b503a33189fa809e68646f6308328cd"
+        "aae11a3018a1c4da6834203bc23bde4131ff18de5d0bc6e575554d8eb7ef4dbb");
 }
 
 BOOST_AUTO_TEST_CASE(vectors_leaf_mldsa65_change_5)
@@ -165,9 +165,9 @@ BOOST_AUTO_TEST_CASE(vectors_leaf_mldsa65_change_5)
     const auto leaf = pqhd::DerivePath(master, path);
     BOOST_REQUIRE(leaf);
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(leaf->node_secret)),
-                      "632ed8f96d5addcf359e80ce43977034b666ab468c0023f9143ae1bea78341df");
+                      "cf74e9389f87b4fd34b9da38faaca2d17a7d75d9e05aa3dc97669a13a0b6cd37");
     BOOST_CHECK_EQUAL(HexStr(std::span<const uint8_t, 32>(leaf->chain_code)),
-                      "58f87112c1632aac4da7dfaea6f8f377733fff977fdf4b6b473d55109c9d1da6");
+                      "729227530dc96bb6b391e48b0d521a87b761d1b29752394cafac83032bc9a4ac");
 
     const auto stream_key =
         pqhd::DeriveKeygenStreamKey(std::span<const uint8_t, 32>(leaf->node_secret),
@@ -175,14 +175,14 @@ BOOST_AUTO_TEST_CASE(vectors_leaf_mldsa65_change_5)
     BOOST_REQUIRE(stream_key);
     BOOST_CHECK_EQUAL(
         HexStr(stream_key->Span()),
-        "d84fe3ee51ac4f613ba55b2357c5ab18bf2397709844fdba2a3ee1a3b8041130"
-        "4bb08b20e73508a958e7fc08c1005f75770542d951979a365b869742a953774b");
+        "4bc1d83746c98ff6272d2065c63a9e41690a89af7a64b5738acbd594edff01f5"
+        "c00528255e4060085357146cd0ceb2db5eddb8a43b0deda5918c15cb582affc9");
 
     const auto block0 = pqhd::DeriveKeygenStreamBlock(stream_key->Span(), /*ctr=*/0);
     BOOST_CHECK_EQUAL(
         HexStr(std::span<const uint8_t, 64>(block0)),
-        "980181e20ecf0e7cba979df337b300b35299d52ad75fae9b4154c43b72315263"
-        "0daeab708aac355f660677f142052cd68b35a9f9d6fdba772fe62e63279cd0eb");
+        "6039ad6ae17dcc84d5f422a573a6a0135583de0b467ce2ef2049d0f68a7a2ab4"
+        "75002bce9383a963dc9188516a8ef65937059d5d6e24ab40d9b8cdc8b76cd909");
 }
 
 BOOST_AUTO_TEST_CASE(rejects_non_hardened_inputs)

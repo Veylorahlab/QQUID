@@ -245,7 +245,7 @@ mkdir -p "$DISTSRC"
           -Werror=dev \
           ${CONFIGFLAGS}
 
-    # Build Tidecoin
+    # Build Quidpay
     cmake --build build -j "$JOBS" ${V:+--verbose}
 
     # Perform basic security checks on a series of executables.
@@ -263,12 +263,12 @@ mkdir -p "$DISTSRC"
             ;;
     esac
 
-    # Setup the directory where our Tidecoin build for HOST will be
+    # Setup the directory where our Quidpay build for HOST will be
     # installed. This directory will also later serve as the input for our
     # binary tarballs.
     INSTALLPATH="${PWD}/installed/${DISTNAME}"
     mkdir -p "${INSTALLPATH}"
-    # Install built Tidecoin to $INSTALLPATH
+    # Install built Quidpay to $INSTALLPATH
     case "$HOST" in
         *darwin*)
             # This workaround can be dropped for CMake >= 3.27.
@@ -304,9 +304,9 @@ mkdir -p "$DISTSRC"
                 ;;
         esac
 
-        # copy over the example tidecoin.conf file. if contrib/devtools/gen-tidecoin-conf.sh
+        # copy over the example quidpay.conf file. if contrib/devtools/gen-quidpay-conf.sh
         # has not been run before buildling, this file will be a stub
-        cp "${DISTSRC}/share/examples/tidecoin.conf" "${DISTNAME}/"
+        cp "${DISTSRC}/share/examples/quidpay.conf" "${DISTNAME}/"
 
         cp -r "${DISTSRC}/share/rpcauth" "${DISTNAME}/share/"
 
@@ -369,7 +369,7 @@ mkdir -p "$DISTSRC"
             ;;
         *darwin*)
             cmake --build build --target deploy ${V:+--verbose}
-            mv build/dist/Tidecoin.zip "${OUTDIR}/${DISTNAME}-${HOST}-unsigned.zip"
+            mv build/dist/Quidpay.zip "${OUTDIR}/${DISTNAME}-${HOST}-unsigned.zip"
             mkdir -p "unsigned-app-${HOST}"
             cp  --target-directory="unsigned-app-${HOST}" \
                 contrib/macdeploy/detached-sig-create.sh

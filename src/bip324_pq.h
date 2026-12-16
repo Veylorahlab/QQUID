@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_BIP324_PQ_H
-#define TIDECOIN_BIP324_PQ_H
+#ifndef QUIDPAY_BIP324_PQ_H
+#define QUIDPAY_BIP324_PQ_H
 
 #include <array>
 #include <cstddef>
@@ -13,7 +13,7 @@
 #include <crypto/chacha20poly1305.h>
 #include <span.h>
 
-/** The Tidecoin v2 PQ packet cipher, encapsulating its key derivation, stream cipher, and AEAD. */
+/** The Quidpay v2 PQ packet cipher, encapsulating its key derivation, stream cipher, and AEAD. */
 class BIP324PQCipher
 {
 public:
@@ -90,4 +90,4 @@ public:
     std::span<const std::byte> GetReceiveGarbageTerminator() const noexcept { return m_recv_garbage_terminator; }
 };
 
-#endif // TIDECOIN_BIP324_PQ_H
+#endif // QUIDPAY_BIP324_PQ_H

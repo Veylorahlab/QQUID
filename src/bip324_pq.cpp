@@ -26,7 +26,7 @@ void BIP324PQCipher::InitializeFromSharedSecret(std::span<const std::byte> share
 
     // Determine salt (fixed string + network magic bytes)
     const auto& message_header = Params().MessageStart();
-    std::string salt = std::string{"tidecoin_v2_kem"} +
+    std::string salt = std::string{"quidpay_v2_kem"} +
         std::string(std::begin(message_header), std::end(message_header));
 
     std::array<std::byte, 32> secret;

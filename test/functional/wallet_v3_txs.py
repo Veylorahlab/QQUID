@@ -335,7 +335,7 @@ class WalletV3Test(BitcoinTestFramework):
         outputs = {self.bob.getnewaddress() : 1.999}
         bob_txid = self.send_tx(self.bob, inputs, outputs, 3)
         # alice spends both of her utxos, replacing bob's tx
-        # Tidecoin PQ signatures produce larger virtual sizes than Bitcoin's ECDSA
+        # Quidpay PQ signatures produce larger virtual sizes than Bitcoin's ECDSA
         # assumptions; use a larger absolute fee so this replacement remains higher
         # feerate than Bob's sibling spend under TRUC/RBF policy.
         outputs = {self.charlie.getnewaddress() : alice_v2_unspent['amount'] + alice_unspent['amount'] - Decimal(0.00045120)}

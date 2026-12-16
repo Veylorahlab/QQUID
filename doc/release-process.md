@@ -7,13 +7,13 @@ Release Process
 
 * Update release candidate version in `CMakeLists.txt` (`CLIENT_VERSION_RC`).
 * Update manpages (after rebuilding the binaries), see [gen-manpages.py](/contrib/devtools/README.md#gen-manpagespy).
-* Update tidecoin.conf and commit changes if they exist, see [gen-tidecoin-conf.sh](/contrib/devtools/README.md#gen-tidecoin-confsh).
+* Update quidpay.conf and commit changes if they exist, see [gen-quidpay-conf.sh](/contrib/devtools/README.md#gen-quidpay-confsh).
 * Align `doc/release-notes.md`, `CHANGELOG.md` and the supported-version status
   with the candidate. Do not describe an unpublished candidate as a final release.
   At tagging, replace the candidate's `Unreleased` changelog marker with the
   actual tag date.
 * Verify `--version` for all seven release executables, including the optional
-  GUI and the `tidecoin` launcher. Regenerate all seven manpages from the same
+  GUI and the `quidpay` launcher. Regenerate all seven manpages from the same
   build and check that the sample configuration matches that daemon's help.
   A GUI build needs a font-capable platform; on a headless host use
   `QT_QPA_PLATFORM=xcb xvfb-run -a python3 contrib/devtools/gen-manpages.py`.
@@ -22,7 +22,7 @@ Release Process
   form. Artifact names must identify the candidate consistently.
 * Run the full default unit and functional suites on the final source state.
   Also explicitly enable all gated wallet suites with
-  `TIDECOIN_RUN_WALLET_TESTS=1`; a default CTest pass does not run them. Run the
+  `QUIDPAY_RUN_WALLET_TESTS=1`; a default CTest pass does not run them. Run the
   applicable compiler-instrumented checks, PQ source reconstruction, fixture
   coverage and lints. Record the build configuration and any skipped checks.
 * Keep test logs, temporary node data and review evidence outside the source
@@ -78,21 +78,21 @@ Release Process
   - Paste the output defining `HEADER_COMMITMENT_PERIOD` and `REDOWNLOAD_BUFFER_SIZE` into the top of [`src/headerssync.cpp`](/src/headerssync.cpp).
 - Translations on Transifex:
     - Pull latest translations and commit them on the branch.
-    - Tidecoin currently uses a stable resource configured in [`.tx/config`](/.tx/config):
-      `o:tidecoin:p:tidecoin:r:qt-translation`.
+    - Quidpay currently uses a stable resource configured in [`.tx/config`](/.tx/config):
+      `o:quidpay:p:quidpay:r:qt-translation`.
     - Do not rotate the resource slug per release unless there is a deliberate Transifex migration.
-    - Ensure the source file in Transifex matches `src/qt/locale/tidecoin_en.xlf`.
+    - Ensure the source file in Transifex matches `src/qt/locale/quidpay_en.xlf`.
 
 #### After branch-off (on the major release branch)
 
 - Update the versions.
 - Keep `doc/release-notes.md` as the canonical draft on the release branch.
 - Create a pinned meta-issue for testing the release candidate in
-  `tidecoin/tidecoin`, and include links to candidate binaries and
+  `Veylorahlab/QQUID`, and include links to candidate binaries and
   `doc/release-notes.md`.
 - Translations on Transifex
     - If you run branch-specific translation sync, point the Transifex source URL to the release branch:
-      `https://raw.githubusercontent.com/tidecoin/tidecoin/<branch>/src/qt/locale/tidecoin_en.xlf`.
+      `https://raw.githubusercontent.com/Veylorahlab/QQUID/<branch>/src/qt/locale/quidpay_en.xlf`.
 
 #### Before final release
 
@@ -107,12 +107,12 @@ Tag directly with git from the repository root:
 ```sh
 VERSION='1.0.1' # example
 git fetch origin --tags
-git tag -s "v${VERSION}" -m "Tidecoin ${VERSION}"
+git tag -s "v${VERSION}" -m "Quidpay ${VERSION}"
 git push origin "v${VERSION}"
 ```
 
 Before tagging, verify `CMakeLists.txt`, `doc/release-notes.md`, manpages, and
-`share/examples/tidecoin.conf` are in their final state.
+`share/examples/quidpay.conf` are in their final state.
 
 ## Building
 
@@ -125,14 +125,14 @@ Check out the source code in the following directory hierarchy.
 
     cd /path/to/your/toplevel/build
     git clone <url-to-your-guix-sigs-repo> ./guix.sigs
-    git clone <url-to-your-detached-sigs-repo> ./tidecoin-detached-sigs
-    git clone <url-to-your-tidecoin-repo> ./tidecoin
+    git clone <url-to-your-detached-sigs-repo> ./quidpay-detached-sigs
+    git clone <url-to-your-quidpay-repo> ./quidpay
 
 ### Write the release notes
 
 Keep `doc/release-notes.md` in the release branch as the single source of
 truth while drafting and reviewing notes. For collaboration, use pull requests
-and/or an issue thread in `tidecoin/tidecoin`.
+and/or an issue thread in `Veylorahlab/QQUID`.
 
 Generate list of authors:
 
@@ -140,10 +140,10 @@ Generate list of authors:
 
 ### Setup and perform Guix builds
 
-Checkout the Tidecoin version you'd like to build:
+Checkout the Quidpay version you'd like to build:
 
 ```sh
-pushd ./tidecoin
+pushd ./quidpay
 SIGNER='(your builder key)'
 VERSION='(new version without v-prefix, e.g. 1.0.0)'
 git fetch origin "v${VERSION}"
@@ -191,7 +191,7 @@ Then open a Pull Request to your `guix.sigs` repository.
 
 In the `guix-build-${VERSION}/output/x86_64-apple-darwin` and `guix-build-${VERSION}/output/arm64-apple-darwin` directories:
 
-    tar xf tidecoin-${VERSION}-${ARCH}-apple-darwin-codesigning.tar.gz
+    tar xf quidpay-${VERSION}-${ARCH}-apple-darwin-codesigning.tar.gz
     ./detached-sig-create.sh /path/to/codesign.p12 /path/to/AuthKey_foo.p8 uuid
     Enter the keychain password and authorize the signature
     signature-osx-${ARCH}.tar.gz will be created
@@ -200,7 +200,7 @@ In the `guix-build-${VERSION}/output/x86_64-apple-darwin` and `guix-build-${VERS
 
 In the `guix-build-${VERSION}/output/x86_64-w64-mingw32` directory:
 
-    tar xf tidecoin-${VERSION}-win64-codesigning.tar.gz
+    tar xf quidpay-${VERSION}-win64-codesigning.tar.gz
     ./detached-sig-create.sh /path/to/codesign.key
     Enter the passphrase for the key when prompted
     signature-win.tar.gz will be created
@@ -212,7 +212,7 @@ However if this is done, once the release has been tagged in the detached-signat
 ### Windows and macOS codesigners only: Commit the detached codesign payloads
 
 ```sh
-pushd ./tidecoin-detached-sigs
+pushd ./quidpay-detached-sigs
 # checkout or create the appropriate branch for this release series
 git checkout --orphan <branch>
 # if you are the macOS codesigner
@@ -266,7 +266,7 @@ cat "$VERSION"/*/all.SHA256SUMS.asc > SHA256SUMS.asc
 
 
 - Upload to your release hosting server:
-    1. The contents of each `./tidecoin/guix-build-${VERSION}/output/${HOST}/` directory.
+    1. The contents of each `./quidpay/guix-build-${VERSION}/output/${HOST}/` directory.
 
        Guix will output all of the results into host subdirectories, but the SHA256SUMS
        file does not include these subdirectories. In order for downloads via torrent

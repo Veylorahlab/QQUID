@@ -42,7 +42,7 @@ constexpr size_t ScriptPushLen(size_t payload_size)
     return 5 + payload_size;
 }
 
-// Tidecoin scriptSig spend proxy for non-witness key spends.
+// Quidpay scriptSig spend proxy for non-witness key spends.
 constexpr size_t NonWitnessPQScriptSigBytes()
 {
     const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
@@ -51,7 +51,7 @@ constexpr size_t NonWitnessPQScriptSigBytes()
         CompactSizeLen(pubkey_len) + pubkey_len;
 }
 
-// Tidecoin witness spend proxy for standard v0 keyhash outputs.
+// Quidpay witness spend proxy for standard v0 keyhash outputs.
 constexpr size_t P2WPKHPQWitnessBytes()
 {
     const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
@@ -61,7 +61,7 @@ constexpr size_t P2WPKHPQWitnessBytes()
         CompactSizeLen(pubkey_len) + pubkey_len;
 }
 
-// Tidecoin witness spend proxy for standard script-hash outputs.
+// Quidpay witness spend proxy for standard script-hash outputs.
 constexpr size_t P2WSHPQWitnessBytes()
 {
     const size_t sig_len = pq::MaxDustReferenceSigBytesInScript();
@@ -79,7 +79,7 @@ CAmount GetDustThreshold(const CTxOut& txout, const CFeeRate& dustRelayFeeIn)
     // which has units satoshis-per-kilobyte.
     // If you'd pay more in fees than the value of the output
     // to spend something, then we consider it dust.
-    // Tidecoin policy uses conservative PQ-sized spend proxies for non-witness
+    // Quidpay policy uses conservative PQ-sized spend proxies for non-witness
     // and witness outputs, based on largest known supported key/signature sizes.
     if (txout.scriptPubKey.IsUnspendable())
         return 0;
@@ -88,7 +88,7 @@ CAmount GetDustThreshold(const CTxOut& txout, const CFeeRate& dustRelayFeeIn)
     int witnessversion = 0;
     std::vector<unsigned char> witnessprogram;
 
-    // Tidecoin uses PQ signatures/keys for witness spends. Apply scheme-aware,
+    // Quidpay uses PQ signatures/keys for witness spends. Apply scheme-aware,
     // conservative witness proxies for v0 and v1 script types.
     if (txout.scriptPubKey.IsWitnessProgram(witnessversion, witnessprogram)) {
         if (witnessversion == 0 && witnessprogram.size() == WITNESS_V0_KEYHASH_SIZE) {

@@ -340,10 +340,10 @@ class MempoolClusterTest(BitcoinTestFramework):
         assert_equal(node.getmempoolinfo()['maxmempool'], default_maxmempool)
 
     @cleanup
-    def test_tidecoin_policy_transition(self):
+    def test_quidpay_policy_transition(self):
         node = self.nodes[0]
         wallet = self.wallet
-        self.log.info("Tidecoin standard singleton sizes remain independent of Bitcoin's limits")
+        self.log.info("Quidpay standard singleton sizes remain independent of Bitcoin's limits")
         for size in [101001, 120000, 199999, 200000, 200001]:
             tx = wallet.create_self_transfer(confirmed_only=True, target_vsize=size, fee=Decimal(30000) / COIN)
             result = node.testmempoolaccept([tx['hex']], 0)[0]
@@ -406,7 +406,7 @@ class MempoolClusterTest(BitcoinTestFramework):
         self.wallet = MiniWallet(node)
         self.generate(self.wallet, 400)
 
-        self.test_tidecoin_policy_transition()
+        self.test_quidpay_policy_transition()
         self.test_cluster_limit_rbf(DEFAULT_CLUSTER_LIMIT)
 
         for cluster_size_limit_kvb in [10, 20, 33, 100, DEFAULT_CLUSTER_SIZE_LIMIT_KVB]:

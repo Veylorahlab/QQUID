@@ -33,7 +33,7 @@ other consensus and policy rules, each of the following conditions are met:
    *Rationale*: Try to prevent DoS attacks where an attacker causes the network to repeatedly relay
    transactions each paying a tiny additional amount in fees, e.g. just 1 satoshi.
 
-5. At most 100 distinct clusters may contain directly conflicting transactions. Tidecoin also
+5. At most 100 distinct clusters may contain directly conflicting transactions. Quidpay also
    limits the union of transactions actually removed (direct conflicts and their descendants) to
    100 entries. Shared descendants count once.
 
@@ -62,4 +62,4 @@ fees paid on chain. Relay ordering continues to use base fees, independently of 
 
 These are local mempool policies. A received consensus-valid block is not rejected for exceeding
 mempool cluster limits or for containing a replacement this node would not have relayed. Older
-Tidecoin peers can apply different unconfirmed-transaction limits and replacement policies.
+Quidpay peers can apply different unconfirmed-transaction limits and replacement policies.

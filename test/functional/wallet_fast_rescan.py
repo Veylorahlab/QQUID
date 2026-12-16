@@ -13,7 +13,7 @@ from test_framework.wallet_util import get_generate_key, set_keygen_node
 
 
 KEYPOOL_SIZE = 2     # tiny keypool to force frequent top-ups
-NUM_DESCRIPTORS = 9  # number of descriptors (8 default ranged ones + 1 fixed non-ranged one)
+NUM_DESCRIPTORS = 15  # number of descriptors (8 default ranged ones + 6 for the offered signature schemes + 1 fixed non-ranged one)
 NUM_BLOCKS = 6       # number of blocks to mine
 
 

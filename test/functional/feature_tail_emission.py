@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 The Quidpay developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Check the permanent 0.625 tail emission on a chain with shortened stages.
@@ -15,8 +16,8 @@ from decimal import Decimal
 
 from test_framework.blocktools import (
     TAIL_EMISSION,
-    TIDECOIN_SUBSIDY_INTERVAL,
-    _tidecoin_subsidy,
+    QUIDPAY_SUBSIDY_INTERVAL,
+    _quidpay_subsidy,
     create_block,
     create_coinbase,
 )
@@ -47,7 +48,7 @@ class TailEmissionTest(BitcoinTestFramework):
         expected_rewards = {}
         total = 0
         for height in range(1, MINE_TO + 1):
-            expected = _tidecoin_subsidy(height, TIDECOIN_SUBSIDY_INTERVAL)
+            expected = _quidpay_subsidy(height, QUIDPAY_SUBSIDY_INTERVAL)
             total += expected
             if height in (1, 19, 20, 59, 60, 139, 140, 141, 299, 300, 619, 620, 1259, 1260, MINE_TO):
                 stats = node.getblockstats(height, ["subsidy", "totalfee"])

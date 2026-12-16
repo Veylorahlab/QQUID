@@ -325,8 +325,8 @@ BOOST_AUTO_TEST_CASE(tx_valid)
     BOOST_CHECK_EQUAL(ParseScriptFlags("FALCON_CANONICAL"), SCRIPT_VERIFY_FALCON_CANONICAL);
     BOOST_CHECK_EQUAL(FormatScriptFlags(SCRIPT_VERIFY_FALCON_CANONICAL), "FALCON_CANONICAL");
 
-    const char* const env_valid_output{std::getenv("TIDE_TX_VALID_GEN_OUTPUT")};
-    const char* const env_invalid_output{std::getenv("TIDE_TX_INVALID_GEN_OUTPUT")};
+    const char* const env_valid_output{std::getenv("QUIDPAY_TX_VALID_GEN_OUTPUT")};
+    const char* const env_invalid_output{std::getenv("QUIDPAY_TX_INVALID_GEN_OUTPUT")};
     const bool regenerate{(env_valid_output != nullptr && env_valid_output[0] != '\0') ||
                           (env_invalid_output != nullptr && env_invalid_output[0] != '\0')};
     if (regenerate) {

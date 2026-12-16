@@ -1,14 +1,14 @@
 # Original Falcon-512 Implementation Verification Report
 
 **Date:** 2025-02-07
-**Repository:** https://github.com/tidecoin/tidecoin (master branch)
-**Purpose:** Verify that the Falcon-512 implementation shipping in Tidecoin since genesis (December 27, 2020) contains the post-fix PQClean code and was never affected by the 2019 Falcon sampler bug.
+**Repository:** the upstream repository (master branch)
+**Purpose:** Verify that the Falcon-512 implementation shipping in the upstream chain since its genesis (December 27, 2020) contains the post-fix PQClean code and was never affected by the 2019 Falcon sampler bug.
 
 ---
 
 ## 1. Executive Summary
 
-**Verdict: CONFIRMED** — The Tidecoin Falcon-512 implementation at `https://github.com/tidecoin/tidecoin` uses the corrected PQClean "clean" implementation. The 2019 sampler bug (discovered by Markku-Juhani O. Saarinen, fixed by Thomas Pornin on September 18, 2019) is **not present**. Tidecoin's genesis block was created on December 27, 2020, more than 15 months after the fix was committed to the Falcon reference code and propagated to PQClean.
+**Verdict: CONFIRMED** — The Falcon-512 implementation in the upstream repository uses the corrected PQClean "clean" implementation. The 2019 sampler bug (discovered by Markku-Juhani O. Saarinen, fixed by Thomas Pornin on September 18, 2019) is **not present**. the upstream chain's genesis block was created on December 27, 2020, more than 15 months after the fix was committed to the Falcon reference code and propagated to PQClean.
 
 ---
 
@@ -26,7 +26,7 @@ Both bugs were fixed by Thomas Pornin on September 18, 2019, and the fixes propa
 
 ## 3. Repository Structure
 
-The GitHub repository at `https://github.com/tidecoin/tidecoin` has Falcon source files directly in the `src/` directory with `.cpp` extensions:
+The upstream GitHub repository has Falcon source files directly in the `src/` directory with `.cpp` extensions:
 
 ```
 src/sign.cpp       - Gaussian sampler and signing
@@ -54,7 +54,7 @@ The `dist[]` table in `src/sign.cpp` contains 54 uint32_t values (18 rows × 3 c
 
 ### 4.2 Verified Values
 
-The following dist[] table was fetched from `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/sign.cpp`:
+The following dist[] table was fetched from the upstream repository, master branch, `src/sign.cpp`:
 
 ```c
 static const uint32_t dist[] = {
@@ -99,7 +99,7 @@ The `sampler()` function in `src/sign.cpp` implements rejection sampling for the
 
 ### 5.2 Verified Code
 
-From `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/sign.cpp`:
+From the upstream repository, master branch, `src/sign.cpp`:
 
 ```c
 /*
@@ -138,11 +138,11 @@ Where `ccs` is set in the calling context as `sigma_min * isigma` (i.e., σ_min/
 
 ### 6.1 What Was Checked
 
-Tidecoin claims to use integer emulation for all floating-point operations in Falcon, avoiding FPU side channels.
+The upstream chain claims to use integer emulation for all floating-point operations in Falcon, avoiding FPU side channels.
 
 ### 6.2 Verified Code
 
-From `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/fpr.h`:
+From the upstream repository, master branch, `src/fpr.h`:
 
 ```c
 typedef uint64_t fpr;
@@ -174,7 +174,7 @@ The file also contains constant-time shift functions:
 
 These ensure no timing side channels leak information about secret key material during signing.
 
-**Result: CONFIRMED** — Tidecoin uses integer emulation (`typedef uint64_t fpr`) for all Falcon floating-point arithmetic. No native `double` or FPU instructions are used.
+**Result: CONFIRMED** — The upstream chain uses integer emulation (`typedef uint64_t fpr`) for all Falcon floating-point arithmetic. No native `double` or FPU instructions are used.
 
 ---
 
@@ -182,11 +182,11 @@ These ensure no timing side channels leak information about secret key material 
 
 ### 7.1 What Was Checked
 
-The Tidecoin whitepaper states that the original implementation uses a "relaxed" norm bound for signature verification, which will be tightened to the standard PQClean bound when AuxPoW activates.
+The upstream whitepaper states that the original implementation uses a "relaxed" norm bound for signature verification, which will be tightened to the standard PQClean bound when AuxPoW activates.
 
 ### 7.2 Verified Code
 
-From `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/common.cpp`:
+From the upstream repository, master branch, `src/common.cpp`:
 
 ```c
 static int
@@ -201,7 +201,7 @@ is_short(const int16_t *s1, const int16_t *s2, unsigned logn) {
 ```
 
 For Falcon-512 (logn = 9):
-- **Tidecoin legacy bound**: `(7085 × 12289) >> (10 - 9)` = `87,067,565 >> 1` = **43,533,782**
+- **Upstream legacy bound**: `(7085 × 12289) >> (10 - 9)` = `87,067,565 >> 1` = **43,533,782**
 
 From `https://raw.githubusercontent.com/PQClean/PQClean/master/crypto_sign/falcon-512/clean/common.c`:
 
@@ -232,7 +232,7 @@ The legacy bound (43,533,782) is approximately **1.28× larger** than the standa
 
 ### 8.1 What Was Checked
 
-From `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/api.h`:
+From the upstream repository, master branch, `src/api.h`:
 
 ```c
 #define CRYPTO_BYTES         690
@@ -242,7 +242,7 @@ From `https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/api.h`:
 
 - **CRYPTO_BYTES = 690**: This is the legacy signed-message overhead bound. The detached signer reserves two bytes from that bound and returns compressed signatures of at most 688 bytes, excluding the transaction sighash byte.
 - Standard PQClean uses **CRYPTO_BYTES = 752** (allows for slightly larger compressed signatures)
-- Tidecoin uses variable-length compressed signatures before and after AuxPoW. Both legacy and strict verification require exact decoder consumption; appended zero padding is rejected.
+- The upstream chain uses variable-length compressed signatures before and after AuxPoW. Both legacy and strict verification require exact decoder consumption; appended zero padding is rejected.
 
 The current local signer retries until a compressed signature is at most 666 bytes for Falcon-512 or 1280 bytes for Falcon-1024. This applies to both message lengths and to legacy Falcon-512 signing, making the wallet's local signing estimates upper bounds. Signatures are never padded, and the transaction sighash byte is additional. The shared retry loop returns failure after 10,000 unsuccessful attempts. External-signing estimates retain the larger PQClean bounds. Verification does not impose the local signing bounds as consensus maxima.
 
@@ -298,31 +298,31 @@ The two intentional differences (norm bound and max signature size) are the "leg
 
 ## 11. URLs Used for Verification
 
-### 11.1 Tidecoin GitHub Repository
+### 11.1 Upstream GitHub Repository
 
-- **Repository root**: https://github.com/tidecoin/tidecoin
-- **API - repo info**: https://api.github.com/repos/tidecoin/tidecoin
-- **API - src/ directory listing**: https://api.github.com/repos/tidecoin/tidecoin/contents/src
-- **API - full tree**: https://api.github.com/repos/tidecoin/tidecoin/git/trees/master?recursive=1
-- **src/ directory (web)**: https://github.com/tidecoin/tidecoin/tree/master/src
+- **Repository root**: the upstream repository
+- **API - repo info**: upstream repository GitHub API
+- **API - src/ directory listing**: upstream repository GitHub API, `src/` listing
+- **API - full tree**: upstream repository GitHub API, full tree of master
+- **src/ directory (web)**: upstream repository, `src/` on master
 
 #### Raw Source Files Fetched
 
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/sign.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/fpr.h
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/fpr.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/common.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/api.h
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/pqclean.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/inner.h
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/keygen.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/vrfy.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/codec.cpp
-- https://raw.githubusercontent.com/tidecoin/tidecoin/master/src/Makefile.am
+- upstream repository, master branch, `src/sign.cpp`
+- upstream repository, master branch, `src/fpr.h`
+- upstream repository, master branch, `src/fpr.cpp`
+- upstream repository, master branch, `src/common.cpp`
+- upstream repository, master branch, `src/api.h`
+- upstream repository, master branch, `src/pqclean.cpp`
+- upstream repository, master branch, `src/inner.h`
+- upstream repository, master branch, `src/keygen.cpp`
+- upstream repository, master branch, `src/vrfy.cpp`
+- upstream repository, master branch, `src/codec.cpp`
+- upstream repository, master branch, `src/Makefile.am`
 
 #### URLs That Returned 404 (Structure Mismatch)
 
-- https://github.com/tidecoin/tidecoin/blob/master/src/pq/falcon-512/sign.c (local structure, not present on GitHub)
+- upstream repository, master branch, `src/pq/falcon-512/sign.c` (local structure, not present on GitHub)
 
 ### 11.2 Upstream PQClean Repository (Comparison Baseline)
 
@@ -460,7 +460,7 @@ The two intentional differences (norm bound and max signature size) are the "leg
 - https://postquantum.com/post-quantum/brassard-hoyer-tapp-bht/
 - https://en.wikipedia.org/wiki/Grover's_algorithm
 
-### 11.13 Scrypt and YespowerTIDE (PoW Research)
+### 11.13 Scrypt and yespower (PoW Research)
 
 - https://www.mdpi.com/2079-9292/13/16/3167 (Grover on Scrypt)
 - https://www.mdpi.com/2079-9292/12/21/4485
@@ -546,36 +546,10 @@ The two intentional differences (norm bound and max signature size) are the "leg
 - https://en.wikipedia.org/wiki/Harvest_now,_decrypt_later
 - https://thequantuminsider.com/2025/10/06/federal-reserve-warns-quantum-computers-could-expose-bitcoins-hidden-past/
 
-### 11.18 Tidecoin Project Sources
+### 11.18 Upstream Chain Project Sources
 
-- https://tidecoin.org/
-- https://tdc-next.vercel.app/
-- https://tidecoin.pqcsf.com/
-- https://explorer.tidecoin.org/
-- https://pool.tidecoin.exchange/
-- https://github.com/tidecoin/tidecoin
-- https://github.com/tidecoin-old/whitepaper
-- https://github.com/tidecoin-old/whitepaper/blob/master/tidecoin.pdf
-- https://github.com/tidecoin/tidecoin-android-miner
-- https://bitcointalk.org/index.php?topic=5306694.0
-- https://bitcourier.co.uk/news/tidecoin-interview
-- https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/GZKDF25GYc8
-- https://setcoinkr.medium.com/tidecoin-a-post-quantum-security-peer-to-peer-crypto-cash-4c181f55f753
-- https://skybaseja.medium.com/tidecoin-a-post-quantum-security-peer-to-peer-crypto-cash-74cbca584140
-- https://en.namu.wiki/w/%ED%83%80%EC%9D%B4%EB%93%9C%EC%BD%94%EC%9D%B8
-- https://en.everybodywiki.com/Tidecoin
-- https://tideidle.com/Tide_specifications/
-- https://miningpoolstats.stream/tidecoin
-- https://www.coingecko.com/en/coins/tidecoin
-- https://coincodex.com/crypto/tidecoin/exchanges/
-- https://coinpaprika.com/coin/tdc-tidecoin/
-- https://www.livecoinwatch.com/price/Tidecoin-TDC
-- https://bscscan.com/token/0x0e182bd5c8703632c4c1761e0496c66c2b5d3385
-- https://disboard.org/server/796853997259849728
-- https://x.com/tidecoin
-- https://x.com/Tidecoin_go
-- https://cputest.ru/store/yespower/tidecoin_yespowertide/33
-- https://www.mexc.com/price/tidecoin
+Project website, explorer, pool, whitepaper, market listings and community
+pages of the upstream chain (links omitted).
 
 ### 11.19 51% Attack Economics and Mining
 
@@ -618,12 +592,12 @@ The two intentional differences (norm bound and max signature size) are the "leg
 
 ## 12. Conclusion
 
-The Falcon-512 implementation in the published Tidecoin repository (`https://github.com/tidecoin/tidecoin`) is verified to be the **corrected PQClean "clean" implementation**. The 2019 sampler bug was fixed 15+ months before Tidecoin's genesis block (December 27, 2020). The implementation uses integer emulation (FPEMU) for all floating-point operations, providing constant-time execution with no FPU side channels. The only intentional deviations from upstream PQClean are the relaxed norm bound and corresponding signature size cap, which constitute the "legacy mode" that will be tightened to standard PQClean parameters when AuxPoW activates.
+The Falcon-512 implementation in the published upstream repository is verified to be the **corrected PQClean "clean" implementation**. The 2019 sampler bug was fixed 15+ months before the upstream chain's genesis block (December 27, 2020). The implementation uses integer emulation (FPEMU) for all floating-point operations, providing constant-time execution with no FPU side channels. The only intentional deviations from upstream PQClean are the relaxed norm bound and corresponding signature size cap, which constitute the "legacy mode" that will be tightened to standard PQClean parameters when AuxPoW activates.
 
 ## 2026-10-26: preactivation encoding compatibility
 
 This section concerns compressed-signature decoding, separately from the
-historical sampler investigation above. Its source baselines are Tidecoin 0.18.3
+historical sampler investigation above. Its source baselines are the legacy 0.18.3 base implementation
 at `7b525367e9ea1b614aa380a52394f0e3d3878aa9` (`src/codec.cpp`, `src/pqclean.cpp`)
 and the 1.x tree at `fe1f24317b11f42178014c95a65c82c3492df6a3` before this change.
 

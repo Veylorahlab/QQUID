@@ -35,7 +35,7 @@ BOOST_AUTO_TEST_CASE(pq_key_sign_verify_roundtrip)
     BOOST_CHECK(key2.VerifyPubKey(pubkey2));
     BOOST_CHECK(!key2.VerifyPubKey(pubkey1));
 
-    const uint256 hashMsg = Hash("tidecoin pq key test");
+    const uint256 hashMsg = Hash("quidpay pq key test");
     std::vector<unsigned char> sig1;
     std::vector<unsigned char> sig2;
 

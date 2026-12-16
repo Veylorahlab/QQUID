@@ -71,7 +71,7 @@ class PQHDPSBTTest(BitcoinTestFramework):
             for change_seed in (False, True):
                 modified = PSBT.from_base64(public)
                 records = (modified.o if output else modified.i)[0].map
-                origin_key = next(key for key in records if isinstance(key, bytes) and key.startswith(b'\xfc\x08tidecoin\x01'))
+                origin_key = next(key for key in records if isinstance(key, bytes) and key.startswith(b'\xfc\x07quidpay\x01'))
                 value = bytearray(records[origin_key])
                 value[0 if change_seed else -4] ^= 1
                 records[origin_key] = bytes(value)
@@ -82,7 +82,7 @@ class PQHDPSBTTest(BitcoinTestFramework):
                 assert_equal(wallet.listdescriptors(), state)
         # Malformed origin values are rejected by combination as well.
         malformed = PSBT.from_base64(public)
-        key = next(key for key in malformed.i[0].map if isinstance(key, bytes) and key.startswith(b'\xfc\x08tidecoin\x01'))
+        key = next(key for key in malformed.i[0].map if isinstance(key, bytes) and key.startswith(b'\xfc\x07quidpay\x01'))
         malformed.i[0].map[key] = b'bad'
         assert_raises_rpc_error(-8, 'PSBTs not compatible (different transactions, previous outputs or PQHD origins)', node.combinepsbt, [malformed.to_base64()])
 
@@ -94,7 +94,7 @@ class PQHDPSBTTest(BitcoinTestFramework):
         # input, even though no further private-key work is needed for it.
         finalized_conflict = PSBT.from_base64(signed['psbt'])
         records = finalized_conflict.i[0].map
-        key = next(key for key in records if isinstance(key, bytes) and key.startswith(b'\xfc\x08tidecoin\x01'))
+        key = next(key for key in records if isinstance(key, bytes) and key.startswith(b'\xfc\x07quidpay\x01'))
         value = bytearray(records[key])
         value[0] ^= 1
         records[key] = bytes(value)

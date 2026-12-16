@@ -15,10 +15,10 @@ from subprocess import check_output
 from lint_ignore_dirs import SHARED_EXCLUDED_SUBTREES
 
 
-HEADER_ID_PREFIXES = ['BITCOIN_', 'TIDECOIN_']
+HEADER_ID_PREFIXES = ['BITCOIN_', 'QUIDPAY_']
 HEADER_ID_SUFFIX = '_H'
 
-EXCLUDE_FILES_WITH_PREFIX = ['contrib/devtools/tidecoin-tidy',
+EXCLUDE_FILES_WITH_PREFIX = ['contrib/devtools/quidpay-tidy',
                              'src/crypto/scrypt.h',
                              'src/crypto/ctaes',
                              'src/crypto/yespower/',

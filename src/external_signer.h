@@ -22,7 +22,7 @@ private:
     //! The command which handles interaction with the external signer.
     std::vector<std::string> m_command;
 
-    //! Tidecoin network name
+    //! Quidpay network name
     std::string m_chain;
 
     std::vector<std::string> NetworkArg() const;

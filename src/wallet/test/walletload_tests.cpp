@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or https://www.opensource.org/licenses/mit-license.php.
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 
 #include <test/util/logging.h>
 #include <test/util/setup_common.h>
@@ -81,7 +81,7 @@ BOOST_FIXTURE_TEST_CASE(wallet_load_unknown_descriptor, TestingSetup)
 
 BOOST_FIXTURE_TEST_CASE(wallet_load_descriptor_id_mismatch, TestingSetup)
 {
-    // Construct a real, parseable Tidecoin descriptor; a dummy descriptor with
+    // Construct a real, parseable Quidpay descriptor; a dummy descriptor with
     // stale syntax/checksum could fail before the ID check we intend to test.
     const CKey key{GenerateRandomKey(pq::SchemeId::FALCON_512)};
     FlatSigningProvider provider;

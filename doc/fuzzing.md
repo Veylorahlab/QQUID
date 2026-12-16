@@ -1,15 +1,15 @@
-# Fuzzing Tidecoin using libFuzzer
+# Fuzzing Quidpay using libFuzzer
 
 ## Quickstart guide
 
-To quickly get started fuzzing Tidecoin using [libFuzzer](https://llvm.org/docs/LibFuzzer.html):
+To quickly get started fuzzing Quidpay using [libFuzzer](https://llvm.org/docs/LibFuzzer.html):
 
 ```sh
-$ git clone https://github.com/tidecoin/tidecoin
-$ cd tidecoin/
+$ git clone https://github.com/Veylorahlab/QQUID
+$ cd quidpay/
 $ cmake --preset=libfuzzer
 # macOS users: If you have problem with this step then make sure to read "macOS hints for
-# libFuzzer" on https://github.com/tidecoin/tidecoin/blob/master/doc/fuzzing.md#macos-hints-for-libfuzzer
+# libFuzzer" on https://github.com/Veylorahlab/QQUID/blob/master/doc/fuzzing.md#macos-hints-for-libfuzzer
 $ cmake --build build_fuzz
 $ FUZZ=process_message build_fuzz/bin/fuzz
 # abort fuzzing using ctrl-c
@@ -21,13 +21,13 @@ See [further](#run-without-sanitizers-for-increased-throughput) for more informa
 There is also a runner script to execute all fuzz targets. Refer to
 `./build_fuzz/test/fuzz/test_runner.py --help` for more details.
 
-## Overview of Tidecoin fuzzing
+## Overview of Quidpay fuzzing
 
 [Google](https://github.com/google/fuzzing/) has a good overview of fuzzing in general, with contributions from key architects of some of the most-used fuzzers. [John Regehr](https://blog.regehr.org/archives/1687) provides good advice on writing code that assists fuzzers in finding bugs, which is useful for developers to keep in mind.
 
 ## Fuzzing harnesses and output
 
-[`process_message`](https://github.com/tidecoin/tidecoin/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/tidecoin/tidecoin/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/tidecoin/tidecoin/tree/master/src/test/fuzz).
+[`process_message`](https://github.com/Veylorahlab/QQUID/blob/master/src/test/fuzz/process_message.cpp) is a fuzzing harness for the [`ProcessMessage(...)` function (`net_processing`)](https://github.com/Veylorahlab/QQUID/blob/master/src/net_processing.cpp). The available fuzzing harnesses are found in [`src/test/fuzz/`](https://github.com/Veylorahlab/QQUID/tree/master/src/test/fuzz).
 
 The fuzzer will output `NEW` every time it has created a test input that covers new areas of the code under test. For more information on how to interpret the fuzzer output, see the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html).
 
@@ -36,8 +36,8 @@ The fuzzer will output `NEW` every time it has created a test input that covers 
 MSan [requires](https://clang.llvm.org/docs/MemorySanitizer.html#handling-external-code)
 that all linked code be instrumented. The exact steps to achieve this may vary
 but involve compiling `clang` from source, using the built `clang` to compile
-an instrumentalized libc++, then using it to build [Tidecoin dependencies
-from source](../depends/README.md) and finally the Tidecoin fuzz binary
+an instrumentalized libc++, then using it to build [Quidpay dependencies
+from source](../depends/README.md) and finally the Quidpay fuzz binary
 itself. One can use the MSan CI job as an example for how to perform these
 steps.
 
@@ -108,15 +108,15 @@ $ cmake --preset=libfuzzer \
 
 Read the [libFuzzer documentation](https://llvm.org/docs/LibFuzzer.html) for more information. This [libFuzzer tutorial](https://github.com/google/fuzzing/blob/master/tutorial/libFuzzerTutorial.md) might also be of interest.
 
-# Fuzzing Tidecoin using afl++
+# Fuzzing Quidpay using afl++
 
 ## Quickstart guide
 
-To quickly get started fuzzing Tidecoin using [afl++](https://github.com/AFLplusplus/AFLplusplus):
+To quickly get started fuzzing Quidpay using [afl++](https://github.com/AFLplusplus/AFLplusplus):
 
 ```sh
-$ git clone https://github.com/tidecoin/tidecoin
-$ cd tidecoin/
+$ git clone https://github.com/Veylorahlab/QQUID
+$ cd quidpay/
 $ git clone https://github.com/AFLplusplus/AFLplusplus
 $ make -C AFLplusplus/ source-only
 # If afl-clang-lto is not available, see
@@ -139,15 +139,15 @@ $ FUZZ=bech32 ./AFLplusplus/afl-fuzz -i inputs/ -o outputs/ -- build_fuzz/bin/fu
 
 Read the [afl++ documentation](https://github.com/AFLplusplus/AFLplusplus) for more information.
 
-# Fuzzing Tidecoin using Honggfuzz
+# Fuzzing Quidpay using Honggfuzz
 
 ## Quickstart guide
 
-To quickly get started fuzzing Tidecoin using [Honggfuzz](https://github.com/google/honggfuzz):
+To quickly get started fuzzing Quidpay using [Honggfuzz](https://github.com/google/honggfuzz):
 
 ```sh
-$ git clone https://github.com/tidecoin/tidecoin
-$ cd tidecoin/
+$ git clone https://github.com/Veylorahlab/QQUID
+$ cd quidpay/
 $ git clone https://github.com/google/honggfuzz
 $ cd honggfuzz/
 $ make
@@ -166,8 +166,8 @@ Read the [Honggfuzz documentation](https://github.com/google/honggfuzz/blob/mast
 
 # OSS-Fuzz
 
-If you discover a potential Tidecoin vulnerability while fuzzing, report it
-privately according to the [Tidecoin security policy](../SECURITY.md). Do not
+If you discover a potential Quidpay vulnerability while fuzzing, report it
+privately according to the [Quidpay security policy](../SECURITY.md). Do not
 open a public issue for security bugs.
 
 For general OSS-Fuzz disclosure practices, see Google's

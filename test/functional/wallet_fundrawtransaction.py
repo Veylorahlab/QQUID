@@ -44,7 +44,7 @@ def get_unspent(listunspent, amount, *, exclude=None):
     if exact_matches:
         return exact_matches[0]
 
-    # Tidecoin wallet flows can spend fixed-value helper UTXOs earlier than in
+    # Quidpay wallet flows can spend fixed-value helper UTXOs earlier than in
     # Bitcoin due different subsidy/selection conditions. Fall back to the
     # smallest UTXO that still satisfies the requested amount.
     larger_matches = [utx for utx in listunspent if is_allowed(utx) and utx['amount'] >= amount]
@@ -328,7 +328,7 @@ class RawTransactionsTest(BitcoinTestFramework):
         dec_tx  = self.nodes[2].decoderawtransaction(rawtx)
         assert_vin_matches_utxo(dec_tx['vin'][0], utx)
 
-        assert_raises_rpc_error(-5, "Change address must be a valid Tidecoin address", self.nodes[2].fundrawtransaction, rawtx, changeAddress='foobar')
+        assert_raises_rpc_error(-5, "Change address must be a valid Quidpay address", self.nodes[2].fundrawtransaction, rawtx, changeAddress='foobar')
 
     def test_valid_change_address(self):
         self.log.info("Test fundrawtxn with a provided change address")
@@ -1059,7 +1059,7 @@ class RawTransactionsTest(BitcoinTestFramework):
         outputs = {}
         num_outputs = 500
         output_value = Decimal("0.05")
-        # In Tidecoin PQ mode, input sizes are much larger than Bitcoin's, so
+        # In Quidpay PQ mode, input sizes are much larger than Bitcoin's, so
         # a smaller fanout still exceeds max transaction weight when selected.
         rawtx = recipient.createrawtransaction([], {wallet.getnewaddress(): Decimal("24.94949630")})
 
@@ -1367,7 +1367,7 @@ class RawTransactionsTest(BitcoinTestFramework):
             assert_raises_rpc_error(-4, "Unable to find UTXO for external input",
                                     wallet.fundrawtransaction, rawtx, fee_rate=10)
         except AssertionError:
-            # Tidecoin may detect the missing solver first and return a more explicit
+            # Quidpay may detect the missing solver first and return a more explicit
             # pre-selected input error before the generic external UTXO message.
             assert_raises_rpc_error(-4, "Not solvable pre-selected input",
                                     wallet.fundrawtransaction, rawtx, fee_rate=10)

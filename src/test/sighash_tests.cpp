@@ -314,7 +314,7 @@ BOOST_AUTO_TEST_CASE(witness_v1_spent_output_commitments)
     BOOST_REQUIRE(SignatureHash512(hash, script, tx, 0, SIGHASH_ALL, 1000, &data));
     // Independently serialized with Python struct + hashlib.sha512. This fixes
     // the field order, integer encoding, script lengths and tagged-hash format.
-    BOOST_CHECK_EQUAL(hash.GetHex(), "94631936f659cab4c86cc42fde7a4201fd1dfafa56d1960d0f6bf46889bdbc7cfac097db48749c51fd55423ee412da866fb567bfdad9f090cc815372f9f0e4de");
+    BOOST_CHECK_EQUAL(hash.GetHex(), "ad1a336335ad22e36b1cb600a65506765e88451601643e7ae6645d0b367714a4ebc5af1182d02704dcf48df060eb0484363e4727c0e58110f89ed6eb8c942b56");
     BOOST_CHECK(!SignatureHash512(hash, script, tx, 0, SIGHASH_ALL, 1000));
     PrecomputedTransactionData missing;
     missing.Init(tx, {}, true);

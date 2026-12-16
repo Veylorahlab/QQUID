@@ -62,7 +62,7 @@ class AuxpowZeroHashTest(BitcoinTestFramework):
         gotBlk = CBlock()
         gotBlk.deserialize(BytesIO(bytes.fromhex(gotHex)))
         assert gotBlk.auxpow is not None
-        # Tidecoin serializes MerkleTx.hashBlock inside AuxPoW as zero (see src/auxpow.h).
+        # Quidpay serializes MerkleTx.hashBlock inside AuxPoW as zero (see src/auxpow.h).
         assert_equal(gotBlk.auxpow.hashBlock, 0)
 
         self.log.info("Retrieving block through P2P...")

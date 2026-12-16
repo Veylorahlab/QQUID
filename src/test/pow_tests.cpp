@@ -1,16 +1,22 @@
 // Copyright (c) 2015-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
+#include <arith_uint256.h>
 #include <chain.h>
 #include <chainparams.h>
 #include <common/args.h>
 #include <pow.h>
 #include <test/util/random.h>
 #include <test/util/setup_common.h>
+#include <tinyformat.h>
 #include <util/chaintype.h>
 
+#include <cmath>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include <boost/test/unit_test.hpp>
 
@@ -81,6 +87,16 @@ arith_uint256 CalculateExpectedTarget(uint32_t nBits, int64_t actual_timespan, c
     return ScaleTargetLegacyOverflow(target, ClampTimespan(actual_timespan, params), params);
 }
 } // namespace
+
+/** Parameters without the fair launch difficulty rules, for tests of the
+ *  rules that apply once the chain has a full history. */
+static Consensus::Params WithoutLaunchRules(Consensus::Params params)
+{
+    params.powStartLimit = uint256{};
+    params.nPowEarlyBlocks = 0;
+    params.nPowEarlyAveragingWindow = 0;
+    return params;
+}
 
 BOOST_FIXTURE_TEST_SUITE(pow_tests, BasicTestingSetup)
 
@@ -273,7 +289,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_first_retarget_period)
 BOOST_AUTO_TEST_CASE(get_next_work_mainnet_historical_first_retarget)
 {
     Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
-    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // Tidecoin legacy rule
+    params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // legacy rule
 
     CBlockIndex pindex_last;
     pindex_last.nHeight = params.DifficultyAdjustmentInterval() - 1;
@@ -289,7 +305,7 @@ BOOST_AUTO_TEST_CASE(get_next_work_mainnet_historical_first_retarget)
 
 BOOST_AUTO_TEST_CASE(get_next_work_new_insufficient_blocks)
 {
-    Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    Consensus::Params params = WithoutLaunchRules(CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus());
     params.nAuxpowStartHeight = 0;
     params.nPerBlockRetargetHeight = Consensus::AUXPOW_DISABLED; // test the AuxPoW switch alone
     params.nPowAveragingWindow = 17;
@@ -358,15 +374,6 @@ BOOST_AUTO_TEST_CASE(quidpay_per_block_retarget_from_launch)
         }
     }
 
-    // Fewer blocks than the averaging window: minimum difficulty.
-    std::vector<CBlockIndex> blocks(5);
-    for (size_t i = 0; i < blocks.size(); ++i) {
-        blocks[i].pprev = i ? &blocks[i - 1] : nullptr;
-        blocks[i].nHeight = i;
-        blocks[i].nTime = 1'700'000'000 + i;
-        blocks[i].nBits = pow_limit.GetCompact();
-    }
-    BOOST_CHECK_EQUAL(GetNextWorkRequired(&blocks.back(), nullptr, params), pow_limit.GetCompact());
 }
 
 BOOST_AUTO_TEST_CASE(CheckProofOfWork_test_negative_target)
@@ -634,6 +641,263 @@ BOOST_AUTO_TEST_CASE(quidpay_permitted_transition_at_pow_limit)
     BOOST_CHECK(!PermittedDifficultyTransition(params, 1, bits(pow_limit / 2), bits(pow_limit + pow_limit / 4)));
     // From half of powLimit, 25% easier is within the 32% bound.
     BOOST_CHECK(PermittedDifficultyTransition(params, 1, bits(pow_limit / 2), bits(pow_limit / 8 * 5)));
+}
+
+// Fixed vectors for the per-block retarget on mainnet parameters. The expected
+// values were worked out separately with plain integer arithmetic. The
+// calculation divides the average target by the window timespan before it
+// multiplies by the measured timespan: multiplying first would overflow 256
+// bits near the proof-of-work limit, and the two orders round differently for
+// small values, so the order is part of the consensus rule.
+BOOST_AUTO_TEST_CASE(quidpay_per_block_retarget_vectors)
+{
+    const auto chain_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
+    const Consensus::Params& params{chain_params->GetConsensus()};
+    BOOST_REQUIRE_EQUAL(params.AveragingWindowTimespan(), 1020);
+    BOOST_REQUIRE_EQUAL(params.MinActualTimespan(), 856);
+    BOOST_REQUIRE_EQUAL(params.MaxActualTimespan(), 1346);
+    BOOST_REQUIRE_EQUAL(UintToArith256(params.powLimit).GetCompact(), 0x2001ffffU);
+
+    struct Vector {
+        const char* name;
+        const char* average_target;
+        int64_t window_seconds; // median time of the last block minus that of the first
+        uint32_t expected_bits;
+    };
+    const Vector vectors[]{
+        {"pow limit, on schedule", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 1020, 0x2001ffff},
+        {"pow limit, slow", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 5000, 0x2001ffff},
+        {"pow limit, fast", "01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", 0, 0x2001adad},
+        {"just under pow limit, slow", "01e0000000000000000000000000000000000000000000000000000000000000", 1500, 0x2001ffff},
+        {"just under pow limit, slightly slow", "01e0000000000000000000000000000000000000000000000000000000000000", 1100, 0x2001e969},
+        {"typical, on schedule", "00000000ffff0000000000000000000000000000000000000000000000000000", 1020, 0x1d00ffff},
+        {"typical, fast", "00000000ffff0000000000000000000000000000000000000000000000000000", 600, 0x1d00e5a4},
+        {"typical, slow", "00000000ffff0000000000000000000000000000000000000000000000000000", 1600, 0x1d012463},
+        {"typical, time going backwards", "000000000ffff000000000000000000000000000000000000000000000000000", -300, 0x1c0d6d60},
+        {"typical, very slow", "000000000ffff000000000000000000000000000000000000000000000000000", 100000, 0x1c151d08},
+        {"typical, slightly fast", "00000000000404cb000000000000000000000000000000000000000000000000", 1000, 0x1b03ffbf},
+        {"typical, slightly slow", "00000000000404cb000000000000000000000000000000000000000000000000", 1041, 0x1b0409d6},
+        // Multiplying first would give 0x0207f700 and 0x0203fb00 here.
+        {"small value, division first", "00000000000000000000000000000000000000000000000000000000000007f7", 1020, 0x0203fc00},
+        {"smaller than the window", "00000000000000000000000000000000000000000000000000000000000003fb", 1020, 0x00000000},
+    };
+    const int64_t first_time{1'700'000'000};
+    for (const auto& v : vectors) {
+        BOOST_TEST_CONTEXT(v.name) {
+            const auto average{uint256::FromHex(v.average_target)};
+            BOOST_REQUIRE(average);
+            const uint32_t bits{CalculateNextWorkRequiredNew(UintToArith256(*average), first_time + v.window_seconds, first_time, params)};
+            BOOST_CHECK_EQUAL(bits, v.expected_bits);
+            // The result never exceeds the proof-of-work limit.
+            arith_uint256 target;
+            target.SetCompact(bits);
+            BOOST_CHECK(target <= UintToArith256(params.powLimit));
+        }
+    }
+}
+
+namespace {
+/** A chain of block index entries whose targets follow the consensus rule. */
+struct LaunchChain {
+    const Consensus::Params& params;
+    std::vector<CBlockIndex> blocks; //!< sized once: entries point at each other
+    size_t count{1};
+
+    LaunchChain(const Consensus::Params& p, size_t capacity, uint32_t genesis_time) : params{p}, blocks(capacity)
+    {
+        blocks[0].nHeight = 0;
+        blocks[0].nTime = genesis_time;
+        blocks[0].nBits = UintToArith256(params.powLimit).GetCompact();
+    }
+    const CBlockIndex& Tip() const { return blocks[count - 1]; }
+    uint32_t NextBits() const { return GetNextWorkRequired(&Tip(), nullptr, params); }
+    arith_uint256 NextTarget() const
+    {
+        arith_uint256 target;
+        target.SetCompact(NextBits());
+        return target;
+    }
+    void Add(uint32_t time)
+    {
+        BOOST_REQUIRE(count < blocks.size());
+        CBlockIndex& next{blocks[count]};
+        next.nHeight = Tip().nHeight + 1;
+        next.nTime = time;
+        next.nBits = NextBits();
+        next.pprev = &blocks[count - 1];
+        next.BuildSkip();
+        ++count;
+    }
+};
+
+/** Hashes a miner tries on average to find a block at this target. */
+double ExpectedHashes(const arith_uint256& target)
+{
+    return std::pow(2.0, 256) / target.getdouble();
+}
+} // namespace
+
+// Fair launch: block 1 starts at the launch target on mainnet and testnet.
+BOOST_AUTO_TEST_CASE(quidpay_launch_start_difficulty)
+{
+    const Consensus::Params main_params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    const Consensus::Params test_params = CreateChainParams(*m_node.args, ChainType::TESTNET)->GetConsensus();
+    const Consensus::Params regtest_params = CreateChainParams(*m_node.args, ChainType::REGTEST)->GetConsensus();
+
+    BOOST_CHECK(main_params.UsesLaunchPowRules());
+    BOOST_CHECK(test_params.UsesLaunchPowRules());
+    BOOST_CHECK(!regtest_params.UsesLaunchPowRules());
+    BOOST_CHECK_EQUAL(UintToArith256(main_params.powStartLimit).GetCompact(), 0x1e0dfb23U);
+    BOOST_CHECK_EQUAL(UintToArith256(test_params.powStartLimit).GetCompact(), 0x1f1fffffU);
+    // About 1,200,000 hashes for block 1 on mainnet, against about 128 at the easiest target.
+    BOOST_CHECK_CLOSE(ExpectedHashes(UintToArith256(main_params.powStartLimit)), 1'200'000.0, 0.01);
+    BOOST_CHECK_CLOSE(ExpectedHashes(UintToArith256(main_params.powLimit)), 128.0, 0.01);
+    BOOST_CHECK(UintToArith256(main_params.powStartLimit) < UintToArith256(main_params.powLimit));
+    for (const auto* params : {&main_params, &test_params}) {
+        BOOST_CHECK_EQUAL(params->nPowEarlyBlocks, 1440);
+        BOOST_CHECK_EQUAL(params->nPowEarlyAveragingWindow, 8);
+        BOOST_CHECK_EQUAL(params->AveragingWindowAt(1), 8);
+        BOOST_CHECK_EQUAL(params->AveragingWindowAt(1440), 8);
+        BOOST_CHECK_EQUAL(params->AveragingWindowAt(1441), 17);
+
+        LaunchChain chain{*params, 4, 1'796'601'600};
+        BOOST_CHECK_EQUAL(chain.NextBits(), UintToArith256(params->powStartLimit).GetCompact());
+        // The genesis block's own (easiest) target does not make block 2 easier;
+        // integer division may cost the last digit.
+        chain.Add(1'800'000'000);
+        const arith_uint256 start{UintToArith256(params->powStartLimit)};
+        BOOST_CHECK(chain.NextTarget() <= start && chain.NextTarget() * 1000 >= start * 999);
+    }
+}
+
+// Blocks that arrive exactly on schedule keep the launch target: the first
+// blocks do not drift, and the long gap between genesis and block 1 is ignored.
+BOOST_AUTO_TEST_CASE(quidpay_launch_on_schedule_keeps_target)
+{
+    const Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    const arith_uint256 start{UintToArith256(params.powStartLimit)};
+    LaunchChain chain{params, 1600, 1'796'601'600};
+    uint32_t time{1'800'000'000}; // weeks after genesis
+    for (int height = 1; height <= 1500; ++height) {
+        const arith_uint256 target{chain.NextTarget()};
+        // Compact encoding and integer division lose a little each block.
+        BOOST_CHECK_MESSAGE(target <= start && target * 1000 >= start * 995, strprintf("height %d", height));
+        chain.Add(time);
+        time += 60;
+    }
+}
+
+// If far fewer miners turn up than the launch target assumes, the target
+// eases every block and can fall all the way to powLimit, so the chain
+// cannot stall.
+BOOST_AUTO_TEST_CASE(quidpay_launch_low_hashrate_does_not_stall)
+{
+    const Consensus::Params params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    const arith_uint256 pow_limit{UintToArith256(params.powLimit)};
+
+    // Returns the height from which blocks take at most twice the target
+    // spacing, and how long after launch that is.
+    const auto simulate = [&](double hashrate, const char* label) {
+        LaunchChain chain{params, 400, 1'796'601'600};
+        double clock{1'800'000'000};
+        int on_pace_height{0};
+        double on_pace_seconds{0};
+        double first_block_seconds{0};
+        for (int height = 1; height <= 300; ++height) {
+            const arith_uint256 target{chain.NextTarget()};
+            BOOST_REQUIRE(target <= pow_limit);
+            const double seconds{std::max(1.0, ExpectedHashes(target) / hashrate)};
+            if (height == 1) first_block_seconds = seconds;
+            if (on_pace_height == 0 && seconds <= 2 * params.nPowTargetSpacing) {
+                on_pace_height = height;
+                on_pace_seconds = clock - 1'800'000'000;
+            }
+            clock += seconds;
+            chain.Add(static_cast<uint32_t>(clock));
+        }
+        BOOST_TEST_MESSAGE(strprintf("%s: block 1 takes %.0f s, blocks are within twice the target spacing from height %d, %.1f hours after launch",
+                                     label, first_block_seconds, on_pace_height, on_pace_seconds / 3600));
+        // Each block eases by at most the down limit (32%, plus rounding).
+        for (size_t i = 2; i < chain.count; ++i) {
+            arith_uint256 prev, cur;
+            prev.SetCompact(chain.blocks[i - 1].nBits);
+            cur.SetCompact(chain.blocks[i].nBits);
+            BOOST_CHECK(cur * 100 <= prev * 133);
+        }
+        return std::pair{on_pace_height, on_pace_seconds};
+    };
+    // A tenth of the hashrate the launch target assumes (one ordinary laptop).
+    const auto [tenth_height, tenth_seconds] = simulate(2'000.0, "2,000 H/s");
+    BOOST_CHECK(tenth_height > 0 && tenth_height <= 40);
+    BOOST_CHECK_LE(tenth_seconds, 3 * 3600);
+    // A hundredth (one slow thread): slow, but it still recovers.
+    const auto [hundredth_height, hundredth_seconds] = simulate(200.0, "200 H/s");
+    BOOST_CHECK(hundredth_height > 0 && hundredth_height <= 80);
+    BOOST_CHECK_LE(hundredth_seconds, 30 * 3600);
+}
+
+// A sudden jump in hashrate at launch: 100 times what the launch target
+// assumes. Difficulty must catch up within minutes, and the short early window
+// must do so sooner than the normal window would.
+BOOST_AUTO_TEST_CASE(quidpay_launch_hashrate_jump_catches_up)
+{
+    const Consensus::Params launch_params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    Consensus::Params long_window_params{launch_params};
+    long_window_params.nPowEarlyBlocks = 0;
+    long_window_params.nPowEarlyAveragingWindow = 0;
+    const double hashrate{2'000'000.0};
+
+    const auto simulate = [&](const Consensus::Params& params, const char* label) {
+        LaunchChain chain{params, 400, 1'796'601'600};
+        double clock{1'800'000'000};
+        int caught_up_height{0};
+        double caught_up_seconds{0};
+        for (int height = 1; height <= 300; ++height) {
+            const arith_uint256 target{chain.NextTarget()};
+            // Timestamps have one-second resolution and must move forward.
+            const double seconds{std::max(1.0, ExpectedHashes(target) / hashrate)};
+            if (caught_up_height == 0 && seconds >= params.nPowTargetSpacing / 2.0) {
+                caught_up_height = height;
+                caught_up_seconds = clock - 1'800'000'000;
+            }
+            clock += seconds;
+            chain.Add(static_cast<uint32_t>(clock));
+        }
+        BOOST_TEST_MESSAGE(strprintf("%s: blocks reach half the target spacing at height %d, %.1f minutes after launch",
+                                     label, caught_up_height, caught_up_seconds / 60));
+        // Each block is at most 16% harder than the one before (plus rounding).
+        for (size_t i = 2; i < chain.count; ++i) {
+            arith_uint256 prev, cur;
+            prev.SetCompact(chain.blocks[i - 1].nBits);
+            cur.SetCompact(chain.blocks[i].nBits);
+            BOOST_CHECK(cur * 100 >= prev * 83);
+        }
+        return std::pair{caught_up_height, caught_up_seconds};
+    };
+    const auto [early_height, early_seconds] = simulate(launch_params, "8-block early window");
+    const auto [long_height, long_seconds] = simulate(long_window_params, "17-block window");
+    BOOST_CHECK(early_height > 0 && early_height <= 120);
+    BOOST_CHECK_LE(early_seconds, 15 * 60);
+    BOOST_CHECK_LE(early_height, long_height);
+    BOOST_CHECK_LE(early_seconds, long_seconds);
+}
+
+// Once the window is full and past the early blocks, the launch rule is the
+// plain moving-average rule: same result as parameters without launch rules.
+BOOST_AUTO_TEST_CASE(quidpay_launch_rule_matches_steady_state_rule)
+{
+    const Consensus::Params launch_params = CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus();
+    const Consensus::Params plain_params{WithoutLaunchRules(launch_params)};
+    LaunchChain chain{launch_params, 1700, 1'796'601'600};
+    uint32_t time{1'800'000'000};
+    for (int height = 1; height <= 1600; ++height) {
+        if (height > 1440 + 17 + 11) {
+            BOOST_CHECK_EQUAL(GetNextWorkRequired(&chain.Tip(), nullptr, launch_params),
+                              GetNextWorkRequired(&chain.Tip(), nullptr, plain_params));
+        }
+        chain.Add(time);
+        time += 1 + m_rng.randrange(150);
+    }
 }
 
 BOOST_AUTO_TEST_SUITE_END()

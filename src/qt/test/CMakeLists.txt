@@ -4,7 +4,7 @@
 
 set(CMAKE_AUTOMOC_MOC_OPTIONS "-p${CMAKE_CURRENT_SOURCE_DIR}")
 
-add_executable(test_tidecoin-qt
+add_executable(test_quidpay-qt
   apptests.cpp
   optiontests.cpp
   rpcnestedtests.cpp
@@ -13,21 +13,21 @@ add_executable(test_tidecoin-qt
   util.cpp
   ../../init/quidpay-qt.cpp
 )
-set_target_properties(test_tidecoin-qt PROPERTIES OUTPUT_NAME test_tidecoin-qt)
+set_target_properties(test_quidpay-qt PROPERTIES OUTPUT_NAME test_quidpay-qt)
 
-target_link_libraries(test_tidecoin-qt
+target_link_libraries(test_quidpay-qt
   core_interface
-  tidecoinqt
+  quidpayqt
   test_util
-  tidecoin_node
+  quidpay_node
   Boost::headers
   Qt6::Test
 )
 
-import_plugins(test_tidecoin-qt)
+import_plugins(test_quidpay-qt)
 
 if(ENABLE_WALLET)
-  target_sources(test_tidecoin-qt
+  target_sources(test_quidpay-qt
     PRIVATE
       addressbooktests.cpp
       wallettests.cpp
@@ -35,18 +35,18 @@ if(ENABLE_WALLET)
   )
 endif()
 
-add_test(NAME test_tidecoin-qt
-  COMMAND test_tidecoin-qt
+add_test(NAME test_quidpay-qt
+  COMMAND test_quidpay-qt
 )
-set_tests_properties(test_tidecoin-qt PROPERTIES
+set_tests_properties(test_quidpay-qt PROPERTIES
   RUN_SERIAL TRUE
 )
 if(WIN32 AND VCPKG_TARGET_TRIPLET)
   # On Windows, vcpkg configures Qt with `-opengl dynamic`, which makes
   # the "minimal" platform plugin unusable due to internal Qt bugs.
-  set_tests_properties(test_tidecoin-qt PROPERTIES
+  set_tests_properties(test_quidpay-qt PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=windows"
   )
 endif()
 
-install_binary_component(test_tidecoin-qt INTERNAL)
+install_binary_component(test_quidpay-qt INTERNAL)

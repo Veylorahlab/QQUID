@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_IPC_CAPNP_MINING_TYPES_H
-#define TIDECOIN_IPC_CAPNP_MINING_TYPES_H
+#ifndef QUIDPAY_IPC_CAPNP_MINING_TYPES_H
+#define QUIDPAY_IPC_CAPNP_MINING_TYPES_H
 
 #include <interfaces/mining.h>
 #include <ipc/capnp/common.capnp.proxy-types.h>
@@ -17,4 +17,4 @@ namespace mp {
 // Custom serializations
 } // namespace mp
 
-#endif // TIDECOIN_IPC_CAPNP_MINING_TYPES_H
+#endif // QUIDPAY_IPC_CAPNP_MINING_TYPES_H

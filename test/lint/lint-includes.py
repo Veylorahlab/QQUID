@@ -17,7 +17,7 @@ from subprocess import check_output, CalledProcessError
 from lint_ignore_dirs import SHARED_EXCLUDED_SUBTREES
 
 
-EXCLUDED_DIRS = ["contrib/devtools/tidecoin-tidy/",
+EXCLUDED_DIRS = ["contrib/devtools/quidpay-tidy/",
                  "src/pq/falcon-1024/",
                  "src/pq/falcon-512/",
                  "src/pq/ml-dsa-44/",

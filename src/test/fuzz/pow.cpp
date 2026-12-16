@@ -23,6 +23,20 @@ void initialize_pow()
     SelectParams(ChainType::MAIN);
 }
 
+namespace {
+/** Whether every ancestor down to genesis is present with the right height.
+ *  The launch difficulty rule looks up ancestors by height. */
+bool HasFullHistory(const CBlockIndex& block)
+{
+    const CBlockIndex* walk{&block};
+    while (walk->pprev != nullptr) {
+        if (walk->nHeight <= 0 || walk->pprev->nHeight != walk->nHeight - 1) return false;
+        walk = walk->pprev;
+    }
+    return walk->nHeight == 0;
+}
+} // namespace
+
 FUZZ_TARGET(pow, .init = initialize_pow)
 {
     FuzzedDataProvider fuzzed_data_provider(buffer.data(), buffer.size());
@@ -63,8 +77,12 @@ FUZZ_TARGET(pow, .init = initialize_pow)
         }
         {
             (void)GetBlockProof(current_block);
-            (void)CalculateNextWorkRequired(&current_block, fuzzed_data_provider.ConsumeIntegralInRange<int64_t>(0, std::numeric_limits<int64_t>::max()), consensus_params);
-            if (current_block.nHeight != std::numeric_limits<int>::max() && current_block.nHeight - (consensus_params.DifficultyAdjustmentInterval() - 1) >= 0) {
+            const int64_t first_block_time{fuzzed_data_provider.ConsumeIntegralInRange<int64_t>(0, std::numeric_limits<int64_t>::max())};
+            const bool usable{!consensus_params.UsesLaunchPowRules() || HasFullHistory(current_block)};
+            if (usable) {
+                (void)CalculateNextWorkRequired(&current_block, first_block_time, consensus_params);
+            }
+            if (usable && current_block.nHeight != std::numeric_limits<int>::max() && current_block.nHeight - (consensus_params.DifficultyAdjustmentInterval() - 1) >= 0) {
                 (void)GetNextWorkRequired(&current_block, &(*block_header), consensus_params);
             }
         }
@@ -100,6 +118,13 @@ FUZZ_TARGET(pow_transition, .init = initialize_pow)
 
     const std::optional<arith_uint256> old_target{DeriveTarget(nbits, consensus_params.powLimit)};
     if (!old_target) {
+        return;
+    }
+    // The per-block retarget divides the average target before it multiplies.
+    // For a target of only a few thousand that rounding is larger than the
+    // bound checked below. Such a target needs about 2^240 hashes per block
+    // and cannot occur on a chain, so leave it out.
+    if (*old_target < (arith_uint256{1} << 32)) {
         return;
     }
     nbits = old_target->GetCompact();

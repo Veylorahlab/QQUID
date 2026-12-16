@@ -12,7 +12,7 @@ The size of some in-memory caches can be reduced. As caches trade off memory usa
 
 ## Memory pool
 
-- In Tidecoin Core there is a memory pool limiter which can be configured with `-maxmempool=<n>`, where `<n>` is the size in MB (1000). The default is `1024` on 64-bit builds and `500` on 32-bit builds. These are decimal megabytes (1 MB = 1,000,000 bytes); the executable architecture determines the default.
+- In Quidpay Core there is a memory pool limiter which can be configured with `-maxmempool=<n>`, where `<n>` is the size in MB (1000). The default is `1024` on 64-bit builds and `500` on 32-bit builds. These are decimal megabytes (1 MB = 1,000,000 bytes); the executable architecture determines the default.
   - With default cluster limits, the minimum nonzero value for `-maxmempool` is 10. The required budget is 40 times the configured cluster size in virtual bytes; explicit zero disables retention of unconfirmed transactions.
   - A lower maximum mempool size means that transactions will be evicted sooner. This will affect any uses of `quidpayd` that process unconfirmed transactions.
 
@@ -51,4 +51,4 @@ export MALLOC_ARENA_MAX=1
 quidpayd
 ```
 
-The behavior was introduced to increase CPU locality of allocated memory and performance with concurrent allocation, so this setting could in theory reduce performance. However, in Tidecoin Core very little parallel allocation happens, so the impact is expected to be small or absent.
+The behavior was introduced to increase CPU locality of allocated memory and performance with concurrent allocation, so this setting could in theory reduce performance. However, in Quidpay Core very little parallel allocation happens, so the impact is expected to be small or absent.

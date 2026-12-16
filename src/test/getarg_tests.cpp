@@ -312,60 +312,60 @@ BOOST_AUTO_TEST_CASE(patharg)
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), win_root_path);
 #endif
 
-    const fs::path absolute_path{"/home/user/.tidecoin"};
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin");
+    const fs::path absolute_path{"/home/user/.quidpay"};
+    ResetArgs(local_args, "-dir=/home/user/.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/root/../home/user/.tidecoin");
+    ResetArgs(local_args, "-dir=/root/../home/user/.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/./user/.tidecoin");
+    ResetArgs(local_args, "-dir=/home/./user/.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin/");
+    ResetArgs(local_args, "-dir=/home/user/.quidpay/");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin//");
+    ResetArgs(local_args, "-dir=/home/user/.quidpay//");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin/.");
+    ResetArgs(local_args, "-dir=/home/user/.quidpay/.");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin/./");
+    ResetArgs(local_args, "-dir=/home/user/.quidpay/./");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    ResetArgs(local_args, "-dir=/home/user/.tidecoin/.//");
+    ResetArgs(local_args, "-dir=/home/user/.quidpay/.//");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), absolute_path);
 
-    const fs::path relative_path{"user/.tidecoin"};
-    ResetArgs(local_args, "-dir=user/.tidecoin");
+    const fs::path relative_path{"user/.quidpay"};
+    ResetArgs(local_args, "-dir=user/.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=somewhere/../user/.tidecoin");
+    ResetArgs(local_args, "-dir=somewhere/../user/.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/./.tidecoin");
+    ResetArgs(local_args, "-dir=user/./.quidpay");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/.tidecoin/");
+    ResetArgs(local_args, "-dir=user/.quidpay/");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/.tidecoin//");
+    ResetArgs(local_args, "-dir=user/.quidpay//");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/.tidecoin/.");
+    ResetArgs(local_args, "-dir=user/.quidpay/.");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/.tidecoin/./");
+    ResetArgs(local_args, "-dir=user/.quidpay/./");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
-    ResetArgs(local_args, "-dir=user/.tidecoin/.//");
+    ResetArgs(local_args, "-dir=user/.quidpay/.//");
     BOOST_CHECK_EQUAL(local_args.GetPathArg("-dir"), relative_path);
 
     // Check negated and default argument handling. Specifying an empty argument
     // is the same as not specifying the argument. This is convenient for
     // scripting so later command line arguments can override earlier command
-    // line arguments or tidecoin.conf values. Currently the -dir= case cannot be
+    // line arguments or quidpay.conf values. Currently the -dir= case cannot be
     // distinguished from -dir case with no assignment, but #16545 would add the
     // ability to distinguish these in the future (and treat the no-assign case
     // like an imperative command or an error).

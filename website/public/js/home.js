@@ -1,3 +1,7 @@
+// Copyright (c) 2026 The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
 'use strict';
 // Home page: live network stats, block clock, charts, recent blocks and the
 // emission chart. Polls the explorer API every 10 seconds.

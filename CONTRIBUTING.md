@@ -1,20 +1,20 @@
-Contributing to Tidecoin
+Contributing to Quidpay
 ========================
 
 See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community standards and
 enforcement expectations in project spaces.
 
-The Tidecoin project operates an open contributor model where anyone is
+The Quidpay project operates an open contributor model where anyone is
 welcome to contribute towards development in the form of peer review, testing
 and patches. This document explains the practical process and guidelines for
 contributing.
 
-Tidecoin is an independently maintained post-quantum cryptocurrency derived from
+Quidpay is an independently maintained post-quantum cryptocurrency derived from
 Bitcoin Core. Many of the development practices below originate from Bitcoin
-Core's contributor model, adapted for Tidecoin's post-quantum focus and smaller
+Core's contributor model, adapted for Quidpay's post-quantum focus and smaller
 team.
 
-In terms of structure, there is no particular concept of "Tidecoin
+In terms of structure, there is no particular concept of "Quidpay
 developers" in the sense of privileged people. Open source often naturally
 revolves around a meritocracy where contributors earn trust from the developer
 community over time. Nevertheless, some hierarchy is necessary for practical
@@ -32,9 +32,9 @@ as a new contributor. It also will teach you much more about the code and
 process than opening pull requests. Please refer to the [peer review](#peer-review)
 section below.
 
-Before you start contributing, familiarize yourself with the Tidecoin build
+Before you start contributing, familiarize yourself with the Quidpay build
 system and tests. Refer to the documentation in the repository on how to build
-Tidecoin and how to run the unit tests, functional tests, and fuzz tests.
+Quidpay and how to run the unit tests, functional tests, and fuzz tests.
 
 You do not need to request permission to start working on an issue. However,
 you are encouraged to leave a comment if you are planning to work on it. This
@@ -44,7 +44,7 @@ and is also an effective way to request assistance if and when you need it.
 Communication Channels
 ----------------------
 
-Discussion about Tidecoin development happens in GitHub issues and pull
+Discussion about Quidpay development happens in GitHub issues and pull
 requests. This is the primary venue for proposing changes, reviewing code,
 and coordinating development.
 
@@ -192,7 +192,7 @@ pull request to pull request.
 
 When a pull request conflicts with the target branch, you may be asked to rebase it on top of the current target branch.
 
-    git fetch https://github.com/tidecoin/tidecoin  # Fetch the latest upstream commit
+    git fetch https://github.com/Veylorahlab/QQUID  # Fetch the latest upstream commit
     git rebase FETCH_HEAD  # Rebuild commits on top of the new base
 
 This project aims to have a clean git history, where code changes are only made in non-merge commits. This simplifies
@@ -249,10 +249,10 @@ workload on reviewing.
 "Decision Making" Process
 -------------------------
 
-The following applies to code changes to the Tidecoin project, and is not to be
-confused with overall Tidecoin network consensus changes.
+The following applies to code changes to the Quidpay project, and is not to be
+confused with overall Quidpay network consensus changes.
 
-Whether a pull request is merged into Tidecoin rests with the project merge
+Whether a pull request is merged into Quidpay rests with the project merge
 maintainers.
 
 Maintainers will take into consideration if a patch is in line with the general
@@ -271,7 +271,7 @@ In general, all pull requests must:
     demonstrating the bug and also proving the fix. This helps prevent regression.
   - Change relevant comments and documentation when behaviour of code changes.
 
-Patches that change Tidecoin consensus rules are considerably more involved than
+Patches that change Quidpay consensus rules are considerably more involved than
 normal because they affect the entire network and so must be preceded by
 extensive discussion. While each case will be different, one should be prepared
 to expend more time and effort than for other kinds of patches because of
@@ -330,7 +330,7 @@ higher in terms of discussion and peer review requirements, keeping in mind that
 mistakes could be very costly to the wider community. This includes refactoring
 of consensus-critical code.
 
-Where a patch set proposes to change the Tidecoin consensus, it must have been
+Where a patch set proposes to change the Quidpay consensus, it must have been
 discussed extensively and have a generally widely perceived technical consensus
 of being a worthwhile change based on the judgement of the maintainers.
 

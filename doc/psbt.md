@@ -1,6 +1,6 @@
-# PSBT Howto for Tidecoin
+# PSBT Howto for Quidpay
 
-Since Tidecoin includes an RPC interface for Partially Signed Tidecoin
+Since Quidpay includes an RPC interface for Partially Signed Quidpay
 Transactions (PSBTs, as specified in
 [BIP 174](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki)).
 
@@ -10,7 +10,7 @@ scenarios.
 
 ## PSBT in general
 
-PSBT is an interchange format for Tidecoin transactions that are not fully signed
+PSBT is an interchange format for Quidpay transactions that are not fully signed
 yet, together with relevant metadata to help entities work towards signing it.
 It is intended to simplify workflows where multiple parties need to cooperate to
 produce a transaction. Examples include hardware wallets, multisig setups, and
@@ -18,7 +18,7 @@ produce a transaction. Examples include hardware wallets, multisig setups, and
 
 ### Overall workflow
 
-Overall, the construction of a fully signed Tidecoin transaction goes through the
+Overall, the construction of a fully signed Quidpay transaction goes through the
 following steps:
 
 - A **Creator** proposes a particular transaction to be created. They construct
@@ -32,7 +32,7 @@ following steps:
   partial signature for the inputs for which they have relevant key(s).
 - A **Finalizer** is run for each input to convert the partial signatures and
   possibly script information into a final `scriptSig` and/or `scriptWitness`.
-- An **Extractor** produces a valid Tidecoin transaction (in network format)
+- An **Extractor** produces a valid Quidpay transaction (in network format)
   from a PSBT for which all inputs are finalized.
 
 Generally, each of the above (excluding Creator and Extractor) will simply
@@ -46,7 +46,7 @@ The names above in bold are the names of the roles defined in BIP174. They're
 useful in understanding the underlying steps, but in practice, software and
 hardware implementations will typically implement multiple roles simultaneously.
 
-## PSBT in Tidecoin
+## PSBT in Quidpay
 
 ### RPCs
 
@@ -189,7 +189,7 @@ display. A later Broadcast action selects current local rules again; mempool
 admission always follows the current chain. See the
 [offline tutorial](offline-signing-tutorial.md) for separate address provisioning.
 
-### Tidecoin-specific PSBT behavior
+### Quidpay-specific PSBT behavior
 
 - Legacy inputs, including legacy P2SH, require the matching full previous
   transaction (`non_witness_utxo`) for signing and for verification of existing
@@ -288,14 +288,14 @@ admission always follows the current chain. See the
   requires a restarted testnet; this is not a transition for the old testnet's
   history. Mainnet witness-v1 remains gated by AuxPoW activation. No activation
   setting or witness-v0 signature rule is changed by this correction.
-- Tidecoin wallet PSBT RPCs do not expose a `bip32derivs` toggle.
+- Quidpay wallet PSBT RPCs do not expose a `bip32derivs` toggle.
 - `walletprocesspsbt` supports `include_pqhd_origins` (default `false`) to
-  control emission of Tidecoin proprietary PQHD origin records.
+  control emission of Quidpay proprietary PQHD origin records.
 - `walletcreatefundedpsbt`, `send`/`sendall` (when returning PSBT), and
   `psbtbumpfee` also support `include_pqhd_origins` (default `false`) for the
   same metadata emission control.
 - When enabled, wallet-owned single-key inputs/outputs may include
-  `tidecoin/PQHD_ORIGIN` metadata in PSBT proprietary keyspaces; disabling this
+  `quidpay/PQHD_ORIGIN` metadata in PSBT proprietary keyspaces; disabling this
   flag suppresses metadata emission without changing signing/finalization behavior.
 - Wallet signing fallback for descriptor/miniscript paths includes:
   - pubkey discovery from pushed script elements in redeem/witness scripts,
@@ -304,6 +304,6 @@ admission always follows the current chain. See the
 
 ### Workflows
 
-#### Multisig with multiple Tidecoin instances
+#### Multisig with multiple Quidpay instances
 
 For a quick start see the [multisig tutorial using descriptor wallets and PSBTs](multisig-tutorial.md).

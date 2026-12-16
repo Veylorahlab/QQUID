@@ -1,5 +1,6 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -109,13 +110,13 @@ struct Params {
     int nAuxpowStartHeight{AUXPOW_DISABLED};
     /** Quidpay: block height from which the post-quantum script/signature rule
      *  era (strict PQ scripts, witness v1 512-bit, SHA-512 opcodes, all PQ
-     *  signature schemes) applies. In Tidecoin this era was tied to AuxPoW
+     *  signature schemes) applies. In the base code this era was tied to AuxPoW
      *  activation; Quidpay separates the two so the new rules apply from genesis
      *  while AuxPoW (scrypt merged mining) stays permanently disabled. */
     int nPQRulesStartHeight{AUXPOW_DISABLED};
     /** Quidpay: block height from which difficulty is retargeted every block
      *  (averaging window of nPowAveragingWindow blocks, median-time based,
-     *  clamped by nPowMaxAdjustUp/Down). In Tidecoin this rule was tied to
+     *  clamped by nPowMaxAdjustUp/Down). In the base code this rule was tied to
      *  AuxPoW activation; Quidpay uses it from genesis so difficulty follows
      *  hashrate within minutes and the legacy whole-period retarget (which can
      *  overflow while difficulty is low) is never used. */
@@ -154,6 +155,21 @@ struct Params {
     int64_t nPowAveragingWindow;
     int64_t nPowMaxAdjustDown;
     int64_t nPowMaxAdjustUp;
+    /** Quidpay fair launch: the target of block 1, and of the blocks the
+     *  averaging window would need from before block 1. Null means powLimit
+     *  and switches the launch rules below off (regtest). powLimit stays the
+     *  easiest target the retarget can ever reach. */
+    uint256 powStartLimit{};
+    /** Quidpay fair launch: blocks at heights 1..nPowEarlyBlocks are retargeted
+     *  over nPowEarlyAveragingWindow blocks instead of nPowAveragingWindow. */
+    int nPowEarlyBlocks{0};
+    int64_t nPowEarlyAveragingWindow{0};
+    /** Quidpay fair launch: a block at height 1 or above is invalid when its
+     *  timestamp is earlier than this (seconds since the epoch). 0 means no rule. */
+    int64_t nLaunchTime{0};
+    /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
+     *  rises in equal steps up to the full subsidy. 0 means no slow start. */
+    int nSubsidySlowStartBlocks{0};
     std::chrono::seconds PowTargetSpacing() const
     {
         return std::chrono::seconds{nPowTargetSpacing};
@@ -166,6 +182,13 @@ struct Params {
     int64_t AveragingWindowTimespan() const { return nPowAveragingWindow * PoWTargetSpacing().count(); }
     int64_t MinActualTimespan() const { return (AveragingWindowTimespan() * (100 - nPowMaxAdjustUp)) / 100; }
     int64_t MaxActualTimespan() const { return (AveragingWindowTimespan() * (100 + nPowMaxAdjustDown)) / 100; }
+    /** True when the fair launch difficulty rules are in use. */
+    bool UsesLaunchPowRules() const { return !powStartLimit.IsNull(); }
+    /** Averaging window used to work out the target of the block at this height. */
+    int64_t AveragingWindowAt(int64_t height) const
+    {
+        return (nPowEarlyAveragingWindow > 0 && height <= nPowEarlyBlocks) ? nPowEarlyAveragingWindow : nPowAveragingWindow;
+    }
     /** The best chain should have at least this much work */
     uint256 nMinimumChainWork;
     /** By default assume that the signatures in ancestors of this block are valid */

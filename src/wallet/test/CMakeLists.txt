@@ -4,7 +4,7 @@
 
 # Do not use generator expressions in test sources because the
 # SOURCES property is processed to gather test suite macros.
-target_sources(test_tidecoin
+target_sources(test_quidpay
   PRIVATE
     init_test_fixture.cpp
     wallet_test_fixture.cpp
@@ -26,4 +26,4 @@ target_sources(test_tidecoin
     walletdb_tests.cpp
     walletload_tests.cpp
 )
-target_link_libraries(test_tidecoin tidecoin_wallet)
+target_link_libraries(test_quidpay quidpay_wallet)

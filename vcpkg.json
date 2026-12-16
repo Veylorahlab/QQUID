@@ -33,7 +33,7 @@
       ]
     },
     "tests": {
-      "description": "Build test_tidecoin.exe executable",
+      "description": "Build test_quidpay.exe executable",
       "dependencies": [
         "boost-test"
       ]

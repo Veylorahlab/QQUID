@@ -4,7 +4,7 @@
 
 #include <util/check.h>
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 
 #include <clientversion.h>
 #include <tinyformat.h>

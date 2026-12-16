@@ -19,7 +19,7 @@ inline bool EnvVarEnabled(const char* name)
 
 inline bool WalletTestsEnabled()
 {
-    return EnvVarEnabled("TIDECOIN_RUN_WALLET_TESTS");
+    return EnvVarEnabled("QUIDPAY_RUN_WALLET_TESTS");
 }
 
 } // namespace testutil
@@ -34,7 +34,7 @@ inline bool WalletTestsEnabled()
         if (!testutil::WalletTestsEnabled()) {                               \
             BOOST_TEST_MESSAGE(                                              \
                 "Wallet tests are disabled by default; set "                 \
-                "TIDECOIN_RUN_WALLET_TESTS=1 to enable.");                   \
+                "QUIDPAY_RUN_WALLET_TESTS=1 to enable.");                   \
             BOOST_CHECK(true);                                               \
             return;                                                          \
         }                                                                    \

@@ -15,7 +15,9 @@ on:
       - '**'
 
 concurrency:
-  group: ${{ github.event_name != 'pull_request' && github.run_id || github.ref }}
+  # A newer push to the same branch or pull request replaces the run before it.
+  # Runs on main are never cancelled.
+  group: ${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -30,7 +32,7 @@ defaults:
 jobs:
   test-each-commit:
     name: 'test each commit'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: github.event_name == 'pull_request' && github.event.pull_request.commits != 1
     timeout-minutes: 360  # Use maximum time, see https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idtimeout-minutes. Assuming a worst case time of 1 hour per commit, this leads to a --max-count=6 below.
     env:
@@ -282,9 +284,9 @@ jobs:
               quidpay-tx.exe
               quidpay-util.exe
               quidpay-wallet.exe
-              test_tidecoin.exe
-              tidecoin-testkeys.exe
-              bench_tidecoin.exe
+              test_quidpay.exe
+              quidpay-testkeys.exe
+              bench_quidpay.exe
             )
           else
             expected=(fuzz.exe)
@@ -309,12 +311,12 @@ jobs:
         if: matrix.job-type == 'standard'
         working-directory: build
         env:
-          TIDECOIN_BIN: '${{ github.workspace }}\build\bin\Release\quidpay.exe'
-          TIDECOIND: '${{ github.workspace }}\build\bin\Release\quidpayd.exe'
-          TIDECOINCLI: '${{ github.workspace }}\build\bin\Release\quidpay-cli.exe'
-          TIDECOINTX: '${{ github.workspace }}\build\bin\Release\quidpay-tx.exe'
-          TIDECOINUTIL: '${{ github.workspace }}\build\bin\Release\quidpay-util.exe'
-          TIDECOINWALLET: '${{ github.workspace }}\build\bin\Release\quidpay-wallet.exe'
+          QUIDPAY_BIN: '${{ github.workspace }}\build\bin\Release\quidpay.exe'
+          QUIDPAYD: '${{ github.workspace }}\build\bin\Release\quidpayd.exe'
+          QUIDPAYCLI: '${{ github.workspace }}\build\bin\Release\quidpay-cli.exe'
+          QUIDPAYTX: '${{ github.workspace }}\build\bin\Release\quidpay-tx.exe'
+          QUIDPAYUTIL: '${{ github.workspace }}\build\bin\Release\quidpay-util.exe'
+          QUIDPAYWALLET: '${{ github.workspace }}\build\bin\Release\quidpay-wallet.exe'
           # These two are extended-only tests; excluding them when they are not in
           # the list makes test_runner --ci fail.
           EXCLUDE: ${{ github.event_name != 'pull_request' && '--exclude feature_assumevalid.py,feature_dbcrash.py' || '' }}
@@ -324,27 +326,27 @@ jobs:
       - name: Clone corpora
         if: matrix.job-type == 'fuzz'
         run: |
-          if [[ -n "${TIDECOIN_QA_ASSETS_REPO:-}" ]]; then
-            git clone --depth=1 "${TIDECOIN_QA_ASSETS_REPO}" "${RUNNER_TEMP}/qa-assets"
+          if [[ -n "${QUIDPAY_QA_ASSETS_REPO:-}" ]]; then
+            git clone --depth=1 "${QUIDPAY_QA_ASSETS_REPO}" "${RUNNER_TEMP}/qa-assets"
             cd "${RUNNER_TEMP}/qa-assets"
-            echo "Using Tidecoin qa-assets repo from commit ..."
+            echo "Using Quidpay qa-assets repo from commit ..."
             git log -1
           else
             mkdir -p "${RUNNER_TEMP}/qa-assets/fuzz_corpora"
-            echo "No Tidecoin qa-assets repo configured; running fuzz targets with an empty local corpus."
+            echo "No Quidpay qa-assets repo configured; running fuzz targets with an empty local corpus."
           fi
 
       - name: Run fuzz tests
         if: matrix.job-type == 'fuzz'
         working-directory: build
         env:
-          TIDECOINFUZZ: '${{ github.workspace }}\build\bin\Release\fuzz.exe'
+          QUIDPAYFUZZ: '${{ github.workspace }}\build\bin\Release\fuzz.exe'
         run: |
           py -3 test/fuzz/test_runner.py --par $NUMBER_OF_PROCESSORS --loglevel DEBUG "${RUNNER_TEMP}/qa-assets/fuzz_corpora"
 
   windows-cross:
     name: 'Linux->Windows cross, no tests'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: ${{ vars.SKIP_BRANCH_PUSH != 'true' || github.event_name == 'pull_request' }}
 
     env:
@@ -413,9 +415,9 @@ jobs:
             quidpay-tx.exe
             quidpay-util.exe
             quidpay-wallet.exe
-            test_tidecoin.exe
-            tidecoin-testkeys.exe
-            bench_tidecoin.exe
+            test_quidpay.exe
+            quidpay-testkeys.exe
+            bench_quidpay.exe
           )
 
           for binary in "${expected[@]}"; do
@@ -445,12 +447,12 @@ jobs:
       - name: Run unit tests
         # Can't use ctest here like other jobs as we don't have a CMake build tree.
         run: |
-          ./bin/test_tidecoin.exe -l test_suite  # Intentionally run sequentially here, to catch test case failures caused by dirty global state from prior test cases.
+          ./bin/test_quidpay.exe -l test_suite  # Intentionally run sequentially here, to catch test case failures caused by dirty global state from prior test cases.
           ./src/univalue/object.exe
           ./src/univalue/unitester.exe
 
       - name: Run benchmarks
-        run: ./bin/bench_tidecoin.exe -sanity-check
+        run: ./bin/bench_quidpay.exe -sanity-check
 
       - name: Adjust paths in test/config.ini
         shell: pwsh
@@ -485,43 +487,43 @@ jobs:
             file-env: './ci/test/00_setup_env_arm.sh'
 
           - name: 'ASan + LSan + UBSan + integer, no depends, USDT'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_asan.sh'
 
           - name: 'macOS-cross, gui, no tests'
-            runner: '["self-hosted", "Linux", "X64"]'
+            runner: '"ubuntu-24.04"'
             timeout-minutes: 120
             file-env: './ci/test/00_setup_env_mac_cross.sh'
 
-          - name: 'No wallet, libtidecoinkernel'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
-            file-env: './ci/test/00_setup_env_native_nowallet_libtidecoinkernel.sh'
+          - name: 'No wallet, libquidpaykernel'
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
+            file-env: './ci/test/00_setup_env_native_nowallet_libquidpaykernel.sh'
 
           - name: 'no IPC, i686, DEBUG'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_i686_no_ipc.sh'
 
           - name: 'fuzzer,address,undefined,integer, no depends'
-            runner: '["self-hosted", "Linux", "X64"]'
+            runner: '"ubuntu-24.04"'
             timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_fuzz.sh'
 
           - name: 'extended coverage, depends DEBUG'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_extended_debug.sh'
 
           - name: 'Alpine (musl), depends, gui'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_alpine_musl.sh'
 
           - name: 'tidy'
-            runner: '["self-hosted", "Linux", "X64"]'
-            timeout-minutes: 120
+            runner: '"ubuntu-24.04"'
+            timeout-minutes: 240
             file-env: './ci/test/00_setup_env_native_tidy.sh'
 
           - name: 'TSan, depends, no gui'
@@ -605,11 +607,11 @@ jobs:
 
   lint:
     name: 'lint'
-    runs-on: [self-hosted, Linux, X64]
+    runs-on: ubuntu-24.04
     if: ${{ vars.SKIP_BRANCH_PUSH != 'true' || github.event_name == 'pull_request' }}
     timeout-minutes: 120
     env:
-      CONTAINER_NAME: "tidecoin-linter"
+      CONTAINER_NAME: "quidpay-linter"
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -633,11 +635,11 @@ jobs:
             PR_FLAG="-e GITHUB_PULL_REQUEST=1"
           fi
           if docker run --rm --name "${CI_DOCKER_NAME}-bind-check" -v "$(pwd)":/ci-bind-check:ro "$CI_DOCKER_IMAGE" test -e /ci-bind-check/ci/lint/06_script.sh; then
-            docker run --rm --name "$CI_DOCKER_NAME" $PR_FLAG -e GITHUB_REPOSITORY="${{ github.repository }}" -v "$(pwd)":/tidecoin "$CI_DOCKER_IMAGE"
+            docker run --rm --name "$CI_DOCKER_NAME" $PR_FLAG -e GITHUB_REPOSITORY="${{ github.repository }}" -v "$(pwd)":/quidpay "$CI_DOCKER_IMAGE"
           else
             echo "Docker daemon cannot bind-mount the Actions workspace; copying the workspace into the linter container instead"
             CI_CONTAINER_ID=$(docker create --name "$CI_DOCKER_NAME" $PR_FLAG -e GITHUB_REPOSITORY="${{ github.repository }}" "$CI_DOCKER_IMAGE")
-            docker cp "$(pwd)/." "${CI_CONTAINER_ID}:/tidecoin/"
+            docker cp "$(pwd)/." "${CI_CONTAINER_ID}:/quidpay/"
             docker start -a "${CI_CONTAINER_ID}"
             CI_EXIT_CODE=$(docker inspect "${CI_CONTAINER_ID}" --format '{{.State.ExitCode}}')
             docker rm "${CI_CONTAINER_ID}"

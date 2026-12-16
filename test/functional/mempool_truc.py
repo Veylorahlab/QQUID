@@ -98,7 +98,7 @@ class MempoolTRUC(BitcoinTestFramework):
         assert_equal(node.getmempoolentry(tx_v3_parent_normal["txid"])["descendantcount"], 2)
         tx_v3_child_almost_heavy_rbf = self.wallet.send_self_transfer(
             from_node=node,
-            # With larger Tide TRUC child limits, the replaced tx can carry
+            # With larger Quidpay TRUC child limits, the replaced tx can carry
             # much higher absolute fees; use a higher feerate so this remains
             # a valid replacement and tests TRUC logic (not fee rejection).
             fee_rate=DEFAULT_FEE * 5,

@@ -172,7 +172,7 @@ can be called after the TestShell is shut down.
 | Test parameter key | Default Value | Description |
 |---|---|---|
 | `bind_to_localhost_only` | `True` | Binds quidpayd P2P services to `127.0.0.1` if set to `True`.|
-| `cachedir` | `"/path/to/tidecoin/build/test/cache"` | Sets the quidpayd datadir directory. |
+| `cachedir` | `"/path/to/quidpay/build/test/cache"` | Sets the quidpayd datadir directory. |
 | `chain`  | `"regtest"` | Sets the chain-type for the underlying test quidpayd processes. |
 | `configfile` | `"/path/to/bitcoin/build/test/config.ini"` | Sets the location of the test framework config file. |
 | `coveragedir` | `None` | Records quidpayd RPC test coverage into this directory if set. |

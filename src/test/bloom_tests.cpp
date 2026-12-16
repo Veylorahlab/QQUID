@@ -213,7 +213,7 @@ BOOST_AUTO_TEST_CASE(bloom_create_insert_key)
     DataStream stream{};
     stream << filter;
 
-    constexpr auto expected{"034567a5080000000000000001"_hex};
+    constexpr auto expected{"03e162f3080000000000000001"_hex};
     BOOST_CHECK_EQUAL_COLLECTIONS(stream.begin(), stream.end(), expected.begin(), expected.end());
 }
 
@@ -469,7 +469,7 @@ BOOST_AUTO_TEST_CASE(merkle_block_3_and_serialize)
     DataStream merkleStream{};
     merkleStream << merkleBlock;
 
-    constexpr auto expected{"0100000000000000000000000000000000000000000000000000000000000000000000001bd81ba394424f842946dc5dd064c2de69cb2cbcaa37323618230c6d166d066f01000000ffff7f200000000001000000011bd81ba394424f842946dc5dd064c2de69cb2cbcaa37323618230c6d166d066f0101"_hex};
+    constexpr auto expected{"01000000000000000000000000000000000000000000000000000000000000000000000027415a02269e86b711c03795bff0b2f4cf3d3a45179ea1a75c9cad845a70088101000000ffff7f2000000000010000000127415a02269e86b711c03795bff0b2f4cf3d3a45179ea1a75c9cad845a7008810101"_hex};
     BOOST_CHECK_EQUAL_COLLECTIONS(merkleStream.begin(), merkleStream.end(), expected.begin(), expected.end());
 }
 

@@ -83,7 +83,7 @@ class P2PHandshakeTest(BitcoinTestFramework):
 
         self.log.info("Check that limited peers are only desired if the local chain is close to the tip")
         # The threshold is NODE_NETWORK_LIMITED_ALLOW_CONN_BLOCKS blocks behind tip.
-        # On Tidecoin regtest this maps to 144 * 60s = 2.4h.
+        # On Quidpay regtest this maps to 144 * 60s = 2.4h.
         self.generate_at_mocktime(int(time.time()) - (NETWORK_LIMITED_WINDOW_SEC + 3600))  # outside window, should fail
         self.test_desirable_service_flags(node, [NODE_NETWORK_LIMITED | NODE_WITNESS],
                                           DESIRABLE_SERVICE_FLAGS_FULL, expect_disconnect=True)

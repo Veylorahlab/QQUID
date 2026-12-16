@@ -7,8 +7,8 @@
 export LC_ALL=C
 
 # Fixes permission issues when there is a container UID/GID mismatch with the owner
-# of the mounted tidecoin src dir.
-git config --global --add safe.directory /tidecoin
+# of the mounted quidpay src dir.
+git config --global --add safe.directory /quidpay
 
 export PATH="/python_build/bin:${PATH}"
 

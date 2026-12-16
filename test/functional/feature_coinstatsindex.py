@@ -17,8 +17,8 @@ from test_framework.blocktools import (
     COINBASE_MATURITY,
     create_block,
     create_coinbase,
-    _tidecoin_subsidy,
-    TIDECOIN_SUBSIDY_INTERVAL,
+    _quidpay_subsidy,
+    QUIDPAY_SUBSIDY_INTERVAL,
 )
 from test_framework.messages import (
     COIN,
@@ -63,10 +63,10 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         self._test_init_index_after_reorg()
 
     def _subsidy(self, height):
-        # Genesis has a fixed 50 TDC output, outside the scheduled subsidy.
+        # Genesis has a fixed 50 QPAY output, outside the scheduled subsidy.
         if height == 0:
             return Decimal(50)
-        return Decimal(_tidecoin_subsidy(height, TIDECOIN_SUBSIDY_INTERVAL)) / COIN
+        return Decimal(_quidpay_subsidy(height, QUIDPAY_SUBSIDY_INTERVAL)) / COIN
 
     def _test_genesis_stats(self):
         self.log.info("Test genesis accounting before any spendable outputs exist")
@@ -238,7 +238,7 @@ class CoinStatsIndexTest(BitcoinTestFramework):
 
         # Create a coinbase that does not claim full subsidy and also
         # has two outputs
-        subsidy_109_sat = _tidecoin_subsidy(109, TIDECOIN_SUBSIDY_INTERVAL)
+        subsidy_109_sat = _quidpay_subsidy(109, QUIDPAY_SUBSIDY_INTERVAL)
         unclaimed_sat = subsidy_109_sat // 4
         extra_output_sat = subsidy_109_sat // 2
         main_output_sat = subsidy_109_sat - unclaimed_sat - extra_output_sat

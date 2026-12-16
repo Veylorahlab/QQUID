@@ -13,7 +13,7 @@
 - (NSString *)__bundleIdentifier
 {
     if (self == [NSBundle mainBundle]) {
-        return @"org.tidecoin.Tidecoin-Qt";
+        return @"org.quidpay.Quidpay-Qt";
     } else {
         return [self __bundleIdentifier];
     }

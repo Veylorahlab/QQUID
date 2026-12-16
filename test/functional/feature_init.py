@@ -12,7 +12,7 @@ import subprocess
 
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.test_node import (
-    TIDECOIN_PID_FILENAME_DEFAULT,
+    QUIDPAY_PID_FILENAME_DEFAULT,
     ErrorMatch,
 )
 from test_framework.util import assert_equal
@@ -201,8 +201,8 @@ class InitTest(BitcoinTestFramework):
             file_patt = round_info['filepath_glob']
             err_fragment = round_info['error_message']
             startup_args = round_info['startup_args']
-            if file_patt == 'blocks/blk*.dat' and not os.environ.get("TIDECOIN_RUN_BLKFILE_CORRUPTION"):
-                self.log.info("Skipping blk*.dat corruption test (set TIDECOIN_RUN_BLKFILE_CORRUPTION=1 to enable)")
+            if file_patt == 'blocks/blk*.dat' and not os.environ.get("QUIDPAY_RUN_BLKFILE_CORRUPTION"):
+                self.log.info("Skipping blk*.dat corruption test (set QUIDPAY_RUN_BLKFILE_CORRUPTION=1 to enable)")
                 continue
 
             for dir in dirs:
@@ -247,22 +247,22 @@ class InitTest(BitcoinTestFramework):
                 shutil.move(node.chain_path / f"{dir}_bak", node.chain_path / dir)
 
     def init_pid_test(self):
-        TIDECOIN_PID_FILENAME_CUSTOM = "my_fancy_tidecoin_pid_file.foobar"
+        QUIDPAY_PID_FILENAME_CUSTOM = "my_fancy_quidpay_pid_file.foobar"
 
         self.log.info("Test specifying custom pid file via -pid command line option")
-        custom_pidfile_relative = TIDECOIN_PID_FILENAME_CUSTOM
+        custom_pidfile_relative = QUIDPAY_PID_FILENAME_CUSTOM
         self.log.info(f"-> path relative to datadir ({custom_pidfile_relative})")
         self.restart_node(0, [f"-pid={custom_pidfile_relative}"])
         datadir = self.nodes[0].chain_path
-        assert not (datadir / TIDECOIN_PID_FILENAME_DEFAULT).exists()
+        assert not (datadir / QUIDPAY_PID_FILENAME_DEFAULT).exists()
         assert (datadir / custom_pidfile_relative).exists()
         self.stop_node(0)
         assert not (datadir / custom_pidfile_relative).exists()
 
-        custom_pidfile_absolute = Path(self.options.tmpdir) / TIDECOIN_PID_FILENAME_CUSTOM
+        custom_pidfile_absolute = Path(self.options.tmpdir) / QUIDPAY_PID_FILENAME_CUSTOM
         self.log.info(f"-> absolute path ({custom_pidfile_absolute})")
         self.restart_node(0, [f"-pid={custom_pidfile_absolute}"])
-        assert not (datadir / TIDECOIN_PID_FILENAME_DEFAULT).exists()
+        assert not (datadir / QUIDPAY_PID_FILENAME_DEFAULT).exists()
         assert custom_pidfile_absolute.exists()
         self.stop_node(0)
         assert not custom_pidfile_absolute.exists()

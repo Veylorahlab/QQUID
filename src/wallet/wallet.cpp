@@ -1,11 +1,12 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-present The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <wallet/wallet.h>
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 #include <addresstype.h>
 #include <blockfilter.h>
 #include <chainparams.h>
@@ -4386,6 +4387,40 @@ util::Result<DescriptorScriptPubKeyMan*> CWallet::CreatePQHDDescriptorForPathWit
     }
 }
 
+/** Signature schemes a user can pick for a new address. The wallet keeps a
+ *  bech32pq receive and change descriptor for each of them. */
+static constexpr std::array OFFERED_PQHD_SCHEMES{&pq::kMLDSA87Info, &pq::kMLDSA65Info, &pq::kSLHDSA128SInfo};
+
+util::Result<bool> CWallet::EnsureOfferedPQHDDescriptors(WalletBatch& batch, const uint256& receive_seed_id, const uint256& change_seed_id)
+{
+    AssertLockHeld(cs_wallet);
+    if (!IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) return false;
+
+    const Consensus::Params& consensus{Params().GetConsensus()};
+    const int target_height{GetTargetHeightForOutputs()};
+    if (target_height < consensus.nPQRulesStartHeight) return false;
+
+    bool deferred{false};
+    for (const bool internal : {false, true}) {
+        const uint256& seed_id{internal ? change_seed_id : receive_seed_id};
+        if (seed_id.IsNull() || !HavePQHDSeed(seed_id)) continue;
+        for (const pq::SchemeInfo* scheme : OFFERED_PQHD_SCHEMES) {
+            if (!pq::IsSchemeAllowedAtHeight(scheme->id, consensus, target_height)) continue;
+            if (FindPQHDDescriptorForPath(OutputType::BECH32PQ, internal, seed_id, scheme->prefix)) continue;
+            // Deriving keys needs the seed. Try again when the wallet is unlocked.
+            if (IsLocked()) {
+                deferred = true;
+                continue;
+            }
+            const auto created{CreatePQHDDescriptorForPathWithDb(batch, OutputType::BECH32PQ, internal, seed_id, scheme->prefix, target_height)};
+            if (!created) return util::Error{util::ErrorString(created)};
+            if (!*created) return util::Error{Untranslated("Could not create PQHD descriptor for an offered signature scheme")};
+        }
+    }
+    if (deferred) m_deferred_pqhd_descriptors = true;
+    return deferred;
+}
+
 PQHDResult<bool> CWallet::SyncActiveScriptPubKeyMansWithPQHDPolicy(WalletBatch& batch,
                                                                       bool create_missing_descriptors, bool preserve_active,
                                                                       bool defer_locked_creation)
@@ -4472,6 +4507,12 @@ PQHDResult<bool> CWallet::SyncActiveScriptPubKeyMansWithPQHDPolicy(WalletBatch& 
                 }
             }
         }
+    }
+
+    if (create_missing_descriptors) {
+        const auto offered{EnsureOfferedPQHDDescriptors(batch, receive_seed_id, change_seed_id)};
+        if (!offered) return util::Error{util::ErrorString(offered)};
+        if (*offered) deferred = true;
     }
 
     return deferred;
@@ -4972,6 +5013,11 @@ void CWallet::SetupOwnDescriptorScriptPubKeyMans(WalletBatch& batch)
             AddActiveScriptPubKeyManWithDb(batch, (*manager)->GetID(), t, internal);
         }
     }
+
+    // Also set up the other signature schemes a user can pick, so that the
+    // first backup of this wallet already covers them.
+    const auto offered{EnsureOfferedPQHDDescriptors(batch, policy.default_seed_id, policy.default_change_seed_id)};
+    if (!offered) throw std::runtime_error(util::ErrorString(offered).original);
 }
 
 void CWallet::SetupDescriptorScriptPubKeyMans()

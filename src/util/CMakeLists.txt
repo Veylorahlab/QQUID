@@ -2,7 +2,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
 
-add_library(tidecoin_util STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_util STATIC EXCLUDE_FROM_ALL
   asmap.cpp
   batchpriority.cpp
   bytevectorhash.cpp
@@ -35,11 +35,11 @@ add_library(tidecoin_util STATIC EXCLUDE_FROM_ALL
   ../sync.cpp
 )
 
-target_link_libraries(tidecoin_util
+target_link_libraries(quidpay_util
   PRIVATE
     core_interface
-    tidecoin_clientversion
-    tidecoin_crypto
+    quidpay_clientversion
+    quidpay_crypto
     $<$<PLATFORM_ID:Windows>:ws2_32>
     $<$<PLATFORM_ID:Windows>:iphlpapi>
     $<$<PLATFORM_ID:Windows>:bcrypt>

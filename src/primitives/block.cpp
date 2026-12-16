@@ -7,7 +7,7 @@
 
 #include <primitives/pureheader.h>
 
-#include <crypto/yespower/tidecoin_pow.h>
+#include <crypto/yespower/quidpay_pow.h>
 #include <hash.h>
 #include <streams.h>
 #include <tinyformat.h>

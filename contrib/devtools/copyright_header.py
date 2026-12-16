@@ -16,7 +16,7 @@ import os
 
 EXCLUDE = [
     # auto generated:
-    'src/qt/tidecoinstrings.cpp',
+    'src/qt/quidpaystrings.cpp',
     'src/chainparamsseeds.h',
     # other external copyrights:
     'src/test/fuzz/FuzzedDataProvider.h',
@@ -91,6 +91,7 @@ def compile_copyright_regex(copyright_style, year_style, name):
 EXPECTED_HOLDER_NAMES = [
     r"Satoshi Nakamoto",
     r"The Bitcoin Core developers",
+    r"The Quidpay developers",
     r"BitPay Inc\.",
     r"Pieter Wuille",
     r"Wladimir J\. van der Laan",

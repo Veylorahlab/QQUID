@@ -105,7 +105,7 @@ def main():
         logging.error("Must have fuzz executable built")
         sys.exit(1)
 
-    fuzz_bin=os.getenv("TIDECOINFUZZ", default=os.path.join(config["environment"]["BUILDDIR"], 'bin', 'fuzz'))
+    fuzz_bin=os.getenv("QUIDPAYFUZZ", default=os.path.join(config["environment"]["BUILDDIR"], 'bin', 'fuzz'))
 
     # Build list of tests
     test_list_all = parse_test_list(
@@ -149,7 +149,7 @@ def main():
                     " ".join(test_list_missing_corpus)
                 )
             )
-            logging.info("Please consider adding Tidecoin-specific fuzz corpus inputs.")
+            logging.info("Please consider adding Quidpay-specific fuzz corpus inputs.")
 
     print("Check if using libFuzzer ... ", end='')
     help_output = subprocess.run(

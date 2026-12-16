@@ -477,6 +477,13 @@ private:
     PQHDResult<bool> SyncActiveScriptPubKeyMansWithPQHDPolicy(WalletBatch& batch,
                                                                  bool create_missing_descriptors, bool preserve_active = false,
                                                                  bool defer_locked_creation = false) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
+    // Make sure a bech32pq receive and change descriptor exists for every
+    // signature scheme the wallet offers (OFFERED_PQHD_SCHEMES), so that a
+    // backup taken at any time already covers them. Existing descriptors and
+    // active bindings are left alone. Return whether creation had to wait for
+    // the wallet to be unlocked.
+    util::Result<bool> EnsureOfferedPQHDDescriptors(WalletBatch& batch, const uint256& receive_seed_id,
+                                                    const uint256& change_seed_id) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     util::Result<DescriptorScriptPubKeyMan*> CreatePQHDDescriptorForPathWithDb(WalletBatch& batch,
                                                                                 const OutputType& type,
                                                                                 bool internal,
@@ -811,7 +818,7 @@ public:
      * @param[in]  sign whether to sign or not
      * @param[out] n_signed the number of inputs signed by this wallet
      * @param[in] finalize whether to create the final scriptSig or scriptWitness if possible
-     * @param[in] include_pqhd_origins whether to attach Tidecoin PQHD origin proprietary records to PSBT inputs/outputs
+     * @param[in] include_pqhd_origins whether to attach Quidpay PQHD origin proprietary records to PSBT inputs/outputs
      * @param[in] script_verify_flags resolved request flags, or select local rules once if omitted
      * return error
      */

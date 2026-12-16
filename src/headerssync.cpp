@@ -454,6 +454,13 @@ bool HeadersSyncState::CheckWindowAwareRetarget(uint32_t prev_nbits, uint32_t ne
     if (next_height <= per_block_start + win) {
         return true;
     }
+    // The fair launch rules use a shorter window and count missing history as
+    // on target for the first blocks. This check keeps only full windows of
+    // the normal size, so leave those blocks to full validation.
+    if (m_consensus_params.UsesLaunchPowRules() &&
+        next_height <= per_block_start + m_consensus_params.nPowEarlyBlocks + win + MTP_SPAN) {
+        return true;
+    }
 
     // Handle min-difficulty after long delay rule, if enabled.
     if (m_consensus_params.nPowAllowMinDifficultyBlocksAfterHeight.has_value() &&

@@ -49,11 +49,11 @@ def assert_fee_amount(fee, tx_size, feerate_BTC_kvB):
     assert isinstance(tx_size, int)
     target_fee = get_fee(tx_size, feerate_BTC_kvB)
     if fee < target_fee:
-        raise AssertionError("Fee of %s TDC too low! (Should be %s TDC)" % (str(fee), str(target_fee)))
+        raise AssertionError("Fee of %s QPAY too low! (Should be %s QPAY)" % (str(fee), str(target_fee)))
     # allow the wallet's estimation to be at most 2 bytes off
     high_fee = get_fee(tx_size + 2, feerate_BTC_kvB)
     if fee > high_fee:
-        raise AssertionError("Fee of %s TDC too high! (Should be %s TDC)" % (str(fee), str(target_fee)))
+        raise AssertionError("Fee of %s QPAY too high! (Should be %s QPAY)" % (str(fee), str(target_fee)))
 
 
 def summarise_dict_differences(thing1, thing2):
@@ -228,7 +228,7 @@ def assert_array_result(object_array, to_match, expected, should_not_find=False)
 
 
 def check_json_precision():
-    """Make sure json library being used does not lose precision converting TDC values"""
+    """Make sure json library being used does not lose precision converting QPAY values"""
     n = Decimal("20000000.00000003")
     satoshis = int(json.loads(json.dumps(float(n))) * 1.0e8)
     if satoshis != 2000000000000003:
@@ -261,10 +261,10 @@ def random_bitflip(data):
 
 
 def get_fee(tx_size, feerate_btc_kvb):
-    """Calculate the fee in TDC given a feerate is QPAY/kvB. Reflects CFeeRate::GetFee"""
+    """Calculate the fee in QPAY given a feerate is QPAY/kvB. Reflects CFeeRate::GetFee"""
     feerate_sat_kvb = int(feerate_btc_kvb * Decimal(1e8)) # Fee in sat/kvb as an int to avoid float precision errors
     target_fee_sat = ceildiv(feerate_sat_kvb * tx_size, 1000) # Round calculated fee up to nearest sat
-    return target_fee_sat / Decimal(1e8) # Return result in TDC
+    return target_fee_sat / Decimal(1e8) # Return result in QPAY
 
 
 def satoshi_round(amount: Union[int, float, str], *, rounding: str) -> Decimal:

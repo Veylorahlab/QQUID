@@ -2,7 +2,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
 
-add_library(tidecoin_quantum STATIC EXCLUDE_FROM_ALL
+add_library(quidpay_quantum STATIC EXCLUDE_FROM_ALL
   fips202.c
   randombytes.cpp
   falcon512.c
@@ -77,15 +77,15 @@ set_source_files_properties(
   PROPERTIES COMPILE_OPTIONS
     "$<IF:$<C_COMPILER_ID:MSVC>,/FI${CMAKE_CURRENT_SOURCE_DIR}/slh-dsa/quidpay_slh_rename.h,-include;${CMAKE_CURRENT_SOURCE_DIR}/slh-dsa/quidpay_slh_rename.h>"
 )
-set_target_properties(tidecoin_quantum PROPERTIES
+set_target_properties(quidpay_quantum PROPERTIES
   C_STANDARD 11
   C_STANDARD_REQUIRED ON
 )
 
-target_link_libraries(tidecoin_quantum
+target_link_libraries(quidpay_quantum
   PRIVATE
     core_interface
-    tidecoin_util
+    quidpay_util
 )
 
 if(SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "Clang")
@@ -100,8 +100,8 @@ if(SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "Clang")
   if(NOT c_supports_pq_integer_ignorelist)
     message(FATAL_ERROR "Clang did not accept the PQ integer sanitizer exceptions.")
   endif()
-  target_link_libraries(tidecoin_quantum PRIVATE pq_integer_interface)
-  get_target_property(pq_sources tidecoin_quantum SOURCES)
+  target_link_libraries(quidpay_quantum PRIVATE pq_integer_interface)
+  get_target_property(pq_sources quidpay_quantum SOURCES)
   foreach(source IN LISTS pq_sources)
     if(source MATCHES "\\.c$")
       set_property(SOURCE "${source}" APPEND PROPERTY OBJECT_DEPENDS "${pq_integer_ignorelist}")
@@ -109,7 +109,7 @@ if(SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "Clang")
   endforeach()
 endif()
 
-target_include_directories(tidecoin_quantum
+target_include_directories(quidpay_quantum
   PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
 )

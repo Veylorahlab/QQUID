@@ -1,7 +1,7 @@
 Benchmarking
 ============
 
-Tidecoin has an internal benchmarking framework, with benchmarks
+Quidpay has an internal benchmarking framework, with benchmarks
 for cryptographic algorithms (e.g. SHA1, SHA256, SHA512, RIPEMD160, Poly1305, ChaCha20), rolling bloom filter, coins selection,
 thread queue, wallet balance.
 
@@ -9,22 +9,22 @@ Running
 ---------------------
 
 For benchmarking, you only need to enable benchmark builds and compile the
-`bench_tidecoin` CMake target (it produces the `bench_tidecoin` executable). The
+`bench_quidpay` CMake target (it produces the `bench_quidpay` executable). The
 bench runner
 warns if you configure with `-DCMAKE_BUILD_TYPE=Debug`, but consider if building without
 it will impact the benchmark(s) you are interested in by unlatching log printers
 and lock analysis.
 
     cmake -B build -DBUILD_BENCH=ON
-    cmake --build build --target bench_tidecoin
+    cmake --build build --target bench_quidpay
 
-After compiling Tidecoin, the benchmarks can be run with:
+After compiling Quidpay, the benchmarks can be run with:
 
-    build/bin/bench_tidecoin
+    build/bin/bench_quidpay
 
 Or through the wrapper command:
 
-    build/bin/tidecoin bench
+    build/bin/quidpay bench
 
 The output will look similar to:
 ```
@@ -46,12 +46,12 @@ The output will look similar to:
 Help
 ---------------------
 
-    build/bin/bench_tidecoin -h
+    build/bin/bench_quidpay -h
 
 To print the various options, like listing the benchmarks without running them
 or using a regex filter to only run certain benchmarks.
 
-Note: the help banner should display `bench_tidecoin`. If it diverges from the
+Note: the help banner should display `bench_quidpay`. If it diverges from the
 binary name, treat it as a benchmark help-text consistency bug.
 
 Notes

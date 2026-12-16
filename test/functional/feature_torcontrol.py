@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Bound Tor control replies and recover using a synthetic control endpoint.
 
-Boundary scenarios adapted from Bitcoin Core PR 35087 for Tidecoin's
+Boundary scenarios adapted from Bitcoin Core PR 35087 for Quidpay's
 libevent reader. No running Tor daemon or public network is needed.
 """
 from contextlib import contextmanager

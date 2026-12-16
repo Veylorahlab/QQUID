@@ -1,4 +1,4 @@
-# Install and Build Tidecoin
+# Install and Build Quidpay
 
 `INSTALL.md` is a quick-start entrypoint. For platform-specific instructions,
 see the build guides in `doc/`.

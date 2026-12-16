@@ -7,8 +7,8 @@
 #include <chainparams.h>
 #include <key.h>
 #include <logging.h>
-#include <qt/tidecoin.h>
-#include <qt/tidecoingui.h>
+#include <qt/quidpay.h>
+#include <qt/quidpaygui.h>
 #include <qt/networkstyle.h>
 #include <qt/rpcconsole.h>
 #include <test/util/setup_common.h>
@@ -61,7 +61,7 @@ void AppTests::appTests()
         // and fails to handle returned nulls
         // (https://bugreports.qt.io/browse/QTBUG-49686).
         qWarning() << "Skipping AppTests on mac build with 'minimal' platform set due to Qt bugs. To run AppTests, invoke "
-                      "with 'QT_QPA_PLATFORM=cocoa test_tidecoin-qt' on mac, or else use a linux or windows build.";
+                      "with 'QT_QPA_PLATFORM=cocoa test_quidpay-qt' on mac, or else use a linux or windows build.";
         return;
     }
 #endif

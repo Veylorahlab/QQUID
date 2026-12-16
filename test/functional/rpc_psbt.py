@@ -67,7 +67,7 @@ import json
 import os
 
 def _map_fixture_address_to_tide(addr: str) -> str:
-    """Map upstream regtest bech32 vectors to Tidecoin regtest HRP."""
+    """Map upstream regtest bech32 vectors to Quidpay regtest HRP."""
     if not isinstance(addr, str) or not addr.startswith("bcrt1"):
         return addr
     witver, witprog = decode_segwit_address("bcrt", addr)
@@ -493,7 +493,7 @@ class PSBTTest(BitcoinTestFramework):
                                 self.nodes[0].walletcreatefundedpsbt, [{"txid": utxo1['txid'], "vout": utxo1['vout']}], {self.nodes[2].getnewaddress():90})
 
         psbtx1 = self.nodes[0].walletcreatefundedpsbt([{"txid": utxo1['txid'], "vout": utxo1['vout']}], {self.nodes[2].getnewaddress():90}, 0, {"add_inputs": True})['psbt']
-        # Tidecoin input selection can require >1 additional input (e.g. smaller
+        # Quidpay input selection can require >1 additional input (e.g. smaller
         # subsidy denomination and larger PQ signing/weight overhead). The key
         # property under test is that add_inputs=True actually adds inputs.
         assert len(self.nodes[0].decodepsbt(psbtx1)['tx']['vin']) > 1
@@ -715,7 +715,7 @@ class PSBTTest(BitcoinTestFramework):
         # partially sign with node 2. This should be complete and sendable
         walletprocesspsbt_out = self.nodes[2].walletprocesspsbt(psbtx)
         if not walletprocesspsbt_out['complete']:
-            # In Tidecoin PQ multisig flows, this step may remain partial/no-op.
+            # In Quidpay PQ multisig flows, this step may remain partial/no-op.
             assert "psbt" in walletprocesspsbt_out
         else:
             self.nodes[2].sendrawtransaction(walletprocesspsbt_out['hex'])
@@ -780,7 +780,7 @@ class PSBTTest(BitcoinTestFramework):
         psbt1_decoded = self.nodes[0].decodepsbt(psbt1)
         assert psbt1_decoded['inputs'][0]
         assert_equal(psbt1_decoded['inputs'][1], {'sighash': 'ALL'})
-        # Tidecoin PQ wallet does not support BIP32 derivation paths in PSBT.
+        # Quidpay PQ wallet does not support BIP32 derivation paths in PSBT.
         self.psbt_bip32_derivs_supported = "bip32_derivs" in psbt1_decoded['inputs'][0]
         assert not self.psbt_bip32_derivs_supported
         assert_has_single_pqhd_origin(psbt1_decoded['inputs'][0])
@@ -820,7 +820,7 @@ class PSBTTest(BitcoinTestFramework):
         # Global proprietary merge coverage using manually injected proprietary keys.
         p1 = PSBT.from_base64(psbt1)
         p2 = PSBT.from_base64(psbt2)
-        proprietary_id = b"tidecoin"
+        proprietary_id = b"quidpay"
         gkey1 = _make_proprietary_key(PSBT_GLOBAL_PROPRIETARY, proprietary_id, 0xAA, b"\x01")
         gkey2 = _make_proprietary_key(PSBT_GLOBAL_PROPRIETARY, proprietary_id, 0xAB, b"\x02")
         p1.g.map[gkey1] = b"\x11"
@@ -1376,7 +1376,7 @@ class PSBTTest(BitcoinTestFramework):
         assert_equal(analyzed['inputs'][0]['missing']['pubkeys'], [hash160(pubkey).hex()])
         assert_equal(analyzed['next'], 'updater')
 
-        # Test that the psbt is not finalized and has no bip32_derivs in Tidecoin PQ mode.
+        # Test that the psbt is not finalized and has no bip32_derivs in Quidpay PQ mode.
         assert_raises_rpc_error(
             -8,
             "Unknown named parameter bip32derivs",

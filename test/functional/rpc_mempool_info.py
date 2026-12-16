@@ -105,7 +105,7 @@ class RPCMempoolInfoTest(BitcoinTestFramework):
         self.log.info("Check actual chunk fees just below and above the signed 32-bit limit")
         for fee_sats in (2**31 - 2, 2**31):
             fee = Decimal(fee_sats) / COIN
-            # Cached Tidecoin coinbases are smaller than these fees, so combine inputs.
+            # Cached Quidpay coinbases are smaller than these fees, so combine inputs.
             inputs = []
             while sum(utxo["value"] for utxo in inputs) <= fee:
                 inputs.append(self.wallet.get_utxo(confirmed_only=True))

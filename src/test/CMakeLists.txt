@@ -4,7 +4,7 @@
 
 # Do not use generator expressions in test sources because the
 # SOURCES property is processed to gather test suite macros.
-add_executable(test_tidecoin
+add_executable(test_quidpay
   main.cpp
   addrman_tests.cpp
   allocator_tests.cpp
@@ -142,54 +142,54 @@ add_executable(test_tidecoin
   versionbits_tests.cpp
   yespower_tests.cpp
 )
-set_target_properties(test_tidecoin PROPERTIES OUTPUT_NAME test_tidecoin)
+set_target_properties(test_quidpay PROPERTIES OUTPUT_NAME test_quidpay)
 
 if(ENABLE_EXTERNAL_SIGNER)
-  add_executable(tidecoin_mock_process mock_process.cpp)
-  set_target_properties(tidecoin_mock_process PROPERTIES OUTPUT_NAME tidecoin-mock-process)
-  target_link_libraries(tidecoin_mock_process PRIVATE core_interface univalue)
+  add_executable(quidpay_mock_process mock_process.cpp)
+  set_target_properties(quidpay_mock_process PROPERTIES OUTPUT_NAME quidpay-mock-process)
+  target_link_libraries(quidpay_mock_process PRIVATE core_interface univalue)
   if(MINGW)
-    target_link_options(tidecoin_mock_process PRIVATE -municode)
+    target_link_options(quidpay_mock_process PRIVATE -municode)
   endif()
-  add_windows_application_manifest(tidecoin_mock_process)
-  add_dependencies(test_tidecoin tidecoin_mock_process)
+  add_windows_application_manifest(quidpay_mock_process)
+  add_dependencies(test_quidpay quidpay_mock_process)
   set_property(SOURCE system_tests.cpp ${PROJECT_SOURCE_DIR}/src/wallet/test/walletload_tests.cpp
-    APPEND PROPERTY COMPILE_DEFINITIONS TEST_RUN_COMMAND_HELPER="$<TARGET_FILE_NAME:tidecoin_mock_process>"
+    APPEND PROPERTY COMPILE_DEFINITIONS TEST_RUN_COMMAND_HELPER="$<TARGET_FILE_NAME:quidpay_mock_process>"
   )
 endif()
 
-add_executable(tidecoin_testkeys
+add_executable(quidpay_testkeys
   pq_testkeys.cpp
 )
-set_target_properties(tidecoin_testkeys PROPERTIES OUTPUT_NAME tidecoin-testkeys)
-target_link_libraries(tidecoin_testkeys
+set_target_properties(quidpay_testkeys PROPERTIES OUTPUT_NAME quidpay-testkeys)
+target_link_libraries(quidpay_testkeys
   PRIVATE
     core_interface
 )
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  target_link_libraries(tidecoin_testkeys
+  target_link_libraries(quidpay_testkeys
     PRIVATE
       -Wl,--start-group
-      tidecoin_common
-      tidecoin_util
+      quidpay_common
+      quidpay_util
       univalue
-      tidecoin_consensus
-      tidecoin_quantum
-      tidecoin_crypto
-      tidecoin_clientversion
+      quidpay_consensus
+      quidpay_quantum
+      quidpay_crypto
+      quidpay_clientversion
       -Wl,--end-group
   )
 else()
-  target_link_libraries(tidecoin_testkeys
+  target_link_libraries(quidpay_testkeys
     PRIVATE
-      tidecoin_common
-      tidecoin_util
+      quidpay_common
+      quidpay_util
       univalue
   )
 endif()
 
 include(TargetDataSources)
-target_json_data_sources(test_tidecoin
+target_json_data_sources(test_quidpay
   data/base58_encode_decode.json
   data/blockfilters.json
   data/falcon512_messages.json
@@ -202,19 +202,19 @@ target_json_data_sources(test_tidecoin
   data/tx_invalid_pq.json
   data/tx_valid_pq.json
 )
-target_raw_data_sources(test_tidecoin NAMESPACE test::data
+target_raw_data_sources(test_quidpay NAMESPACE test::data
   data/asmap.raw
 )
 
-add_windows_application_manifest(test_tidecoin)
+add_windows_application_manifest(test_quidpay)
 
-target_link_libraries(test_tidecoin
+target_link_libraries(test_quidpay
   leveldb
   core_interface
   test_util
-  tidecoin_cli
-  tidecoin_node
-  tidecoin_consensus
+  quidpay_cli
+  quidpay_node
+  quidpay_consensus
   minisketch
   Boost::headers
   libevent::extra
@@ -225,18 +225,18 @@ if(ENABLE_WALLET)
 endif()
 
 if(ENABLE_IPC)
-  target_link_libraries(tidecoin_ipc_test
+  target_link_libraries(quidpay_ipc_test
     PRIVATE
       core_interface
       univalue
       Boost::headers
   )
 
-  target_sources(test_tidecoin
+  target_sources(test_quidpay
     PRIVATE
       ipc_tests.cpp
   )
-  target_link_libraries(test_tidecoin tidecoin_ipc_test tidecoin_ipc)
+  target_link_libraries(test_quidpay quidpay_ipc_test quidpay_ipc)
 endif()
 
 function(add_boost_test source_file)
@@ -254,7 +254,7 @@ function(add_boost_test source_file)
   )
   foreach(test_suite_name IN LISTS test_suite_macro)
     add_test(NAME ${test_suite_name}
-      COMMAND test_tidecoin --run_test=${test_suite_name} --catch_system_error=no --log_level=test_suite -- DEBUG_LOG_OUT
+      COMMAND test_quidpay --run_test=${test_suite_name} --catch_system_error=no --log_level=test_suite -- DEBUG_LOG_OUT
     )
     set_property(TEST ${test_suite_name} PROPERTY
       SKIP_REGULAR_EXPRESSION
@@ -265,8 +265,8 @@ function(add_boost_test source_file)
 endfunction()
 
 function(add_all_test_targets)
-  get_target_property(test_source_dir test_tidecoin SOURCE_DIR)
-  get_target_property(test_sources test_tidecoin SOURCES)
+  get_target_property(test_source_dir test_quidpay SOURCE_DIR)
+  get_target_property(test_sources test_quidpay SOURCES)
   foreach(test_source ${test_sources})
     cmake_path(IS_RELATIVE test_source result)
     if(result)
@@ -278,4 +278,4 @@ endfunction()
 
 add_all_test_targets()
 
-install_binary_component(test_tidecoin INTERNAL)
+install_binary_component(test_quidpay INTERNAL)

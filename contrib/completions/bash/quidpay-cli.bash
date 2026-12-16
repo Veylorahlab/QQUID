@@ -4,7 +4,7 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 # call $quidpay-cli for RPC
-_tidecoin_rpc() {
+_quidpay_rpc() {
     # determine already specified args necessary for RPC
     local rpcargs=()
     for i in ${COMP_LINE}; do
@@ -14,16 +14,16 @@ _tidecoin_rpc() {
                 ;;
         esac
     done
-    $tidecoin_cli "${rpcargs[@]}" "$@"
+    $quidpay_cli "${rpcargs[@]}" "$@"
 }
 
-_tidecoin_cli() {
+_quidpay_cli() {
     local cur prev words=() cword
-    local tidecoin_cli
+    local quidpay_cli
 
     # save and use original argument to invoke quidpay-cli for -help, help and RPC
     # as quidpay-cli might not be in $PATH
-    tidecoin_cli="$1"
+    quidpay_cli="$1"
 
     COMPREPLY=()
     _get_comp_words_by_ref -n = cur prev words cword
@@ -109,12 +109,12 @@ _tidecoin_cli() {
 
             # only parse -help if senseful
             if [[ -z "$cur" || "$cur" =~ ^- ]]; then
-                helpopts=$($tidecoin_cli -help 2>&1 | awk '$1 ~ /^-/ { sub(/=.*/, "="); print $1 }' )
+                helpopts=$($quidpay_cli -help 2>&1 | awk '$1 ~ /^-/ { sub(/=.*/, "="); print $1 }' )
             fi
 
             # only parse help if senseful
             if [[ -z "$cur" || "$cur" =~ ^[a-z] ]]; then
-                commands=$(_tidecoin_rpc help 2>/dev/null | awk '$1 ~ /^[a-z]/ { print $1; }')
+                commands=$(_quidpay_rpc help 2>/dev/null | awk '$1 ~ /^[a-z]/ { print $1; }')
             fi
 
             COMPREPLY=( $( compgen -W "$helpopts $commands" -- "$cur" ) )
@@ -127,7 +127,7 @@ _tidecoin_cli() {
             ;;
     esac
 } &&
-complete -F _tidecoin_cli quidpay-cli
+complete -F _quidpay_cli quidpay-cli
 
 # Local variables:
 # mode: shell-script

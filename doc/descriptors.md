@@ -1,9 +1,9 @@
-# Output Descriptors in Tidecoin
+# Output Descriptors in Quidpay
 
-Tidecoin supports output descriptors for describing script templates used by RPCs
+Quidpay supports output descriptors for describing script templates used by RPCs
 and descriptor wallets.
 
-This document describes Tidecoin descriptor behavior. It is intentionally
+This document describes Quidpay descriptor behavior. It is intentionally
 PQHD-first and does not describe disabled BIP32/xpub flows from legacy
 descriptor designs.
 
@@ -32,12 +32,12 @@ See the [multisig tutorial](multisig-tutorial.md) for a complete descriptor-wall
 and PSBT workflow, including constructing descriptors directly with
 `getdescriptorinfo` and signing with separate participant wallets.
 
-## Tidecoin-Specific Differences
+## Quidpay-Specific Differences
 
-- Descriptors are PQ-only. Keys must map to a recognized Tidecoin PQ scheme.
+- Descriptors are PQ-only. Keys must map to a recognized Quidpay PQ scheme.
 - BIP32/xpub/xprv descriptor keys are disabled.
 - Key origin metadata (`[fingerprint/path]`) is disabled in descriptor parsing.
-- Tidecoin adds `wsh512(...)` for witness v1 64-byte script-hash outputs.
+- Quidpay adds `wsh512(...)` for witness v1 64-byte script-hash outputs.
 - Ranged wallet descriptors are expected to use `pqhd(...)` with hardened
   wildcard derivation (`*h`).
 
@@ -75,7 +75,7 @@ Parser context rules:
 
 ### 1) Raw PQ public key (hex)
 
-`KEY` may be a hex-encoded Tidecoin public key. It must include a valid PQ
+`KEY` may be a hex-encoded Quidpay public key. It must include a valid PQ
 scheme prefix byte.
 
 ### 2) WIF private key
@@ -86,7 +86,7 @@ embedded in the descriptor input.
 The default WIF format contains the scheme-prefixed private key. Historical
 v0.18.3 Falcon-512 WIFs are also accepted: their Base58Check payload, after the
 network prefix, is 1281 raw private-key bytes, the byte `01`, and 897 raw
-public-key bytes. Neither key in that historical payload has a Tidecoin scheme
+public-key bytes. Neither key in that historical payload has a Quidpay scheme
 prefix. Import validates the embedded public key and requires it to match the
 public key derived from the private bytes; inconsistent pairs are rejected.
 
@@ -112,7 +112,7 @@ the target.
 
 ### 3) PQHD key expression
 
-Tidecoin descriptor wallets use `pqhd(...)`:
+Quidpay descriptor wallets use `pqhd(...)`:
 
 `pqhd(SEEDID32)/purposeh/cointypeh/schemeh/accounth/changeh/indexh`
 
@@ -161,7 +161,7 @@ custom descriptors may choose their own paths.
 
 ### Disabled key forms
 
-The following are intentionally unsupported in Tidecoin descriptor parsing:
+The following are intentionally unsupported in Quidpay descriptor parsing:
 
 - BIP32/xpub/xprv key expressions
 - key-origin bracket metadata (`[abcd1234/...]key`)

@@ -124,7 +124,7 @@ std::vector<std::pair<CTxDestination, CAmount>> ParseOutputs(const UniValue& out
             // this rejected-output path needs a lookup; unique outputs use value.
             CAmount amount{AmountFromValue(destinations.contains(destination) ? outputs[name_] : value)};
             if (!IsValidDestination(destination)) {
-                throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, std::string("Invalid Tidecoin address: ") + name_);
+                throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, std::string("Invalid Quidpay address: ") + name_);
             }
 
             if (!destinations.insert(destination).second) {

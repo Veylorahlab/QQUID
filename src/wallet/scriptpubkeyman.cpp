@@ -993,7 +993,7 @@ bool DescriptorScriptPubKeyMan::TopUpWithDB(WalletBatch& batch, unsigned int siz
     // SLH-DSA descriptors topped up to a small lookahead instead.
     if (const auto scheme{m_wallet_descriptor.descriptor->GetPQHDSchemePrefix()};
         scheme && *scheme == static_cast<uint8_t>(pq::SchemeId::SLHDSA_128S)) {
-        default_size = std::min<int64_t>(default_size, SLHDSA_KEYPOOL_SIZE);
+        default_size = std::min<int64_t>(default_size, m_wallet_descriptor.next_index == 0 ? SLHDSA_UNUSED_KEYPOOL_SIZE : SLHDSA_KEYPOOL_SIZE);
     }
     const int64_t target_size = expand_range ? (size > 0 ? size : default_size) : 0;
     if (target_size < 0 || target_size > std::numeric_limits<int32_t>::max()) return false;
@@ -1366,7 +1366,7 @@ bool DescriptorScriptPubKeyMan::UpdatePQHDOrigins(const FlatSigningProvider& pro
             // Compare locally known paths even when the caller requests no new
             // origins. Producer-supplied metadata never selects a derivation path.
             std::set<PSBTProprietary> expected;
-            if (!psbt::tidecoin::AddPQHDOrigin(expected, map_type, pubkey, info.seed_id, path)) return false;
+            if (!psbt::quidpay::AddPQHDOrigin(expected, map_type, pubkey, info.seed_id, path)) return false;
             const auto& entry = *expected.begin();
             if (const auto existing = updated.find(entry); existing != updated.end()) {
                 if (existing->value != entry.value) return false;

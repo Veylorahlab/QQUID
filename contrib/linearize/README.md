@@ -1,5 +1,5 @@
 # Linearize
-Construct a linear, no-fork, best version of the Tidecoin blockchain.
+Construct a linear, no-fork, best version of the Quidpay blockchain.
 
 ## Step 1: Download hash list
 

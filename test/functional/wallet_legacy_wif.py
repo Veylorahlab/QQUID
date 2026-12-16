@@ -30,7 +30,7 @@ class LegacyWIFTest(BitcoinTestFramework):
 
     def skip_test_if_missing_module(self):
         self.skip_if_no_wallet()
-        self.skip_if_no_tidecoin_tx()
+        self.skip_if_no_quidpay_tx()
 
     def run_test(self):
         node = self.nodes[0]

@@ -271,6 +271,11 @@ ChainTestingSetup::ChainTestingSetup(const ChainType chainType, TestOpts opts)
             // Use no worker threads while fuzzing to avoid non-determinism
             .worker_threads_num = EnableFuzzDeterminism() ? 0 : 2,
         };
+        // A test may ask for a minimum chain work with -minimumchainwork=<hex>.
+        // Without it the value of the chain parameters is used.
+        if (const auto min_work{m_node.args->GetArg("-minimumchainwork")}) {
+            chainman_opts.minimum_chain_work = UintToArith256(*Assert(uint256::FromUserHex(*min_work)));
+        }
         if (opts.min_validation_cache) {
             chainman_opts.script_execution_cache_bytes = 0;
             chainman_opts.signature_cache_bytes = 0;
@@ -377,7 +382,7 @@ TestChain100Setup::TestChain100Setup(
     TestOpts opts)
     : TestingSetup{ChainType::REGTEST, opts}
 {
-    // Ensure block timestamps are not "too new" relative to mock time. Tidecoin
+    // Ensure block timestamps are not "too new" relative to mock time. Quidpay
     // regtest genesis has a relatively recent timestamp, so use it as the base.
     SetMockTime(Params().GenesisBlock().nTime);
     // Deterministic PQ coinbase key for tests.
@@ -412,7 +417,7 @@ TestChain100Setup::TestChain100Setup(
     {
         LOCK(::cs_main);
         const std::string tip_hash{m_node.chainman->ActiveChain().Tip()->GetBlockHash().ToString()};
-        const std::string expected{"a6dbe194dc530a812550978d7e00b5a494ef0e8f8cef412328fa0c9145d8df1a"};
+        const std::string expected{"9b154e7ea0b14c69fec3589e4ebbba7f3ccf792dd133c703dcd0645612d238ba"};
         if (tip_hash != expected) {
             throw std::runtime_error(strprintf("TestChain100Setup unexpected tip hash (expected=%s actual=%s)", expected, tip_hash));
         }

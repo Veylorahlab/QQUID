@@ -71,23 +71,23 @@ Individual checks can be run directly, for example:
 test/lint/lint-files.py
 ```
 
-Tidecoin naming policy
+Quidpay naming policy
 ======================
 
-Active user/operator surfaces must use Tidecoin naming:
+Active user/operator surfaces must use Quidpay naming:
 - `quidpay.conf` (not `bitcoin.conf`)
 - `quidpayd` (not `bitcoind`)
-- `tidecoin-*` executables for CLI/tooling references
-- Tidecoin datadir and service identifiers in docs/templates
+- `quidpay-*` executables for CLI/tooling references
+- Quidpay datadir and service identifiers in docs/templates
 
 This is enforced by
-[`lint-tidecoin-naming.py`](/test/lint/lint-tidecoin-naming.py). Historical
+[`lint-quidpay-naming.py`](/test/lint/lint-quidpay-naming.py). Historical
 release notes under `doc/release-notes/**` are intentionally excluded.
 
 PQ implementation provenance policy
 ===================================
 
-Tidecoin-maintained PQ components under `src/pq/` are tracked by
+Quidpay-maintained PQ components under `src/pq/` are tracked by
 `src/pq/VERSIONS.toml`. Their frozen PQClean origin is preserved in
 `src/pq/upstream/`; routine checks do not depend on a remote repository.
 
@@ -125,7 +125,7 @@ is offline too. It never regenerates records to make a failing check pass.
 PQ script coverage scorecard
 ============================
 
-`test/lint/lint-pq-script-coverage.py` enforces Tidecoin's PQ script coverage
+`test/lint/lint-pq-script-coverage.py` enforces Quidpay's PQ script coverage
 lock-in:
 
 - required script category/polarity presence in `src/test/data/script_tests_pq.json`

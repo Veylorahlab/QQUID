@@ -133,7 +133,7 @@ static ChainstateLoadResult CompleteChainstateInitialization(
         case CoinsDBFormatState::LEGACY_SCRIPT_COMPRESSION:
             return RequireDatabaseReindex(chainman);
         case CoinsDBFormatState::UNSUPPORTED:
-            return {ChainstateLoadStatus::FAILURE_INCOMPATIBLE_DB, _("Unsupported chainstate format version. Use a compatible version of Tidecoin.")};
+            return {ChainstateLoadStatus::FAILURE_INCOMPATIBLE_DB, _("Unsupported chainstate format version. Use a compatible version of Quidpay.")};
         }
 
         // ReplayBlocks is a no-op if we cleared the coinsviewdb with -reindex or -reindex-chainstate
@@ -203,7 +203,7 @@ ChainstateLoadResult LoadChainstate(ChainstateManager& chainman, const CacheSize
         return {ChainstateLoadStatus::FAILURE, _("Error loading block database")};
     }
     if (database_version && *database_version != BlockTreeDB::DATABASE_FORMAT_VERSION) {
-        return {ChainstateLoadStatus::FAILURE_INCOMPATIBLE_DB, _("Unsupported database format version. Use a compatible version of Tidecoin.")};
+        return {ChainstateLoadStatus::FAILURE_INCOMPATIBLE_DB, _("Unsupported database format version. Use a compatible version of Quidpay.")};
     }
     if (!database_version && !chainman.m_blockman.BlockIndexWasWiped()) {
         const auto& datadir = chainman.m_options.datadir;

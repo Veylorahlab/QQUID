@@ -1,11 +1,11 @@
 {
-  "source": "oldtidecoin v0.18.3",
+  "source": "legacy base implementation v0.18.3",
   "generation_mode": "daemon startup autocreate (no RPC interaction)",
   "network": "main (offline)",
-  "datadir_used": "/tmp/tide_fixture_seed0183",
+  "datadir_used": "/tmp/base_fixture_seed0183",
   "rpc_port_used": 28955,
   "p2p_port_used": 28956,
-  "known_issue": "oldtidecoin regtest/testnet RPC warmup hangs on this toolchain; fixtures generated via startup-autocreated wallets",
+  "known_issue": "legacy base implementation regtest/testnet RPC warmup hangs on this toolchain; fixtures generated via startup-autocreated wallets",
   "wallets": [
     {
       "name": "legacy_0_18_3_bdb_autocreated_a",

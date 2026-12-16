@@ -28,7 +28,7 @@ NetworkStyle::NetworkStyle(const QString &_appName, const int iconColorHueShift,
     titleAddText(qApp->translate("SplashScreen", _titleAddText))
 {
     // load pixmap
-    QPixmap pixmap(":/icons/tidecoin");
+    QPixmap pixmap(":/icons/quidpay");
 
     if(iconColorHueShift != 0 && iconColorSaturationReduction != 0)
     {

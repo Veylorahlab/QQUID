@@ -1,20 +1,21 @@
 # Quidpay
 
-Quidpay is a CPU-mined, post-quantum cryptocurrency forked from Tidecoin Core 1.0.0
-(MIT licence, upstream commit `7cd86e4`). This file lists every place Quidpay
-deliberately differs from Tidecoin, and how it is designed to resist known
+Quidpay is a CPU-mined, post-quantum cryptocurrency derived from Bitcoin Core
+(MIT licence). This file lists every place Quidpay
+deliberately differs from the base code, and how it is designed to resist known
 quantum attacks. No part of Quidpay has had an independent audit yet.
 
 ## Launch rules
 
-| Rule | Quidpay | Tidecoin |
+| Rule | Quidpay | Base code |
 | --- | --- | --- |
 | Supply cap | None. Permanent tail emission (see below). `MAX_MONEY` is 200,000,000 QPAY, a per-amount sanity bound only | 21,000,000 cap |
-| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever | Quarters until zero, 262,800 blocks |
+| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever. Rises in equal steps over the first 1,440 blocks (see Fair launch) | Quarters until zero, 262,800 blocks |
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
 | Proof of work | yespower 1.0 (N=2048, r=8), personalization `Quidpay-yespower-v1` | yespower 1.0, no personalization |
-| Difficulty adjustment | Every block from block 1 (17-block average, see below) | Every 7,200 blocks until AuxPoW |
+| Difficulty adjustment | Every block from block 1 (17-block average, 8-block average for the first 1,440 blocks, see below) | Every 7,200 blocks until AuxPoW |
+| Launch | No block before the launch time; block 1 starts at about 1,200,000 hashes (see Fair launch) | Minimum difficulty from genesis |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
 | Signature schemes | Falcon-512/1024, ML-DSA-44/65/87, **SLH-DSA-SHAKE-128s** | Falcon-512 only until AuxPoW |
@@ -62,7 +63,7 @@ amount (an output, a transaction's inputs or outputs, a fee). It is set to
 sums (64 transactions at up to 2 × `MAX_MONEY`) still fit in 64 bits, checked
 by a `static_assert` in `src/txmempool.cpp`.
 
-`nPQRulesStartHeight` (in `src/consensus/params.h`) splits Tidecoin's single
+`nPQRulesStartHeight` (in `src/consensus/params.h`) splits the base code's single
 "AuxPoW era" into two switches. The post-quantum script and signature rules
 (strict PQ verification, witness v1 512-bit, `OP_SHA512`, all signature schemes)
 apply from block 0. AuxPoW, which would switch proof of work to scrypt and let
@@ -150,7 +151,7 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
 - Sizes: public key 32 bytes, signature 7,856 bytes. A one-input payment is
   about 2,150 vbytes. Signing takes about 1 second per input; verifying about 1 ms.
 - Key generation takes about 0.1 s, so SLH-DSA descriptors keep a 50-key
-  lookahead instead of 1,000.
+  lookahead instead of 1,000 (5 keys until the first address is used).
 - Use it: `setpqhdpolicy slh-dsa-128s slh-dsa-128s`, then `getnewaddress`.
 - Slow spends: a wallet spending 50 SLH-DSA coins needs close to a minute to
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
@@ -160,6 +161,40 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   slowest of all the schemes. The signature check cost limit (see "Signature
   check cost limit" below) covers it like every other scheme.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
+
+## Choosing a signature scheme per address
+
+New addresses use ML-DSA-87. That default does not change. A user can ask for
+another scheme for a single address; the consensus rules already accept every
+scheme, so this is a wallet choice only.
+
+| Choice | Scheme | One-input payment | Meant for |
+| --- | --- | --- | --- |
+| Standard (default) | ML-DSA-87 | about 1,920 vB | everything, unless you choose otherwise |
+| Everyday, smaller fees | ML-DSA-65 | about 1,430 vB | frequent, smaller payments |
+| Long-term savings | SLH-DSA-SHAKE-128s | about 2,090 vB | coins that rarely move; hash-based, slower to sign |
+
+- Command line: `getnewaddress "" "bech32pq" "ml-dsa-65"` or
+  `"slh-dsa-128s"`; `getrawchangeaddress "bech32pq" "ml-dsa-65"`. Leave the
+  scheme out for the default. `setpqhdpolicy` changes the default of a wallet.
+- Graphical wallet: the Receive tab has a list with the three choices above
+  and a one-line explanation of each.
+- Fees: the wallet sizes each input from its own scheme before signing, so the
+  fee follows the real size. One transaction can spend coins of different
+  schemes together.
+- Keys: every scheme is derived from the same wallet seed, on its own path.
+- **Backups.** Every wallet holds receive and change keys for all three
+  choices from the moment it is created, so a backup made at any time restores
+  the coins of all three, with no extra step. A wallet made by an earlier
+  version gets the missing ones added the next time it is opened. Only an
+  encrypted wallet from an earlier version needs one step: unlock it once and
+  run `rescanblockchain`.
+- Cost: opening a wallet takes a little longer (about 4 seconds instead of
+  about 2.5 on a small test machine). An SLH-DSA choice that has never been
+  used keeps only 5 addresses ready instead of 50, because these keys are slow
+  to make; it grows to 50 once the first address is handed out.
+
+`test/functional/wallet_scheme_choice.py` covers all of the above.
 
 ## Signature check cost limit
 
@@ -201,7 +236,7 @@ For comparison, a block full of ordinary one-signature spends takes about
 
 Code: `SigCheckWeight` and `CheckPQSignatureLimited` in
 `src/script/interpreter.cpp`. Tests: `src/test/sig_check_limit_tests.cpp`.
-Benchmark: `bench_tidecoin -filter='SigCheck.*'` (each prints the input weight
+Benchmark: `bench_quidpay -filter='SigCheck.*'` (each prints the input weight
 and sigop count it uses).
 
 ## No stealth addresses
@@ -228,7 +263,7 @@ do against known quantum attacks. None of it has been independently audited yet
 | Spending signatures | Designed to resist known quantum attacks; independent audit pending | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
 | Strongest default | Designed to resist known quantum attacks; independent audit pending | New wallets use ML-DSA-87 (category 5). |
 | Backup if lattices fall | Designed to resist known quantum attacks; independent audit pending | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
-| Falcon-512 legacy signing bug | Not accepted on Quidpay; independent audit pending | Tidecoin's pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
+| Falcon-512 legacy signing bug | Not accepted on Quidpay; independent audit pending | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
 | Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are designed to resist known quantum attacks at a lower security level. Wallets never pick them by default. A soft fork could retire them later. |
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
 | Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
@@ -244,7 +279,7 @@ The smallest unit, 0.00000001 QPAY, is called a **quidlet** (Bitcoin's "satoshi"
 RPC help, fee-rate units (`quidlet/vB`, `QPAY/kvB`) and the GUI unit list use the
 new names. Internal variable names are unchanged.
 
-| Setting | Tidecoin | Quidpay |
+| Setting | Base code | Quidpay |
 |---|---|---|
 | Minimum relay fee (`DEFAULT_MIN_RELAY_TX_FEE`) | 0.1 quidlet/vB | 1 quidlet/vB |
 | Incremental relay fee (RBF, mempool trim) | 0.1 quidlet/vB | 1 quidlet/vB |
@@ -263,13 +298,14 @@ by 10.
 
 Quidpay retargets difficulty every block from block 1 (`nPerBlockRetargetHeight
 = 0` on mainnet and testnet; `UsePerBlockRetarget` in `src/pow.cpp`). It uses
-the per-block rule Tidecoin reserved for its AuxPoW era: the average target of
+the per-block rule the base code reserved for its AuxPoW era: the average target of
 the last 17 blocks, scaled by their median-time-past timespan, damped by a
 factor of 4. Each new target must stay between 84% and 132% of the average
 target (at most about 19% more difficulty or about 24% less per block). The
-first 17 blocks use the minimum difficulty.
+first 1,440 blocks use an 8-block average and start from the launch target
+instead of the minimum difficulty (see Fair launch).
 
-Tidecoin's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
+The base code's pre-AuxPoW rule retargeted once every 7,200 blocks (5 days). On a
 new chain it had three problems: its 256-bit multiplication overflows while
 difficulty is low, so difficulty jumped thousands of times at the first
 retarget and could not fall again; whoever mined first could take the first
@@ -278,7 +314,8 @@ difficulty and left could stall the chain for weeks. The per-block rule
 never multiplies a target large enough to overflow. Full block validation
 checks every header's target exactly. Before that, initial header sync
 (`HeadersSyncState`) only screens headers to limit denial of service: it
-skips the first averaging window, compares later headers with the moving
+skips the first 1,440 blocks and the averaging window after them (full
+validation checks those), compares later headers with the moving
 average, and accepts a mismatch that stays within the per-block bound
 (`PermittedDifficultyTransition`). That bound divides before it multiplies,
 so it also works at the minimum difficulty.
@@ -287,12 +324,67 @@ Simulated on the same formula:
 
 | Case | Old rule | Per-block rule |
 | --- | --- | --- |
-| Blocks mined before block times reach about 40 s, from launch | 7,200 | about 270 (1 kH/s) to 750 (10 MH/s) |
+| Blocks mined before block times reach 30 s, from launch, with 100 times the hashrate the launch target assumes | 7,200 | about 110 (13 minutes) |
 | Hashrate 10 times the normal level for 300 blocks, then leaves | about 20 days of 4-minute blocks | about 6 hours, longest block about 26 minutes |
 | Hashrate 3 times the normal level, then leaves | about 15 days of 3-minute blocks | about 2 hours |
 
 Testnet also allows a minimum-difficulty block when no block has been found for
 6 block intervals. Regtest is unchanged.
+
+## Fair launch
+
+Four consensus rules shape the first day. They apply on mainnet and testnet;
+regtest has them off unless a test switches them on (`-launchtime`,
+`-slowstartblocks`). The genesis block is unchanged.
+
+**Launch time.** A block at height 1 or above is invalid if its timestamp is
+before `nLaunchTime` (`QUIDPAY_MAIN_LAUNCH_TIME` in
+`src/kernel/chainparams.cpp`). The check is on the block's own timestamp, so
+the median-time-past rule cannot be used to get around it. Nodes also reject
+timestamps more than 2 hours ahead of their clock, so no node accepts block 1
+earlier than 2 hours before the launch time. The constant is a placeholder
+(1 January 2100) until the release is built; until it is set, nobody can mine a
+valid mainnet block. Testnet's launch time is its genesis time.
+
+What this rule does not do: it cannot stop someone who has the final software
+from mining blocks in private before the launch, with timestamps at or after
+the launch time, and publishing them when the launch time arrives. The window
+for that is the time between publishing the launch time and the launch itself,
+so keep it short, and publish the release and the launch time to everyone at
+once. The slow start and the starting difficulty below limit what such a head
+start is worth.
+
+**Slow start.** The subsidy of heights 1 to 1,440 is `40 QPAY * height / 1440`,
+rounded down to a whole quidlet: 0.02777777 QPAY at height 1, 20 QPAY at height
+720 and the full 40 QPAY at height 1,440. The first 1,440 blocks pay
+28,819.99999360 QPAY in total instead of 57,600. Nothing else moves: the
+stages still end at heights 512,500, 1,537,500 and 3,587,500, and every height
+from 1,440 on pays what it paid before. The schedule is not shifted to make up
+for the slow start, because the supply has no cap to preserve and unshifted
+boundaries keep every published height and date true; total issuance is
+28,780.00000640 QPAY lower.
+
+**Starting difficulty.** Block 1 has the target `powStartLimit` (compact
+`0x1e0dfb23`), about 1,200,000 hashes, instead of the easiest target `powLimit`
+(about 128 hashes). That is one block a minute at 20,000 hashes per second:
+roughly one high-end desktop processor, or a handful of ordinary computers. A
+server thread measured about 900 hashes per second. `powLimit` is unchanged, so
+difficulty can still fall all the way if few miners turn up: in simulation,
+with a tenth of the assumed hashrate block 1 takes about 10 minutes and blocks
+are back within twice the target spacing after 27 blocks (about 2 hours); with
+a hundredth, block 1 takes about 100 minutes and recovery takes about a day.
+Testnet starts at about 2,048 hashes.
+
+**Short early window.** For heights 1 to 1,440 the retarget averages 8 blocks
+instead of 17. The first blocks have less history than the window needs, so the
+missing blocks count as blocks at the launch target that arrived exactly on
+time, and the gap between genesis and block 1 is ignored. Difficulty therefore
+moves from block 2 on. In simulation, with 100 times the assumed hashrate from
+the first second, block times reach half the target spacing after 109 blocks,
+13 minutes after launch (213 blocks and 26 minutes with the 17-block window).
+The per-block limits (at most 16% harder, 32% easier) are the same in both
+windows, and the calculation still divides before it multiplies
+(`GetNextWorkRequiredLaunch` in `src/pow.cpp`).
 
 ## Limits on changing transaction ids
 
@@ -351,7 +443,6 @@ watching the network, not by code alone.
 
 ## Still to do before launch
 
-- Rename binaries and remaining "Tidecoin" strings.
 - DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).
 - Run the full functional test suite and fix fallout from the changed defaults.
 - Independent security audit: see `doc/quidpay-audit-scope.md`.

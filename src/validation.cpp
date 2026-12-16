@@ -1,9 +1,10 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-present The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#include <tidecoin-build-config.h> // IWYU pragma: keep
+#include <quidpay-build-config.h> // IWYU pragma: keep
 
 #include <validation.h>
 
@@ -71,6 +72,7 @@
 #include <cassert>
 #include <chrono>
 #include <deque>
+#include <map>
 #include <numeric>
 #include <optional>
 #include <ranges>
@@ -1984,6 +1986,15 @@ CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
     CAmount nSubsidy = 40 * COIN;
     // Subsidy quarters each step with a doubling interval schedule.
     nSubsidy >>= (halvings * 2);
+
+    // Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
+    // rises in equal steps and reaches the full amount at the last of them.
+    // The schedule above is not shifted, so every later height pays what it
+    // paid before. At most 40 * COIN * 2^31, which fits in 64 bits.
+    const int64_t slow_start{consensusParams.nSubsidySlowStartBlocks};
+    if (height >= 1 && height < slow_start) {
+        nSubsidy = nSubsidy * height / slow_start;
+    }
     return nSubsidy;
 }
 
@@ -3959,7 +3970,9 @@ namespace {
 //! manager, so it cannot grow without limit or outlive the chain it describes.
 constexpr size_t MAX_BLOCK_WEIGHT_CACHE_ENTRIES{10'000};
 GlobalMutex g_block_weight_cache_mutex;
-std::unordered_map<uint256, uint64_t, SaltedUint256Hasher> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
+//! An ordered map: it needs no hasher, so nothing draws from the random number
+//! generator while static objects are being initialised.
+std::map<uint256, uint64_t> g_block_weight_cache GUARDED_BY(g_block_weight_cache_mutex);
 
 /** Work out N for the block after pindex_prev. `complete` is false when an
  *  ancestor's weight is not known yet (its block has not been received). Only
@@ -4529,6 +4542,14 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     // Check timestamp against prev
     if (block.GetBlockTime() <= pindexPrev->GetMedianTimePast())
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "time-too-old", "block's timestamp is too early");
+
+    // Quidpay fair launch: no block after genesis may carry a timestamp before
+    // the launch time. The check is on the block's own timestamp, so no choice
+    // of earlier timestamps (median-time-past) can get around it. Together with
+    // the limit on timestamps in the future, a node only accepts block 1 once
+    // its own clock is within that limit of the launch time.
+    if (consensusParams.nLaunchTime > 0 && block.GetBlockTime() < consensusParams.nLaunchTime)
+        return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "time-before-launch", "block's timestamp is before the launch time");
 
     // Testnet and regtest only: Check timestamp against prev for difficulty-adjustment
     // blocks to prevent timewarp attacks (see https://github.com/bitcoin/bitcoin/pull/15482).

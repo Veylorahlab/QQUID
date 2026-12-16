@@ -28,6 +28,13 @@ std::optional<arith_uint256> DeriveTarget(unsigned int nBits, const uint256 pow_
 
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params&);
 unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params&);
+/** The per-block retarget: scale the average target of the averaging window by
+ *  the damped and clamped time the window took, dividing before multiplying. */
+unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg, int64_t nLastBlockTime, int64_t nFirstBlockTime, const Consensus::Params& params);
+/** The same calculation for an averaging window of `window` blocks. */
+unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg, int64_t nLastBlockTime, int64_t nFirstBlockTime, const Consensus::Params& params, int64_t window);
+/** Quidpay fair launch: the target of the block after pindexLast (see doc/quidpay.md). */
+unsigned int GetNextWorkRequiredLaunch(const CBlockIndex* pindexLast, const Consensus::Params& params);
 
 /** Returns true once the post-AuxPoW proof-of-work rules are active at the candidate height. */
 bool UsePostAuxpowPowRules(const Consensus::Params& params, int candidate_height);

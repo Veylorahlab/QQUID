@@ -1,6 +1,6 @@
-# Tidecoin-Specific RPC Commands
+# Quidpay-Specific RPC Commands
 
-This document covers RPC commands that are specific to Tidecoin extensions, in
+This document covers RPC commands that are specific to Quidpay extensions, in
 particular AuxPoW merge-mining flows and PQHD wallet policy/seed management.
 
 ## Overview
@@ -24,13 +24,13 @@ particular AuxPoW merge-mining flows and PQHD wallet policy/seed management.
 Create a merge-mining candidate with a specified payout address.
 
 ```bash
-quidpay-cli createauxblock "<tidecoin_address>"
+quidpay-cli createauxblock "<quidpay_address>"
 ```
 
 Example:
 
 ```bash
-quidpay-cli createauxblock "tTidecoinAddressHere"
+quidpay-cli createauxblock "tQuidpayAddressHere"
 ```
 
 Notes:
@@ -109,7 +109,7 @@ Accepted scheme inputs:
 
 - Name forms such as `falcon-512`, `falcon1024`, `mldsa44`, `mldsa65`,
   `mldsa87`
-- Numeric scheme prefix byte (0-255) for a known Tidecoin PQ scheme
+- Numeric scheme prefix byte (0-255) for a known Quidpay PQ scheme
 
 Returns selected scheme ids and names.
 
@@ -231,7 +231,7 @@ Returns removed `seed_id` and `removed=true` on success.
 
 ## Related RPC Options
 
-These are not separate commands, but Tidecoin-specific options on existing RPCs:
+These are not separate commands, but Quidpay-specific options on existing RPCs:
 
 - `getaddressinfo` option `include_pqhd_origin`
 - `walletprocesspsbt` option `include_pqhd_origins`

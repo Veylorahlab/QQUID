@@ -15,7 +15,7 @@ target_link_libraries(test_fuzz
   PRIVATE
     core_interface
     test_util
-    tidecoin_node
+    quidpay_node
     Boost::headers
 )
 

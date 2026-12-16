@@ -52,10 +52,10 @@ set(CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
   CMAKE_CXX_LINK_EXECUTABLE
 )
 
-project(Tidecoin
+project(Quidpay
   VERSION ${CLIENT_VERSION_MAJOR}.${CLIENT_VERSION_MINOR}.${CLIENT_VERSION_BUILD}
   DESCRIPTION "Post-quantum cryptocurrency"
-  HOMEPAGE_URL "https://tidecoin.org/"
+  HOMEPAGE_URL "https://quidpay.org/"
   LANGUAGES NONE
 )
 
@@ -66,7 +66,7 @@ endif()
 
 set(COPYRIGHT_HOLDERS "The %s developers")
 set(COPYRIGHT_HOLDERS_FINAL "The ${CLIENT_NAME} developers")
-set(CLIENT_BUGREPORT "https://github.com/tidecoin/tidecoin/issues")
+set(CLIENT_BUGREPORT "https://github.com/Veylorahlab/QQUID/issues")
 
 #=============================
 # Language setup
@@ -97,17 +97,17 @@ endif()
 #=============================
 include(CMakeDependentOption)
 # When adding a new option, end the <help_text> with a full stop for consistency.
-option(BUILD_TIDECOIN_BIN "Build tidecoin executable." ON)
+option(BUILD_QUIDPAY_BIN "Build quidpay executable." ON)
 option(BUILD_DAEMON "Build quidpayd executable." ON)
 option(BUILD_GUI "Build quidpay-qt executable." OFF)
 option(BUILD_CLI "Build quidpay-cli executable." ON)
 
-option(BUILD_TESTS "Build test_tidecoin and other unit test executables." ON)
+option(BUILD_TESTS "Build test_quidpay and other unit test executables." ON)
 option(BUILD_TX "Build quidpay-tx executable." ${BUILD_TESTS})
 option(BUILD_UTIL "Build quidpay-util executable." ${BUILD_TESTS})
 
 option(BUILD_UTIL_CHAINSTATE "Build experimental quidpay-chainstate executable." OFF)
-option(BUILD_KERNEL_LIB "Build experimental tidecoinkernel library." ${BUILD_UTIL_CHAINSTATE})
+option(BUILD_KERNEL_LIB "Build experimental quidpaykernel library." ${BUILD_UTIL_CHAINSTATE})
 
 option(ENABLE_WALLET "Enable wallet." ON)
 if(ENABLE_WALLET)
@@ -154,7 +154,7 @@ if(ENABLE_IPC AND WITH_EXTERNAL_LIBMULTIPROCESS)
   )
 endif()
 
-cmake_dependent_option(BUILD_GUI_TESTS "Build test_tidecoin-qt executable." ON "BUILD_GUI;BUILD_TESTS" OFF)
+cmake_dependent_option(BUILD_GUI_TESTS "Build test_quidpay-qt executable." ON "BUILD_GUI;BUILD_TESTS" OFF)
 if(BUILD_GUI)
   set(qt_components Core Gui Widgets LinguistTools)
   if(ENABLE_WALLET)
@@ -173,7 +173,7 @@ if(BUILD_GUI)
   unset(qt_components)
 endif()
 
-option(BUILD_BENCH "Build bench_tidecoin executable." OFF)
+option(BUILD_BENCH "Build bench_quidpay executable." OFF)
 option(BUILD_FUZZ_BINARY "Build fuzz binary." OFF)
 option(BUILD_FOR_FUZZING "Build for fuzzing. Enabling this will disable all other targets and override BUILD_FUZZ_BINARY." OFF)
 
@@ -208,7 +208,7 @@ target_link_libraries(core_interface INTERFACE
 
 if(BUILD_FOR_FUZZING)
   message(WARNING "BUILD_FOR_FUZZING=ON will disable all other targets and force BUILD_FUZZ_BINARY=ON.")
-  set(BUILD_TIDECOIN_BIN OFF)
+  set(BUILD_QUIDPAY_BIN OFF)
   set(BUILD_DAEMON OFF)
   set(BUILD_CLI OFF)
   set(BUILD_TX OFF)
@@ -709,27 +709,27 @@ message("\n")
 message("Configure summary")
 message("=================")
 message("Executables:")
-message("  tidecoin ............................ ${BUILD_TIDECOIN_BIN}")
+message("  quidpay ............................ ${BUILD_QUIDPAY_BIN}")
 message("  quidpayd ........................... ${BUILD_DAEMON}")
 if(BUILD_DAEMON AND ENABLE_IPC)
-  set(tidecoin_daemon_status ON)
+  set(quidpay_daemon_status ON)
 else()
-  set(tidecoin_daemon_status OFF)
+  set(quidpay_daemon_status OFF)
 endif()
-message("  quidpay-node (multiprocess)........ ${tidecoin_daemon_status}")
+message("  quidpay-node (multiprocess)........ ${quidpay_daemon_status}")
 message("  quidpay-qt (GUI) ................... ${BUILD_GUI}")
 if(BUILD_GUI AND ENABLE_IPC)
-  set(tidecoin_gui_status ON)
+  set(quidpay_gui_status ON)
 else()
-  set(tidecoin_gui_status OFF)
+  set(quidpay_gui_status OFF)
 endif()
-message("  quidpay-gui (GUI, multiprocess) .... ${tidecoin_gui_status}")
+message("  quidpay-gui (GUI, multiprocess) .... ${quidpay_gui_status}")
 message("  quidpay-cli ........................ ${BUILD_CLI}")
 message("  quidpay-tx ......................... ${BUILD_TX}")
 message("  quidpay-util ....................... ${BUILD_UTIL}")
 message("  quidpay-wallet ..................... ${BUILD_WALLET_TOOL}")
 message("  quidpay-chainstate (experimental) .. ${BUILD_UTIL_CHAINSTATE}")
-message("  libtidecoinkernel (experimental) .... ${BUILD_KERNEL_LIB}")
+message("  libquidpaykernel (experimental) .... ${BUILD_KERNEL_LIB}")
 message("Optional features:")
 message("  wallet support ...................... ${ENABLE_WALLET}")
 message("  external signer ..................... ${ENABLE_EXTERNAL_SIGNER}")
@@ -748,9 +748,9 @@ message("  USDT tracing ........................ ${WITH_USDT}")
 message("  QR code (GUI) ....................... ${WITH_QRENCODE}")
 message("  DBus (GUI) .......................... ${WITH_DBUS}")
 message("Tests:")
-message("  test_tidecoin ....................... ${BUILD_TESTS}")
-message("  test_tidecoin-qt .................... ${BUILD_GUI_TESTS}")
-message("  bench_tidecoin ...................... ${BUILD_BENCH}")
+message("  test_quidpay ....................... ${BUILD_TESTS}")
+message("  test_quidpay-qt .................... ${BUILD_GUI_TESTS}")
+message("  bench_quidpay ...................... ${BUILD_BENCH}")
 message("  fuzz binary ......................... ${BUILD_FUZZ_BINARY}")
 message("")
 if(CMAKE_CROSSCOMPILING)

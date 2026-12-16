@@ -60,7 +60,7 @@ START_HEIGHT = 199
 SNAPSHOT_BASE_HEIGHT = 299
 FINAL_HEIGHT = 399
 COMPLETE_IDX = {'synced': True, 'best_block_height': FINAL_HEIGHT}
-EXPECTED_TXOUTSET_HASH_299 = "127bbb92ff31cd9bc4a23f63d15841f2c1b9eac91b43db9a9a10853365f25c9e"
+EXPECTED_TXOUTSET_HASH_299 = "09a82c1be5bcc5f679eb8d0803c30db16e3bb6cb5444bcddf9da979cd02a60e1"
 
 
 class AssumeutxoTest(BitcoinTestFramework):
@@ -155,7 +155,7 @@ class AssumeutxoTest(BitcoinTestFramework):
         cases = [
             # (content, offset, wrong_hash, custom_message)
             [b"\xff" * 32, 0, None, None],  # wrong outpoint hash
-            [(2).to_bytes(1, "little"), 32, None, "Bad snapshot format or truncated snapshot after deserializing 1 coins."],  # wrong txid coins count
+            [(2).to_bytes(1, "little"), 32, None, "Bad snapshot data after deserializing 1 coins."],  # wrong txid coins count
             [b"\xfd\xff\xff", 32, None, "Mismatch in coins count in snapshot metadata and actual snapshot data"],  # txid coins count exceeds coins left
             [b"\x01", 33, None, None],  # wrong outpoint index
             [b"\x82", 34, None, None],  # wrong coin code VARINT
@@ -506,7 +506,7 @@ class AssumeutxoTest(BitcoinTestFramework):
         dump_output4 = n0.dumptxoutset(path='utxos4.dat', rollback=prev_snap_height)
         assert_equal(
             dump_output4['txoutset_hash'],
-            "f91970a0cf438f7c87a0d095948304ffc0d810df7a0d50482d5005afccab5575")
+            "067be353b02f0bd96a0d69fc3f90cbe0c5a4059ea422e649d6aa384217342214")
         assert_not_equal(sha256sum_file(dump_output['path']), sha256sum_file(dump_output4['path']))
 
         # Use a hash instead of a height

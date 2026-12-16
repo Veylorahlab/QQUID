@@ -152,7 +152,7 @@ class ValidateAddressMainTest(BitcoinTestFramework):
         res = self.nodes[0].validateaddress(addr)
         assert_equal(res["isvalid"], False)
         if res["error"] != error_str:
-            # Tidecoin rejects non-network HRP strings earlier in DecodeDestination,
+            # Quidpay rejects non-network HRP strings earlier in DecodeDestination,
             # which maps many Bitcoin-vector failures to one generic decode error.
             assert res["error"] in {
                 "Invalid or unsupported Segwit (Bech32) or Base58 encoding.",

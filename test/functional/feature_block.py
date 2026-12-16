@@ -58,10 +58,10 @@ from test_framework.wallet_util import generate_keypair, sign_tx_with_key
 from data import invalid_txs
 
 
-# Tide consensus script limits (src/script/script.h).
-TIDE_MAX_SCRIPT_ELEMENT_SIZE = 8192
-TIDE_MAX_SCRIPT_SIZE = 65536
-TIDE_MAX_COINBASE_SCRIPTSIG_SIZE = 106
+# Quidpay consensus script limits (src/script/script.h).
+QUIDPAY_MAX_SCRIPT_ELEMENT_SIZE = 8192
+QUIDPAY_MAX_SCRIPT_SIZE = 65536
+QUIDPAY_MAX_COINBASE_SCRIPTSIG_SIZE = 106
 
 #  Use this class for tests that require behavior other than normal p2p behavior.
 #  For now, it is used to serialize a bloated varint (b64).
@@ -123,10 +123,10 @@ class FullBlockTest(BitcoinTestFramework):
 
         # Add gigantic boundary scripts that respect all other limits.
         # Keep the original intent: one exactly at consensus limit, one byte above.
-        max_valid_script = CScript([b'\x01' * TIDE_MAX_SCRIPT_ELEMENT_SIZE] * 7 + [b'\x01' * 8168])
-        assert_equal(len(max_valid_script), TIDE_MAX_SCRIPT_SIZE)
-        min_invalid_script = CScript([b'\x01' * TIDE_MAX_SCRIPT_ELEMENT_SIZE] * 7 + [b'\x01' * 8169])
-        assert_equal(len(min_invalid_script), TIDE_MAX_SCRIPT_SIZE + 1)
+        max_valid_script = CScript([b'\x01' * QUIDPAY_MAX_SCRIPT_ELEMENT_SIZE] * 7 + [b'\x01' * 8168])
+        assert_equal(len(max_valid_script), QUIDPAY_MAX_SCRIPT_SIZE)
+        min_invalid_script = CScript([b'\x01' * QUIDPAY_MAX_SCRIPT_ELEMENT_SIZE] * 7 + [b'\x01' * 8169])
+        assert_equal(len(min_invalid_script), QUIDPAY_MAX_SCRIPT_SIZE + 1)
 
         b0 = self.next_block(0, additional_output_scripts=[max_valid_script, min_invalid_script])
         self.save_spendable_output()
@@ -402,7 +402,7 @@ class FullBlockTest(BitcoinTestFramework):
         # Now try a too-large-coinbase script
         self.move_tip(15)
         b28 = self.next_block(28, spend=out[6])
-        b28.vtx[0].vin[0].scriptSig = b'\x00' * (TIDE_MAX_COINBASE_SCRIPTSIG_SIZE + 1)
+        b28.vtx[0].vin[0].scriptSig = b'\x00' * (QUIDPAY_MAX_COINBASE_SCRIPTSIG_SIZE + 1)
         b28 = self.update_block(28, [])
         self.send_blocks([b28], success=False, reject_reason='bad-cb-length', reconnect=True)
 
@@ -414,8 +414,8 @@ class FullBlockTest(BitcoinTestFramework):
         self.move_tip(23)
         b30 = self.next_block(30)
         b30.vtx[0].vin[0].scriptSig = bytes(b30.vtx[0].vin[0].scriptSig)  # Convert CScript to raw bytes
-        b30.vtx[0].vin[0].scriptSig += b'\x00' * (TIDE_MAX_COINBASE_SCRIPTSIG_SIZE - len(b30.vtx[0].vin[0].scriptSig))  # Fill with 0s
-        assert_equal(len(b30.vtx[0].vin[0].scriptSig), TIDE_MAX_COINBASE_SCRIPTSIG_SIZE)
+        b30.vtx[0].vin[0].scriptSig += b'\x00' * (QUIDPAY_MAX_COINBASE_SCRIPTSIG_SIZE - len(b30.vtx[0].vin[0].scriptSig))  # Fill with 0s
+        assert_equal(len(b30.vtx[0].vin[0].scriptSig), QUIDPAY_MAX_COINBASE_SCRIPTSIG_SIZE)
         b30 = self.update_block(30, [])
         self.send_blocks([b30], True)
         self.save_spendable_output()
@@ -508,7 +508,7 @@ class FullBlockTest(BitcoinTestFramework):
         b39_outputs = 0
         b39_sigops_per_output = 6
 
-        # Tidecoin is PQ-only. Keep sigop accounting identical (6 CHECKSIG ops)
+        # Quidpay is PQ-only. Keep sigop accounting identical (6 CHECKSIG ops)
         # while avoiding legacy P2SH signature satisfaction requirements.
         redeem_script = CScript([OP_FALSE, OP_IF] + [OP_CHECKSIG] * b39_sigops_per_output + [OP_ENDIF, OP_TRUE])
         p2sh_script = script_to_p2sh_script(redeem_script)
@@ -682,7 +682,7 @@ class FullBlockTest(BitcoinTestFramework):
         self.move_tip(44)
         b47 = self.next_block(47)
         target = uint256_from_compact(b47.nBits)
-        # In Tidecoin tests, block.solve() uses scrypt PoW. In upstream Bitcoin,
+        # In Quidpay tests, block.solve() uses scrypt PoW. In upstream Bitcoin,
         # PoW validity is checked against the header hash. Build an invalid block
         # for whichever PoW metric this test framework exposes.
         if hasattr(b47, "scrypt_pow_int"):

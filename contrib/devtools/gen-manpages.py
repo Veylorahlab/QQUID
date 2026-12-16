@@ -46,7 +46,7 @@ builddir = os.getenv('BUILDDIR', os.path.join(topdir, 'build'))
 mandir = os.getenv('MANDIR', os.path.join(topdir, 'doc/man'))
 
 # Keep help generation independent of the operator's configuration and settings.
-with tempfile.TemporaryDirectory(prefix='tidecoin-manpages-') as datadir:
+with tempfile.TemporaryDirectory(prefix='quidpay-manpages-') as datadir:
     # Verify that all the required binaries are usable, and extract copyright
     # message in a first pass.
     versions = []

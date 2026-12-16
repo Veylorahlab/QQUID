@@ -153,7 +153,7 @@ class AddressInputTypeGrouping(BitcoinTestFramework):
             assert is_same_type(B, tx)
 
         # Upstream uses 30.99 with four output types (40 BTC initial inflow).
-        # Tidecoin runs three output types in this test, so use the analogous
+        # Quidpay runs three output types in this test, so use the analogous
         # threshold (> any single 10 BTC bucket) while keeping deterministic headroom.
         final_payment = Decimal(10 * (len(ADDRESS_TYPES) - 1)) + Decimal("0.99")
         tx = self.make_payment(A, B, final_payment, random.choice(ADDRESS_TYPES))

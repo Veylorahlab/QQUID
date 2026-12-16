@@ -156,7 +156,7 @@ static std::vector<RPCArg> CreateTxDoc()
             {
                 {"", RPCArg::Type::OBJ_USER_KEYS, RPCArg::Optional::OMITTED, "",
                     {
-                        {"address", RPCArg::Type::AMOUNT, RPCArg::Optional::NO, "A key-value pair. The key (string) is the Tidecoin address, the value (float or string) is the amount in " + CURRENCY_UNIT},
+                        {"address", RPCArg::Type::AMOUNT, RPCArg::Optional::NO, "A key-value pair. The key (string) is the Quidpay address, the value (float or string) is the amount in " + CURRENCY_UNIT},
                     },
                 },
                 {"", RPCArg::Type::OBJ, RPCArg::Optional::OMITTED, "",
@@ -515,7 +515,7 @@ static RPCHelpMan decodescript()
                 {RPCResult::Type::STR, "asm", "Disassembly of the script"},
                 {RPCResult::Type::STR, "desc", "Inferred descriptor for the script"},
                 {RPCResult::Type::STR, "type", "The output type (e.g. " + GetAllOutputTypes() + ")"},
-                {RPCResult::Type::STR, "address", /*optional=*/true, "The Tidecoin address (only if a well-defined address exists)"},
+                {RPCResult::Type::STR, "address", /*optional=*/true, "The Quidpay address (only if a well-defined address exists)"},
                 {RPCResult::Type::STR, "p2sh", /*optional=*/true,
                  "address of P2SH script wrapping this redeem script (not returned for types that should not be wrapped)"},
                 {RPCResult::Type::OBJ, "segwit", /*optional=*/true,
@@ -524,7 +524,7 @@ static RPCHelpMan decodescript()
                      {RPCResult::Type::STR, "asm", "Disassembly of the output script"},
                      {RPCResult::Type::STR_HEX, "hex", "The raw output script bytes, hex-encoded"},
                      {RPCResult::Type::STR, "type", "The type of the output script (e.g. witness_v0_keyhash or witness_v0_scripthash)"},
-                     {RPCResult::Type::STR, "address", /*optional=*/true, "The Tidecoin address (only if a well-defined address exists)"},
+                     {RPCResult::Type::STR, "address", /*optional=*/true, "The Quidpay address (only if a well-defined address exists)"},
                      {RPCResult::Type::STR, "desc", "Inferred descriptor for the script"},
                      {RPCResult::Type::STR, "p2sh-segwit", "address of the P2SH script wrapping this witness redeem script"},
                  }},
@@ -858,7 +858,7 @@ const RPCResult decodepsbt_inputs{
                     {RPCResult::Type::STR, "desc", "Inferred descriptor for the output"},
                     {RPCResult::Type::STR_HEX, "hex", "The raw output script bytes, hex-encoded"},
                     {RPCResult::Type::STR, "type", "The type, eg 'pubkeyhash'"},
-                    {RPCResult::Type::STR, "address", /*optional=*/true, "The Tidecoin address (only if a well-defined address exists)"},
+                    {RPCResult::Type::STR, "address", /*optional=*/true, "The Quidpay address (only if a well-defined address exists)"},
                 }},
             }},
             {RPCResult::Type::OBJ_DYN, "partial_signatures", /*optional=*/true, "",
@@ -879,11 +879,11 @@ const RPCResult decodepsbt_inputs{
                 {RPCResult::Type::STR_HEX, "hex", "The raw witness script bytes, hex-encoded"},
                 {RPCResult::Type::STR, "type", "The type, eg 'pubkeyhash'"},
             }},
-            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Tidecoin PQHD origin metadata (\"tidecoin\" proprietary PSBT records with subtype 1).",
+            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"quidpay\" proprietary PSBT records with subtype 1).",
             {
                 {RPCResult::Type::OBJ, "", "",
                 {
-                    {RPCResult::Type::STR_HEX, "pubkey", "The TidePubKey bytes (scheme prefix + scheme public key), hex-encoded."},
+                    {RPCResult::Type::STR_HEX, "pubkey", "The QuidpayPubKey bytes (scheme prefix + scheme public key), hex-encoded."},
                     {RPCResult::Type::STR_HEX, "seed_id", "The PQHD SeedID32 (hex)."},
                     {RPCResult::Type::STR, "path", "The hardened-only PQHD derivation path (formatted like an HD keypath)."},
                 }},
@@ -948,11 +948,11 @@ const RPCResult decodepsbt_outputs{
                 {RPCResult::Type::STR_HEX, "hex", "The raw witness script bytes, hex-encoded"},
                 {RPCResult::Type::STR, "type", "The type, eg 'pubkeyhash'"},
             }},
-            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Tidecoin PQHD origin metadata (\"tidecoin\" proprietary PSBT records with subtype 1).",
+            {RPCResult::Type::ARR, "pqhd_origins", /*optional=*/true, "Quidpay PQHD origin metadata (\"quidpay\" proprietary PSBT records with subtype 1).",
             {
                 {RPCResult::Type::OBJ, "", "",
                 {
-                    {RPCResult::Type::STR_HEX, "pubkey", "The TidePubKey bytes (scheme prefix + scheme public key), hex-encoded."},
+                    {RPCResult::Type::STR_HEX, "pubkey", "The QuidpayPubKey bytes (scheme prefix + scheme public key), hex-encoded."},
                     {RPCResult::Type::STR_HEX, "seed_id", "The PQHD SeedID32 (hex)."},
                     {RPCResult::Type::STR, "path", "The hardened-only PQHD derivation path (formatted like an HD keypath)."},
                 }},
@@ -979,7 +979,7 @@ static RPCHelpMan decodepsbt()
 {
     return RPCHelpMan{
         "decodepsbt",
-        "Return a JSON object representing the serialized, base64-encoded partially signed Tidecoin transaction.",
+        "Return a JSON object representing the serialized, base64-encoded partially signed Quidpay transaction.",
                 {
                     {"psbt", RPCArg::Type::STR, RPCArg::Optional::NO, "The PSBT base64 string"},
                 },
@@ -1127,11 +1127,11 @@ static RPCHelpMan decodepsbt()
             in.pushKV("witness_script", std::move(r));
         }
 
-        // PQHD origins (tidecoin subtype 1 proprietary records).
+        // PQHD origins (quidpay subtype 1 proprietary records).
         if (!input.m_proprietary.empty()) {
             UniValue pqhd_origins(UniValue::VARR);
             for (const auto& entry : input.m_proprietary) {
-                const auto origin = psbt::tidecoin::DecodePQHDOrigin(entry);
+                const auto origin = psbt::quidpay::DecodePQHDOrigin(entry);
                 if (!origin) continue;
                 UniValue o(UniValue::VOBJ);
                 o.pushKV("pubkey", HexStr(std::span<const unsigned char>(origin->pubkey.data(), origin->pubkey.size())));
@@ -1240,11 +1240,11 @@ static RPCHelpMan decodepsbt()
             out.pushKV("witness_script", std::move(r));
         }
 
-        // PQHD origins (tidecoin subtype 1 proprietary records).
+        // PQHD origins (quidpay subtype 1 proprietary records).
         if (!output.m_proprietary.empty()) {
             UniValue pqhd_origins(UniValue::VARR);
             for (const auto& entry : output.m_proprietary) {
-                const auto origin = psbt::tidecoin::DecodePQHDOrigin(entry);
+                const auto origin = psbt::quidpay::DecodePQHDOrigin(entry);
                 if (!origin) continue;
                 UniValue o(UniValue::VOBJ);
                 o.pushKV("pubkey", HexStr(std::span<const unsigned char>(origin->pubkey.data(), origin->pubkey.size())));
@@ -1304,7 +1304,7 @@ static RPCHelpMan combinepsbt()
 {
     return RPCHelpMan{
         "combinepsbt",
-        "Combine multiple partially signed Tidecoin transactions into one transaction.\n"
+        "Combine multiple partially signed Quidpay transactions into one transaction.\n"
                 "Implements the Combiner role.\n",
                 {
                     {"txs", RPCArg::Type::ARR, RPCArg::Optional::NO, "The base64 strings of partially signed transactions",

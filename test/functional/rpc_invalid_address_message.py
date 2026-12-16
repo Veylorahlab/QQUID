@@ -41,7 +41,7 @@ INVALID_ADDRESS = 'asfah14i8fajz0123f'
 INVALID_ADDRESS_2 = '1q049ldschfnwystcqnsvyfpj23mpsg3jcedq9xv'
 GENERIC_BECH32_OR_BASE58 = 'Invalid or unsupported Segwit (Bech32) or Base58 encoding.'
 REGTEST_BECH32_HRP = 'rtbc'
-# Tidecoin-regtest pregenerated vectors.
+# Quidpay-regtest pregenerated vectors.
 BECH32_VALID_TIDE = 'rtbc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq68tsrn'
 BECH32_VALID_UNKNOWN_WITNESS_TIDE = 'rtbc1pzyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zygs26x4j8'
 BECH32_VALID_MULTISIG_TIDE = 'rtbc1qyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3qnecfnh'
@@ -64,7 +64,7 @@ class InvalidAddressErrorMessageTest(BitcoinTestFramework):
         addr = self.map_bech32_hrp(addr)
         res = self.nodes[0].validateaddress(addr)
         assert not res['isvalid']
-        # Tidecoin may collapse certain bech32 detail errors to a generic
+        # Quidpay may collapse certain bech32 detail errors to a generic
         # unsupported-encoding message.
         allowed_errors = [error_str]
         checksum_variants = {'Invalid Bech32 checksum', 'Invalid Bech32m checksum'}
@@ -100,7 +100,7 @@ class InvalidAddressErrorMessageTest(BitcoinTestFramework):
                 last_error = err
         raise last_error
 
-    def test_tidecoin_error_locations(self):
+    def test_quidpay_error_locations(self):
         node = self.nodes[0]
         for hrp, version, size, encoding, limit in [
             ("rtbc", 0, 32, Encoding.BECH32, 90),
@@ -170,7 +170,7 @@ class InvalidAddressErrorMessageTest(BitcoinTestFramework):
 
         if not self.options.usecli:
             # Missing arg returns the help text
-            assert_raises_rpc_error(-1, "Return information about the given Tidecoin address.", node.validateaddress)
+            assert_raises_rpc_error(-1, "Return information about the given Quidpay address.", node.validateaddress)
             # Explicit None is not allowed for required parameters
             assert_raises_rpc_error(-3, "JSON value of type null is not of expected type string", node.validateaddress, None)
 
@@ -193,7 +193,7 @@ class InvalidAddressErrorMessageTest(BitcoinTestFramework):
         assert_raises_rpc_error(-5, "Unsupported Segwit witness version", node.getaddressinfo, BECH32_VALID_UNKNOWN_WITNESS_TIDE)
 
     def run_test(self):
-        self.test_tidecoin_error_locations()
+        self.test_quidpay_error_locations()
         self.test_validateaddress()
 
         if self.is_wallet_compiled():

@@ -11,7 +11,7 @@
   </array>
 
   <key>CFBundleIconFile</key>
-  <string>tidecoin.icns</string>
+  <string>quidpay.icns</string>
 
   <key>CFBundlePackageType</key>
   <string>APPL</string>
@@ -34,16 +34,16 @@
   <string>????</string>
 
   <key>CFBundleExecutable</key>
-  <string>Tidecoin-Qt</string>
+  <string>Quidpay-Qt</string>
 
   <key>CFBundleName</key>
-  <string>Tidecoin-Qt</string>
+  <string>Quidpay-Qt</string>
 
   <key>LSHasLocalizedDisplayName</key>
   <true/>
 
   <key>CFBundleIdentifier</key>
-  <string>org.tidecoinfoundation.Tidecoin-Qt</string>
+  <string>org.quidpayfoundation.Quidpay-Qt</string>
 
   <key>CFBundleURLTypes</key>
   <array>
@@ -51,10 +51,10 @@
       <key>CFBundleTypeRole</key>
       <string>Editor</string>
       <key>CFBundleURLName</key>
-      <string>org.tidecoin.TidecoinPayment</string>
+      <string>org.quidpay.QuidpayPayment</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>tidecoin</string>
+        <string>quidpay</string>
       </array>
     </dict>
   </array>

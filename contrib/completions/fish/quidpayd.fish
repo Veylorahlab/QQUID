@@ -2,7 +2,7 @@
 complete --command quidpayd --no-files
 
 # Extract options
-function __fish_tidecoind_get_options
+function __fish_quidpayd_get_options
     argparse 'nofiles' -- $argv
     set --local cmd (commandline -opc)[1]
     set --local options
@@ -22,7 +22,7 @@ end
 # Add options with file completion
 complete \
     --command quidpayd \
-    --arguments "(__fish_tidecoind_get_options)"
+    --arguments "(__fish_quidpayd_get_options)"
 # Enable file completions only if the commandline now contains a `*.=` style option
 complete --command quidpayd \
     --condition 'string match --regex -- ".*=" (commandline -pt)' \
@@ -31,5 +31,5 @@ complete --command quidpayd \
 # Add options without file completion
 complete \
     --command quidpayd \
-    --arguments "(__fish_tidecoind_get_options --nofiles)"
+    --arguments "(__fish_quidpayd_get_options --nofiles)"
 

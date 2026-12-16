@@ -28,7 +28,7 @@ def _scrypt_pow_int(header_hex):
     """
     Return the scrypt_1024_1_1_256 PoW hash as an int.
 
-    hashlib.scrypt matches Tidecoin's scrypt_1024_1_1_256 implementation. The PoW comparison in
+    hashlib.scrypt matches Quidpay's scrypt_1024_1_1_256 implementation. The PoW comparison in
     core interprets the resulting 32-byte digest as a uint256 (little-endian) when comparing
     against the compact target.
     """

@@ -1,5 +1,5 @@
-#ifndef TIDECOIN_PQ_PQHD_KDF_H
-#define TIDECOIN_PQ_PQHD_KDF_H
+#ifndef QUIDPAY_PQ_PQHD_KDF_H
+#define QUIDPAY_PQ_PQHD_KDF_H
 
 #include <array>
 #include <algorithm>
@@ -146,7 +146,7 @@ struct Node {
     }
 };
 
-/** Compute SeedID32 = SHA256("Tidecoin PQHD seedid v1" || master_seed). */
+/** Compute SeedID32 = SHA256("Quidpay PQHD seedid v1" || master_seed). */
 SeedID32 ComputeSeedID32(std::span<const uint8_t, 32> master_seed);
 
 /** Convert canonical SeedID32 bytes (big-endian digest order) into uint256 storage form. */
@@ -190,4 +190,4 @@ Node MakeMasterNode(std::span<const uint8_t, 32> master_seed);
 
 } // namespace pqhd
 
-#endif // TIDECOIN_PQ_PQHD_KDF_H
+#endif // QUIDPAY_PQ_PQHD_KDF_H

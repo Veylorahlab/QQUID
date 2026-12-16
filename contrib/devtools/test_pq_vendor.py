@@ -41,13 +41,13 @@ class PQVendorTests(unittest.TestCase):
         vendor.write_tree(self.root, self.current)
         self.manifest = {
             "schema_version": 2,
-            "maintenance": {"owner": "Tidecoin developers", "source_of_truth": "checked-in-source"},
+            "maintenance": {"owner": "Quidpay developers", "source_of_truth": "checked-in-source"},
             "upstream": {"status": "archived", "pqclean_repo": "unused", "default_upstream_commit": "1" * 40},
             "settings": {"ignored_upstream_files": ["Makefile"]},
             "snapshots": [{"upstream_commit": "1" * 40, "archive_file": self.archive.relative_to(self.root).as_posix(),
                            "sha256": hashlib.sha256(self.archive.read_bytes()).hexdigest(), "paths": ["origin/clean"]}],
             "patches": [{"id": "example", "patch_file": "src/pq/patches/example.patch", "summary": "Example",
-                         "reason": "Test", "owner": "Tidecoin developers", "consensus_impact": "none", "files": [self.one, self.two]}],
+                         "reason": "Test", "owner": "Quidpay developers", "consensus_impact": "none", "files": [self.one, self.two]}],
             "components": [{"name": "example", "status": "patched", "local_path": "src/pq/example", "upstream_path": "origin/clean",
                             "upstream_commit": "1" * 40, "import_commit": "2" * 40, "local_patch_set": ["example"], "notes": "Test"}],
         }

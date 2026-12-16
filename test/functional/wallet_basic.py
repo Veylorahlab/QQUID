@@ -215,7 +215,7 @@ class WalletTest(BitcoinTestFramework):
         # Have node1 generate 100 blocks (so node0 can recover the fee)
         self.generate(self.nodes[1], COINBASE_MATURITY, sync_fun=lambda: self.sync_all(self.nodes[0:3]))
 
-        # Node0 reward accounting depends on Tidecoin's dynamic subsidy schedule.
+        # Node0 reward accounting depends on Quidpay's dynamic subsidy schedule.
         # The behavior that matters for this test is that node2 received 21 and
         # node0 can spend its available UTXOs in the next step.
         assert_equal(self.nodes[2].getbalance(), 21)

@@ -1,5 +1,5 @@
-#ifndef TIDECOIN_PQ_PQ_API_H
-#define TIDECOIN_PQ_PQ_API_H
+#ifndef QUIDPAY_PQ_PQ_API_H
+#define QUIDPAY_PQ_PQ_API_H
 
 #include <pq/pq_scheme.h>
 #include <pq/pqhd_kdf.h>
@@ -15,25 +15,25 @@
 #include <vector>
 
 extern "C" {
-int tidecoin_falcon512_is_valid_pubkey(const uint8_t* pk, size_t pklen);
-int tidecoin_falcon1024_is_valid_pubkey(const uint8_t* pk, size_t pklen);
-int tidecoin_falcon512_is_noncanonical_legacy(const uint8_t* sig, size_t siglen);
-int tidecoin_falcon512_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_falcon512_is_valid_pubkey(const uint8_t* pk, size_t pklen);
+int quidpay_falcon1024_is_valid_pubkey(const uint8_t* pk, size_t pklen);
+int quidpay_falcon512_is_noncanonical_legacy(const uint8_t* sig, size_t siglen);
+int quidpay_falcon512_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                       uint8_t* pk, size_t pklen);
-int tidecoin_falcon512_sign_legacy_attempt(uint8_t* sig, size_t* siglen,
+int quidpay_falcon512_sign_legacy_attempt(uint8_t* sig, size_t* siglen,
                                          const uint8_t* m, size_t mlen,
                                          const uint8_t* sk, size_t sklen);
-int tidecoin_falcon512_verify(const uint8_t* sig, size_t siglen,
+int quidpay_falcon512_verify(const uint8_t* sig, size_t siglen,
                               const uint8_t* m, size_t mlen,
                               const uint8_t* pk, size_t pklen,
                               int legacy_mode);
-int tidecoin_falcon1024_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_falcon1024_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                        uint8_t* pk, size_t pklen);
-int tidecoin_mldsa44_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_mldsa44_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                     uint8_t* pk, size_t pklen);
-int tidecoin_mldsa65_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_mldsa65_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                     uint8_t* pk, size_t pklen);
-int tidecoin_mldsa87_pubkey_from_sk(const uint8_t* sk, size_t sklen,
+int quidpay_mldsa87_pubkey_from_sk(const uint8_t* sk, size_t sklen,
                                     uint8_t* pk, size_t pklen);
 }
 
@@ -43,7 +43,7 @@ namespace pq {
  * decoder. This checks format, not validity; signature excludes the sighash byte. */
 inline bool IsNonCanonicalLegacyFalcon512(std::span<const unsigned char> signature)
 {
-    return tidecoin_falcon512_is_noncanonical_legacy(signature.data(), signature.size()) != 0;
+    return quidpay_falcon512_is_noncanonical_legacy(signature.data(), signature.size()) != 0;
 }
 
 /** Secure byte container (locked + cleansed on deallocation). */
@@ -148,31 +148,31 @@ bool MLKEMDecaps(std::span<const uint8_t> ct,
 inline bool ComputeMLDSA44PublicKey(std::span<const unsigned char> sk,
                                     std::span<unsigned char> pk_out)
 {
-    return tidecoin_mldsa44_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
+    return quidpay_mldsa44_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
 }
 
 inline bool ComputeMLDSA65PublicKey(std::span<const unsigned char> sk,
                                     std::span<unsigned char> pk_out)
 {
-    return tidecoin_mldsa65_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
+    return quidpay_mldsa65_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
 }
 
 inline bool ComputeMLDSA87PublicKey(std::span<const unsigned char> sk,
                                     std::span<unsigned char> pk_out)
 {
-    return tidecoin_mldsa87_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
+    return quidpay_mldsa87_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
 }
 
 inline bool ComputeFalcon512PublicKey(std::span<const unsigned char> sk,
                                       std::span<unsigned char> pk_out)
 {
-    return tidecoin_falcon512_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
+    return quidpay_falcon512_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
 }
 
 inline bool ComputeFalcon1024PublicKey(std::span<const unsigned char> sk,
                                        std::span<unsigned char> pk_out)
 {
-    return tidecoin_falcon1024_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
+    return quidpay_falcon1024_pubkey_from_sk(sk.data(), sk.size(), pk_out.data(), pk_out.size()) == 0;
 }
 
 inline bool DecodePubKey(std::span<const unsigned char> raw,
@@ -203,9 +203,9 @@ inline bool IsValidPubKey(std::span<const unsigned char> prefixed_pubkey)
     if (!DecodePubKey(prefixed_pubkey, id, pk)) return false;
     switch (id) {
     case SchemeId::FALCON_512:
-        return tidecoin_falcon512_is_valid_pubkey(pk.data(), pk.size()) != 0;
+        return quidpay_falcon512_is_valid_pubkey(pk.data(), pk.size()) != 0;
     case SchemeId::FALCON_1024:
-        return tidecoin_falcon1024_is_valid_pubkey(pk.data(), pk.size()) != 0;
+        return quidpay_falcon1024_is_valid_pubkey(pk.data(), pk.size()) != 0;
     case SchemeId::MLDSA_44:
     case SchemeId::MLDSA_65:
     case SchemeId::MLDSA_87:
@@ -415,7 +415,7 @@ inline bool SignFalcon(const SchemeInfo& info,
         switch (info.id) {
         case SchemeId::FALCON_512:
             if (legacy_mode) {
-                result = tidecoin_falcon512_sign_legacy_attempt(
+                result = quidpay_falcon512_sign_legacy_attempt(
                     sig_out.data(), &sig_len, msg.data(), msg.size(), sk.data(), sk.size());
             } else {
                 result = PQCLEAN_FALCON512_CLEAN_crypto_sign_signature(
@@ -575,7 +575,7 @@ inline bool Verify(const SchemeInfo& info,
     }
     switch (info.id) {
     case SchemeId::FALCON_512:
-        return tidecoin_falcon512_verify(sig.data(), sig.size(),
+        return quidpay_falcon512_verify(sig.data(), sig.size(),
                                          msg32.data(), msg32.size(),
                                          pk.data(), pk.size(),
                                          legacy_mode) == 0;
@@ -610,7 +610,7 @@ inline bool Verify64(const SchemeInfo& info,
     }
     switch (info.id) {
     case SchemeId::FALCON_512:
-        return tidecoin_falcon512_verify(sig.data(), sig.size(),
+        return quidpay_falcon512_verify(sig.data(), sig.size(),
                                          msg64.data(), msg64.size(),
                                          pk.data(), pk.size(),
                                          legacy_mode) == 0;
@@ -683,4 +683,4 @@ inline bool VerifyPrefixed64(std::span<const unsigned char> msg64,
 
 } // namespace pq
 
-#endif // TIDECOIN_PQ_PQ_API_H
+#endif // QUIDPAY_PQ_PQ_API_H

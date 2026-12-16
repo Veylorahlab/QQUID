@@ -20,12 +20,19 @@ namespace wallet {
 /** Testing setup and teardown for wallet.
  */
 struct WalletTestingSetup : public TestingSetup {
-    explicit WalletTestingSetup(const ChainType chainType = ChainType::MAIN);
+    explicit WalletTestingSetup(const ChainType chainType = ChainType::MAIN, TestOpts opts = {});
     ~WalletTestingSetup();
 
     std::unique_ptr<interfaces::WalletLoader> m_wallet_loader;
     CWallet m_wallet;
     std::unique_ptr<interfaces::Handler> m_chain_notifications_handler;
+};
+
+/** Wallet on a regtest chain where the post-quantum rule era starts at a
+ *  height the chain has not reached. Mainnet and testnet apply those rules
+ *  from genesis, so only regtest can exercise the wallet's earlier behaviour. */
+struct InactivePQWalletTestingSetup : WalletTestingSetup {
+    InactivePQWalletTestingSetup();
 };
 } // namespace wallet
 

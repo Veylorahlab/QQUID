@@ -1,13 +1,13 @@
-# Tidecoin PQ implementation change records
+# Quidpay PQ implementation change records
 
-Tidecoin maintains the checked-in implementations under `src/pq/`. Those source
+Quidpay maintains the checked-in implementations under `src/pq/`. Those source
 files are the source of truth and are compiled directly. These patches are
 **generated records** of the changes from a preserved PQClean origin; they are
 not applied by the normal build.
 
 PQClean is [retired and archived read-only](https://github.com/PQClean/PQClean#readme).
 The origin commit in `src/pq/VERSIONS.toml` records where the code came from. It
-is not a moving update target. Tidecoin reviews implementation changes and their
+is not a moving update target. Quidpay reviews implementation changes and their
 compatibility requirements independently. Keep the original licenses and
 attribution. No separate library repository is required for this workflow.
 
@@ -26,7 +26,7 @@ forbids an initial clone during optional Git-origin verification.
 
 1. Edit and test the maintained source files.
 2. Update the component/patch metadata in `src/pq/VERSIONS.toml` when changing
-   the recorded purpose, affected files or impact on Tidecoin's rules. An added
+   the recorded purpose, affected files or impact on Quidpay's rules. An added
    or deleted component file must be explicitly recorded; the generator will
    not silently add it to the inventory.
 3. Generate the patch records and inspect the diff:
@@ -73,9 +73,9 @@ in the manifest does not exempt its contents from comparison.
 
 Algorithm component directories are checked in full except the two explicitly
 ignored upstream Makefiles. The shared components explicitly select
-`fips202.c`, `fips202.h` and `compat.h`; Tidecoin-native wrappers and adapters are maintained
+`fips202.c`, `fips202.h` and `compat.h`; Quidpay-native wrappers and adapters are maintained
 directly and are not reconstructed from PQClean. The original snapshot retains
-the upstream Makefiles even though Tidecoin uses its own build configuration.
+the upstream Makefiles even though Quidpay uses its own build configuration.
 
 Reconstruction proves that the recorded changes describe the checked-in source.
 Implementation tests, compatibility tests and compiler checks establish its

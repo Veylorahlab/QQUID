@@ -3,13 +3,13 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 //
 // The quidpay-chainstate executable serves to surface the dependencies required
-// by a program wishing to use Tidecoin Core's consensus engine as it is right
+// by a program wishing to use Quidpay Core's consensus engine as it is right
 // now.
 //
 // DEVELOPER NOTE: Since this is a "demo-only", experimental, etc. executable,
 //                 it may diverge from Bitcoin Core's coding style.
 //
-// It is part of the libtidecoinkernel project.
+// It is part of the libquidpaykernel project.
 
 #include <kernel/chainparams.h>
 #include <kernel/chainstatemanager_opts.h>
@@ -28,7 +28,9 @@
 #include <util/chaintype.h>
 #include <util/fs.h>
 #include <util/signalinterrupt.h>
+#include <util/strencodings.h>
 #include <util/task_runner.h>
+#include <util/time.h>
 #include <util/translation.h>
 #include <validation.h>
 #include <validationinterface.h>
@@ -40,7 +42,9 @@
 #include <functional>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 
 static int ProcessBlocks(ChainstateManager& chainman, ValidationSignals& validation_signals, const kernel::CacheSizes& cache_sizes)
 {
@@ -182,15 +186,20 @@ static int Run(int argc, char* argv[])
     LogInstance().DisableLogging();
 
     // SETUP: Argument parsing and handling
-    if (argc != 2) {
+    const bool use_testnet{argc >= 3 && std::string_view{argv[2]} == "testnet"};
+    // An optional clock for tests: the launch rule stamps blocks in the future.
+    const auto mock_time{argc == 4 ? ToIntegral<int64_t>(std::string_view{argv[3]}) : std::nullopt};
+    if (!(argc == 2 || (argc == 3 && use_testnet) || (argc == 4 && use_testnet && mock_time))) {
         std::cerr
-            << "Usage: " << argv[0] << " DATADIR" << std::endl
+            << "Usage: " << argv[0] << " DATADIR [testnet [MOCKTIME]]" << std::endl
             << "Display DATADIR information, and process hex-encoded blocks on standard input." << std::endl
+            << "DATADIR holds a mainnet chain, or a testnet chain when \"testnet\" is given." << std::endl
             << std::endl
             << "IMPORTANT: THIS EXECUTABLE IS EXPERIMENTAL, FOR TESTING ONLY, AND EXPECTED TO" << std::endl
             << "           BREAK IN FUTURE VERSIONS. DO NOT USE ON YOUR ACTUAL DATADIR." << std::endl;
         return 1;
     }
+    if (mock_time) SetMockTime(*mock_time);
     fs::path abs_datadir{fs::absolute(argv[1])};
     fs::create_directories(abs_datadir);
 
@@ -239,7 +248,7 @@ static int Run(int argc, char* argv[])
     kernel::CacheSizes cache_sizes{DEFAULT_KERNEL_CACHE};
 
     // SETUP: Chainstate
-    auto chainparams = CChainParams::Main();
+    auto chainparams = use_testnet ? CChainParams::TestNet() : CChainParams::Main();
     const ChainstateManager::Options chainman_opts{
         .chainparams = *chainparams,
         .datadir = abs_datadir,

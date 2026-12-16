@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-#  quidpayd The Tidecoin Core server.
+#  quidpayd The Quidpay Core server.
 #
 #
 # chkconfig: 345 80 20
@@ -19,18 +19,18 @@ fi
 RETVAL=0
 
 prog=quidpayd
-# you can override the lockfile via TIDECOIND_LOCKFILE in /etc/sysconfig/quidpayd
-lockfile=${TIDECOIND_LOCKFILE-/var/lock/subsys/quidpayd}
+# you can override the lockfile via QUIDPAYD_LOCKFILE in /etc/sysconfig/quidpayd
+lockfile=${QUIDPAYD_LOCKFILE-/var/lock/subsys/quidpayd}
 
-# quidpayd defaults to /usr/bin/quidpayd, override with TIDECOIND_BIN
-quidpayd=${TIDECOIND_BIN-/usr/bin/quidpayd}
+# quidpayd defaults to /usr/bin/quidpayd, override with QUIDPAYD_BIN
+quidpayd=${QUIDPAYD_BIN-/usr/bin/quidpayd}
 
-# quidpayd opts default to -disablewallet, override with TIDECOIND_OPTS
-tidecoind_opts=${TIDECOIND_OPTS--disablewallet}
+# quidpayd opts default to -disablewallet, override with QUIDPAYD_OPTS
+quidpayd_opts=${QUIDPAYD_OPTS--disablewallet}
 
 start() {
     echo -n $"Starting $prog: "
-    daemon $DAEMONOPTS $quidpayd $tidecoind_opts
+    daemon $DAEMONOPTS $quidpayd $quidpayd_opts
     RETVAL=$?
     echo
     [ $RETVAL -eq 0 ] && touch $lockfile

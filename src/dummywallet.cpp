@@ -44,6 +44,7 @@ void DummyWalletInit::AddWalletOptions(ArgsManager& argsman) const
         "-txconfirmtarget=<n>",
         "-wallet=<path>",
         "-walletbroadcast",
+        "-walletdefaultscheme=<scheme>",
         "-walletdir=<dir>",
         "-walletnotify=<cmd>",
         "-walletrbf",

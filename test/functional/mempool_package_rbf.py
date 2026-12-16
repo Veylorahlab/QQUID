@@ -258,7 +258,7 @@ class PackageRBFTest(BitcoinTestFramework):
         package_parent = self.wallet.create_self_transfer_multi(utxos_to_spend=parent_coins[:-1], fee_per_output=parent_fee_per_conflict)
         package_child = self.wallet.create_self_transfer(fee_rate=child_feerate, utxo_to_spend=package_parent["new_utxos"][0])
         pkg_results = node.submitpackage([package_parent["hex"], package_child["hex"]], maxfeerate=0)
-        # Tidecoin additionally bounds the unique removed transactions to 100.
+        # Quidpay additionally bounds the unique removed transactions to 100.
         assert_equal(pkg_results["package_msg"], "transaction failed")
         assert "too many potential replacements" in pkg_results["tx-results"][package_parent["wtxid"]]["error"]
         self.assert_mempool_contents(expected=expected_txns)

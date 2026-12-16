@@ -77,8 +77,8 @@ EOF
 if [ "$RUN_FUZZ_TESTS" = "true" ]; then
   export DIR_FUZZ_IN=${DIR_QA_ASSETS}/fuzz_corpora/
   if [ ! -d "$DIR_FUZZ_IN" ]; then
-    if [ -n "$TIDECOIN_QA_ASSETS_REPO" ]; then
-      ${CI_RETRY_EXE} git clone --depth=1 "$TIDECOIN_QA_ASSETS_REPO" "${DIR_QA_ASSETS}"
+    if [ -n "$QUIDPAY_QA_ASSETS_REPO" ]; then
+      ${CI_RETRY_EXE} git clone --depth=1 "$QUIDPAY_QA_ASSETS_REPO" "${DIR_QA_ASSETS}"
     else
       mkdir -p "$DIR_FUZZ_IN"
     fi
@@ -86,11 +86,11 @@ if [ "$RUN_FUZZ_TESTS" = "true" ]; then
   if [ -d "${DIR_QA_ASSETS}/.git" ]; then
     (
       cd "${DIR_QA_ASSETS}"
-      echo "Using Tidecoin qa-assets repo from commit ..."
+      echo "Using Quidpay qa-assets repo from commit ..."
       git log -1
     )
   else
-    echo "No Tidecoin qa-assets repo configured; running fuzz targets with an empty local corpus."
+    echo "No Quidpay qa-assets repo configured; running fuzz targets with an empty local corpus."
   fi
 elif [ "$RUN_UNIT_TESTS" = "true" ]; then
   export DIR_UNIT_TEST_DATA=${BASE_ROOT_DIR}/src/test/data/
@@ -107,9 +107,9 @@ fi
 
 # Make sure default datadir does not exist and is never read by creating a dummy file
 if [ "$CI_OS_NAME" == "macos" ]; then
-  echo > "${HOME}/Library/Application Support/Tidecoin"
+  echo > "${HOME}/Library/Application Support/Quidpay"
 else
-  echo > "${HOME}/.tidecoin"
+  echo > "${HOME}/.quidpay"
 fi
 
 if [ -z "$NO_DEPENDS" ]; then
@@ -122,12 +122,12 @@ if [ -z "$NO_DEPENDS" ]; then
   bash -c "$SHELL_OPTS make $MAKEJOBS -C depends HOST=$HOST $DEP_OPTS LOG=1"
 fi
 
-TIDECOIN_CONFIG_ALL="-DBUILD_BENCH=ON -DBUILD_FUZZ_BINARY=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+QUIDPAY_CONFIG_ALL="-DBUILD_BENCH=ON -DBUILD_FUZZ_BINARY=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
 if [ -z "$NO_DEPENDS" ]; then
-  TIDECOIN_CONFIG_ALL="${TIDECOIN_CONFIG_ALL} -DCMAKE_TOOLCHAIN_FILE=$DEPENDS_DIR/$HOST/toolchain.cmake"
+  QUIDPAY_CONFIG_ALL="${QUIDPAY_CONFIG_ALL} -DCMAKE_TOOLCHAIN_FILE=$DEPENDS_DIR/$HOST/toolchain.cmake"
 fi
 if [ -z "$NO_WERROR" ]; then
-  TIDECOIN_CONFIG_ALL="${TIDECOIN_CONFIG_ALL} -DWERROR=ON"
+  QUIDPAY_CONFIG_ALL="${QUIDPAY_CONFIG_ALL} -DWERROR=ON"
 fi
 
 if command -v ccache >/dev/null; then
@@ -140,9 +140,9 @@ fi
 # Folder where the build is done.
 BASE_BUILD_DIR=${BASE_BUILD_DIR:-$BASE_SCRATCH_DIR/build-$HOST}
 
-TIDECOIN_CONFIG_ALL="$TIDECOIN_CONFIG_ALL -DCMAKE_INSTALL_PREFIX=$BASE_OUTDIR -Werror=dev"
+QUIDPAY_CONFIG_ALL="$QUIDPAY_CONFIG_ALL -DCMAKE_INSTALL_PREFIX=$BASE_OUTDIR -Werror=dev"
 
-bash -c "cmake -S $BASE_ROOT_DIR -B ${BASE_BUILD_DIR} $TIDECOIN_CONFIG_ALL $TIDECOIN_CONFIG" || (
+bash -c "cmake -S $BASE_ROOT_DIR -B ${BASE_BUILD_DIR} $QUIDPAY_CONFIG_ALL $QUIDPAY_CONFIG" || (
   cd "${BASE_BUILD_DIR}"
   # shellcheck disable=SC2046
   cat $(cmake -P "${BASE_ROOT_DIR}/ci/test/GetCMakeLogFiles.cmake")
@@ -206,9 +206,9 @@ if [ "$RUN_FUNCTIONAL_TESTS" = "true" ]; then
 fi
 
 if [ "${RUN_TIDY}" = "true" ]; then
-  cmake -B /tidy-build -DLLVM_DIR=/usr/lib/llvm-"${TIDY_LLVM_V}"/cmake -DCMAKE_BUILD_TYPE=Release -S "${BASE_ROOT_DIR}"/contrib/devtools/tidecoin-tidy
+  cmake -B /tidy-build -DLLVM_DIR=/usr/lib/llvm-"${TIDY_LLVM_V}"/cmake -DCMAKE_BUILD_TYPE=Release -S "${BASE_ROOT_DIR}"/contrib/devtools/quidpay-tidy
   cmake --build /tidy-build "$MAKEJOBS"
-  cmake --build /tidy-build --target tidecoin-tidy-tests "$MAKEJOBS"
+  cmake --build /tidy-build --target quidpay-tidy-tests "$MAKEJOBS"
 
   set -eo pipefail
   # Filter out:
@@ -221,7 +221,7 @@ if [ "${RUN_TIDY}" = "true" ]; then
   mv tmp.json "${BASE_BUILD_DIR}/compile_commands.json"
 
   cd "${BASE_BUILD_DIR}/src/"
-  if ! ( run-clang-tidy-"${TIDY_LLVM_V}" -quiet -load="/tidy-build/libtidecoin-tidy.so" "${MAKEJOBS}" | tee tmp.tidy-out.txt ); then
+  if ! ( run-clang-tidy-"${TIDY_LLVM_V}" -quiet -load="/tidy-build/libquidpay-tidy.so" "${MAKEJOBS}" | tee tmp.tidy-out.txt ); then
     grep -C5 "error: " tmp.tidy-out.txt
     echo "^^^ ⚠️ Failure generated from clang-tidy"
     false
@@ -230,7 +230,7 @@ if [ "${RUN_TIDY}" = "true" ]; then
   cd "${BASE_ROOT_DIR}"
   python3 "/include-what-you-use/iwyu_tool.py" \
            -p "${BASE_BUILD_DIR}" "${MAKEJOBS}" \
-           -- -Xiwyu --cxx17ns -Xiwyu --mapping_file="${BASE_ROOT_DIR}/contrib/devtools/iwyu/tidecoin.core.imp" \
+           -- -Xiwyu --cxx17ns -Xiwyu --mapping_file="${BASE_ROOT_DIR}/contrib/devtools/iwyu/quidpay.core.imp" \
            -Xiwyu --max_line_length=160 \
            2>&1 | tee /tmp/iwyu_ci.out
   cd "${BASE_ROOT_DIR}/src"

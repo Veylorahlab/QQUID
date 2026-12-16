@@ -568,7 +568,7 @@ def test_dust_to_fee(self, rbf_node, dest_address):
         rbfid = rbf_node.sendrawtransaction(signedtx["hex"])
         fulltx = rbf_node.getrawtransaction(rbfid, 1)
         # Choose a rate that is high enough to make the 49k-sat change dust, while
-        # still affordable for a PQ-sized 0.001 TDC template transaction.
+        # still affordable for a PQ-sized 0.001 QPAY template transaction.
         target_fee_sats = 40_000
         fee_rate = (target_fee_sats + fulltx["vsize"] - 1) // fulltx["vsize"]
         bumped_tx = rbf_node.bumpfee(rbfid, {"fee_rate": fee_rate})

@@ -246,7 +246,7 @@ void WalletModel::sendCoins(WalletModelTransaction& transaction)
         std::vector<std::pair<std::string, std::string>> vOrderForm;
         for (const SendCoinsRecipient &rcp : transaction.getRecipients())
         {
-            if (!rcp.message.isEmpty()) // Message from normal tidecoin:URI (tidecoin:123...?message=example)
+            if (!rcp.message.isEmpty()) // Message from normal quidpay:URI (quidpay:123...?message=example)
                 vOrderForm.emplace_back("Message", rcp.message.toStdString());
         }
 

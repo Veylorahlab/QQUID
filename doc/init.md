@@ -13,7 +13,7 @@ can be found in the contrib/init folder.
 Service User
 ---------------------------------
 
-All three Linux startup configurations assume the existence of a "tidecoin" user
+All three Linux startup configurations assume the existence of a "quidpay" user
 and group.  They must be created before attempting to use these scripts.
 The macOS configuration assumes quidpayd will be set up for the current user.
 
@@ -21,7 +21,7 @@ Configuration
 ---------------------------------
 
 Running quidpayd as a daemon does not require any manual configuration. You may
-set the `rpcauth` setting in the `tidecoin.conf` configuration file to override
+set the `rpcauth` setting in the `quidpay.conf` configuration file to override
 the default behaviour of using a special cookie for authentication.
 
 This password does not have to be remembered or typed as it is mostly used
@@ -46,7 +46,7 @@ This allows for running quidpayd without having to do any manual configuration.
 relative to the data directory. `wallet` *only* supports relative paths.
 
 To generate an example configuration file that describes the configuration settings,
-see [contrib/devtools/README.md](../contrib/devtools/README.md#gen-tidecoin-confsh).
+see [contrib/devtools/README.md](../contrib/devtools/README.md#gen-quidpay-confsh).
 
 Paths
 ---------------------------------
@@ -56,30 +56,30 @@ Paths
 All three configurations assume several paths that might need to be adjusted.
 
     Binary:              /usr/bin/quidpayd
-    Configuration file:  /etc/tidecoin/tidecoin.conf
+    Configuration file:  /etc/quidpay/quidpay.conf
     Data directory:      /var/lib/quidpayd
     PID file:            /var/run/quidpayd/quidpayd.pid (OpenRC and Upstart) or
                          /run/quidpayd/quidpayd.pid (systemd)
     Lock file:           /var/lock/subsys/quidpayd (CentOS)
 
 The PID directory (if applicable) and data directory should both be owned by the
-tidecoin user and group. It is advised for security reasons to make the
-configuration file and data directory only readable by the tidecoin user and
+quidpay user and group. It is advised for security reasons to make the
+configuration file and data directory only readable by the quidpay user and
 group. Access to quidpay-cli and other quidpayd rpc clients can then be
 controlled by group membership.
 
 NOTE: When using the systemd .service file, the creation of the aforementioned
 directories and the setting of their permissions is automatically handled by
-systemd. Directories are given a permission of 710, giving the tidecoin group
+systemd. Directories are given a permission of 710, giving the quidpay group
 access to files under it _if_ the files themselves give permission to the
-tidecoin group to do so. This does not allow
+quidpay group to do so. This does not allow
 for the listing of files under the directory.
 
 NOTE: It is not currently possible to override `datadir` in
-`/etc/tidecoin/tidecoin.conf` with the current systemd, OpenRC, and Upstart init
+`/etc/quidpay/quidpay.conf` with the current systemd, OpenRC, and Upstart init
 files out-of-the-box. This is because the command line options specified in the
 init files take precedence over the configurations in
-`/etc/tidecoin/tidecoin.conf`. However, some init systems have their own
+`/etc/quidpay/quidpay.conf`. However, some init systems have their own
 configuration mechanisms that would allow for overriding the command line
 options specified in the init files (e.g. setting `BITCOIND_DATADIR` for
 OpenRC).
@@ -87,9 +87,9 @@ OpenRC).
 ### macOS
 
     Binary:              /usr/local/bin/quidpayd
-    Configuration file:  ~/Library/Application Support/Tidecoin/tidecoin.conf
-    Data directory:      ~/Library/Application Support/Tidecoin
-    Lock file:           ~/Library/Application Support/Tidecoin/.lock
+    Configuration file:  ~/Library/Application Support/Quidpay/quidpay.conf
+    Data directory:      ~/Library/Application Support/Quidpay
+    Lock file:           ~/Library/Application Support/Quidpay/.lock
 
 Installing Service Configuration
 -----------------------------------
@@ -139,7 +139,7 @@ This Launch Agent will cause quidpayd to start whenever the user logs in.
 
 NOTE: This approach is intended for those wanting to run quidpayd as the current user.
 You will need to modify org.quidpay.quidpayd.plist if you intend to use it as a
-Launch Daemon with a dedicated tidecoin user.
+Launch Daemon with a dedicated quidpay user.
 
 Auto-respawn
 -----------------------------------

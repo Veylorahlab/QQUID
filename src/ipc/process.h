@@ -2,8 +2,8 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-#ifndef TIDECOIN_IPC_PROCESS_H
-#define TIDECOIN_IPC_PROCESS_H
+#ifndef QUIDPAY_IPC_PROCESS_H
+#define QUIDPAY_IPC_PROCESS_H
 
 #include <util/fs.h>
 
@@ -51,4 +51,4 @@ public:
 std::unique_ptr<Process> MakeProcess();
 } // namespace ipc
 
-#endif // TIDECOIN_IPC_PROCESS_H
+#endif // QUIDPAY_IPC_PROCESS_H

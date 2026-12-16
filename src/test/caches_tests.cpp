@@ -30,7 +30,7 @@ BOOST_AUTO_TEST_CASE(default_cache_allocation)
 
     args.ForceSetArg("-txindex", "1");
     const auto indexed{CalculateCacheSizes(args, /*n_indexes=*/1)};
-    // Preserve Tidecoin's allocation: one eighth for txindex, then one eighth
+    // Preserve Quidpay's allocation: one eighth for txindex, then one eighth
     // of the remainder for filters. These byte counts also fit a 32-bit target.
     BOOST_CHECK_EQUAL(indexed.index.tx_index, 58'982'400U);
     BOOST_CHECK_EQUAL(indexed.index.filter_index, 51'609'600U);

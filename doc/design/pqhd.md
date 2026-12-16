@@ -1,10 +1,10 @@
 # PQHD Specification (Implemented)
 
-This document defines Tidecoin PQHD (Post-Quantum Hierarchical Deterministic
+This document defines Quidpay PQHD (Post-Quantum Hierarchical Deterministic
 wallet) as implemented in the current codebase.
 
 PQHD is a descriptor-wallet key derivation and policy system for post-quantum
-signature schemes. It replaces BIP32/xpub-style public derivation in Tidecoin.
+signature schemes. It replaces BIP32/xpub-style public derivation in Quidpay.
 
 ## 1. Scope
 
@@ -39,7 +39,7 @@ Primary implementation touchpoints:
 
 ## 3. Scheme Registry
 
-PQHD uses Tidecoin scheme prefix bytes from `src/pq/pq_scheme.h`:
+PQHD uses Quidpay scheme prefix bytes from `src/pq/pq_scheme.h`:
 
 | Scheme | Prefix (hex) | Prefix (dec) |
 | --- | --- | ---: |
@@ -96,7 +96,7 @@ PQHD master seed is exactly 32 bytes.
 
 ### 5.2 SeedID32
 
-`SeedID32 = SHA256("Tidecoin PQHD seedid v1" || master_seed32)`
+`SeedID32 = SHA256("Quidpay PQHD seedid v1" || master_seed32)`
 
 Implementation function: `pqhd::ComputeSeedID32()`.
 
@@ -119,7 +119,7 @@ For the master-seed test vector
 `000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f`,
 `ComputeSeedID32()` returns:
 
-- `13f45473287a2920f659a303dfc449ab5bf97cba2e23024c61439348ae0eb602`
+- `ffdf1a895c51bf6599c3455a5dd4e4142517584c0d837f4b9b5c2a5cb4288ed3`
 
 The same canonical hex is what wallet/RPC surfaces for seed ids.
 
@@ -131,7 +131,7 @@ Tooling guidance:
 
 ### 5.3 Master node
 
-`I = HMAC_SHA512(key="Tidecoin PQHD seed", msg=master_seed32)`
+`I = HMAC_SHA512(key="Quidpay PQHD seed", msg=master_seed32)`
 
 - `node_secret = I[0..31]`
 - `chain_code = I[32..63]`
@@ -157,9 +157,9 @@ Implementation functions:
 
 Given leaf `node_secret_leaf` and validated 6-element path:
 
-1. `prk_full = HMAC_SHA512(key="Tidecoin PQHD hkdf v1", msg=node_secret_leaf)`
+1. `prk_full = HMAC_SHA512(key="Quidpay PQHD hkdf v1", msg=node_secret_leaf)`
 2. `scheme = path[2] & 0x7fffffff`
-3. `info = "Tidecoin PQHD stream key v1" || ser32be(scheme) || ser32be(path[0]) || ... || ser32be(path[5]) || 0x01`
+3. `info = "Quidpay PQHD stream key v1" || ser32be(scheme) || ser32be(path[0]) || ... || ser32be(path[5]) || 0x01`
 4. `stream_key64 = HMAC_SHA512(key=prk_full, msg=info)`
 
 Output type:
@@ -189,7 +189,7 @@ Algorithm (per `KeyGenFromSeed`):
    - Falcon-512/1024: 48 bytes
    - ML-DSA-44/65/87: 32 bytes
 2. For `ctr = 0..1023`:
-   - `block64 = HMAC_SHA512(key=stream_key64, msg="Tidecoin PQHD rng v1" || ser32be(ctr))`
+   - `block64 = HMAC_SHA512(key=stream_key64, msg="Quidpay PQHD rng v1" || ser32be(ctr))`
    - `seed = block64[0:seed_len]`
    - call scheme-specific deterministic PQClean keypair generator
 3. First successful attempt is used.
@@ -236,7 +236,7 @@ printing uses `h`.
 1. loading wallet-local seed by seed id (`SigningProvider::GetPQHDSeed`)
 2. deriving leaf material via PQHD KDF
 3. generating deterministic keypair via `KeyGenFromLeafMaterial(..., v1)`
-4. serializing pubkey as prefixed TidePubKey bytes (`scheme_prefix || raw_pubkey`)
+4. serializing pubkey as prefixed QuidpayPubKey bytes (`scheme_prefix || raw_pubkey`)
 
 `pqhd(...)` is wallet-private key source syntax. No seed bytes are embedded in
 descriptor strings.
@@ -816,12 +816,12 @@ public cache is asserted to be authenticated by a seed identifier.
 
 Namespace (`src/psbt.h`):
 
-- identifier: `"tidecoin"`
+- identifier: `"quidpay"`
 - subtype: `0x01` (`SUBTYPE_PQHD_ORIGIN`)
 
-Data model (`psbt::tidecoin::PQHDOrigin`):
+Data model (`psbt::quidpay::PQHDOrigin`):
 
-- `pubkey`: prefixed TidePubKey (`CPubKey`)
+- `pubkey`: prefixed QuidpayPubKey (`CPubKey`)
 - `seed_id`: `uint256` carrying canonical `SeedID32` value
 - `path_hardened`: vector of hardened `uint32`
 

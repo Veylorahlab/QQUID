@@ -1231,7 +1231,7 @@ BOOST_FIXTURE_TEST_CASE(ccoins_flush_behavior, FlushTest)
     }
 }
 
-// Adapted from Bitcoin's coins_db_leveldb_layout regression, with Tidecoin
+// Adapted from Bitcoin's coins_db_leveldb_layout regression, with Quidpay
 // format-marker, spent-output and reopen checks.
 BOOST_FIXTURE_TEST_CASE(coins_db_leveldb_layout, FlushTest)
 {

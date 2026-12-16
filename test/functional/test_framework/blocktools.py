@@ -54,7 +54,7 @@ from .util import assert_equal
 MAX_BLOCK_SIGOPS = 20000
 MAX_BLOCK_SIGOPS_WEIGHT = MAX_BLOCK_SIGOPS * WITNESS_SCALE_FACTOR
 MAX_STANDARD_TX_SIGOPS = 4000
-# Tidecoin policy allows up to 800,000 weight units for standard transactions.
+# Quidpay policy allows up to 800,000 weight units for standard transactions.
 MAX_STANDARD_TX_WEIGHT = 800000
 
 # Genesis block time (regtest, must match src/kernel/chainparams.cpp)
@@ -74,12 +74,12 @@ MIN_BLOCKS_TO_KEEP = 288
 
 REGTEST_RETARGET_PERIOD = 150
 
-# Tidecoin regtest powLimit compact (see src/kernel/chainparams.cpp).
+# Quidpay regtest powLimit compact (see src/kernel/chainparams.cpp).
 REGTEST_N_BITS = 0x200f0f0f
 REGTEST_TARGET = uint256_from_compact(REGTEST_N_BITS)
 assert_equal(uint256_from_compact(REGTEST_N_BITS), REGTEST_TARGET)
 
-# Tidecoin regtest AuxPoW activation height (see src/kernel/chainparams.cpp).
+# Quidpay regtest AuxPoW activation height (see src/kernel/chainparams.cpp).
 REGTEST_AUXPOW_START_HEIGHT = 0
 
 DIFF_1_N_BITS = 0x1d00ffff
@@ -90,16 +90,16 @@ DIFF_4_N_BITS = 0x1c3fffc0
 DIFF_4_TARGET = int(DIFF_1_TARGET / 4)
 assert_equal(uint256_from_compact(DIFF_4_N_BITS), DIFF_4_TARGET)
 
-TIDECOIN_SUBSIDY_INTERVAL = 20
-TIDECOIN_INITIAL_SUBSIDY = 40
+QUIDPAY_SUBSIDY_INTERVAL = 20
+QUIDPAY_INITIAL_SUBSIDY = 40
 
 TAIL_EMISSION_STEP = 3
-TAIL_EMISSION = (TIDECOIN_INITIAL_SUBSIDY * COIN) >> (2 * TAIL_EMISSION_STEP)  # 0.625 coin
+TAIL_EMISSION = (QUIDPAY_INITIAL_SUBSIDY * COIN) >> (2 * TAIL_EMISSION_STEP)  # 0.625 coin
 
 
-def _tidecoin_subsidy(height, interval):
+def _quidpay_subsidy(height, interval):
     """Block subsidy: quarters on a doubling interval three times, then stays at the 0.625 tail."""
-    subsidy = TIDECOIN_INITIAL_SUBSIDY * COIN
+    subsidy = QUIDPAY_INITIAL_SUBSIDY * COIN
     if height < 0:
         return 0
     step_interval = interval
@@ -204,7 +204,7 @@ def script_BIP34_coinbase_height(height):
     return CScript([CScriptNum(height)])
 
 
-def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_script=None, fees=0, nValue=TIDECOIN_INITIAL_SUBSIDY, halving_period=TIDECOIN_SUBSIDY_INTERVAL):
+def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_script=None, fees=0, nValue=QUIDPAY_INITIAL_SUBSIDY, halving_period=QUIDPAY_SUBSIDY_INTERVAL):
     """Create a coinbase transaction.
 
     If pubkey is passed in, the coinbase output will be a P2PK output;
@@ -217,9 +217,9 @@ def create_coinbase(height, pubkey=None, *, script_pubkey=None, extra_output_scr
     coinbase.vin.append(CTxIn(COutPoint(0, 0xffffffff), script_BIP34_coinbase_height(height), MAX_SEQUENCE_NONFINAL))
     coinbaseoutput = CTxOut()
     coinbaseoutput.nValue = nValue * COIN
-    # Tidecoin subsidy schedule: quarters each step, doubling interval.
-    if nValue == TIDECOIN_INITIAL_SUBSIDY:
-        coinbaseoutput.nValue = _tidecoin_subsidy(height, halving_period) + fees
+    # Quidpay subsidy schedule: quarters each step, doubling interval.
+    if nValue == QUIDPAY_INITIAL_SUBSIDY:
+        coinbaseoutput.nValue = _quidpay_subsidy(height, halving_period) + fees
     if pubkey is not None:
         coinbaseoutput.scriptPubKey = key_to_p2pk_script(pubkey)
     elif script_pubkey is not None:

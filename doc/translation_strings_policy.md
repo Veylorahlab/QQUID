@@ -1,6 +1,6 @@
 # Translation Strings Policy
 
-This document provides guidelines for internationalization of the Tidecoin Core software.
+This document provides guidelines for internationalization of the Quidpay Core software.
 
 ## How to translate?
 
@@ -72,10 +72,10 @@ In Qt code, use tr's third argument for optional plurality. For example:
 This adds `<numerusform>`s to the respective `.ts` file, which can be translated separately depending on the language. In English, this is simply:
 
     <message numerus="yes">
-        <source>%n active connection(s) to Tidecoin network</source>
+        <source>%n active connection(s) to Quidpay network</source>
         <translation>
-            <numerusform>%n active connection to Tidecoin network</numerusform>
-            <numerusform>%n active connections to Tidecoin network</numerusform>
+            <numerusform>%n active connection to Quidpay network</numerusform>
+            <numerusform>%n active connections to Quidpay network</numerusform>
         </translation>
     </message>
 
@@ -93,4 +93,4 @@ The second example reduces the number of pluralized words that translators have 
 
 During a string freeze (often before a major release), no translation strings are to be added, modified or removed.
 
-This can be checked by building the `translate` target with `cmake` ([instructions](translation_process.md)), then verifying that `tidecoin_en.ts` remains unchanged.
+This can be checked by building the `translate` target with `cmake` ([instructions](translation_process.md)), then verifying that `quidpay_en.ts` remains unchanged.

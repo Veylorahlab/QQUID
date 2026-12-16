@@ -497,7 +497,7 @@ class RPCPackagesTest(BitcoinTestFramework):
         tx = tx_from_hex(chained_burn_hex[1])
         tx.vout[-1].scriptPubKey = b'a' * 10001 # scriptPubKey bigger than 10k IsUnspendable
         chained_burn_hex = [chained_burn_hex[0], tx.serialize().hex()]
-        # Depending on package/subpackage evaluation ordering, Tidecoin can either:
+        # Depending on package/subpackage evaluation ordering, Quidpay can either:
         # 1) reject early with RPC error, or
         # 2) accept parent and reject child in tx-results.
         maxburn_too_low = chained_txns_burn[1]["new_utxo"]["value"] - Decimal("0.00000001")

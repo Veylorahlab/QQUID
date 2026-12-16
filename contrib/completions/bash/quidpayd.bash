@@ -3,7 +3,7 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
-_tidecoind() {
+_quidpayd() {
     local cur prev words=() cword
     local quidpayd
 
@@ -45,7 +45,7 @@ _tidecoind() {
             ;;
     esac
 } &&
-complete -F _tidecoind quidpayd quidpay-qt
+complete -F _quidpayd quidpayd quidpay-qt
 
 # Local variables:
 # mode: shell-script

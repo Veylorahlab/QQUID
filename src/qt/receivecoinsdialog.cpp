@@ -50,9 +50,24 @@ void PopulateSchemeCombo(QComboBox* combo, const pq::SchemeInfo* default_scheme 
 {
     if (!combo) return;
     combo->clear();
-    combo->addItem(WalletDefaultSchemeLabel(default_scheme), QVariant());
+    const auto add = [combo](const QString& text, const QVariant& data, const QString& tooltip) {
+        combo->addItem(text, data);
+        combo->setItemData(combo->count() - 1, tooltip, Qt::ToolTipRole);
+    };
+    add(WalletDefaultSchemeLabel(default_scheme), QVariant(),
+        QObject::tr("Use the signature type set for this wallet."));
+    // The three choices most people need, in plain words.
+    add(QObject::tr("Standard (ML-DSA-87)"), static_cast<int>(pq::kMLDSA87Info.prefix),
+        QObject::tr("The default. The largest security margin of the lattice signatures."));
+    add(QObject::tr("Everyday, smaller fees (ML-DSA-65)"), static_cast<int>(pq::kMLDSA65Info.prefix),
+        QObject::tr("Smaller signatures, so spending from this address costs less in fees."));
+    add(QObject::tr("Long-term savings (SLH-DSA)"), static_cast<int>(pq::kSLHDSA128SInfo.prefix),
+        QObject::tr("Hash-based signatures. Larger and slower to sign; meant for coins you rarely move."));
+    // The remaining schemes, by name.
     for (const auto* scheme : kSchemeOptions) {
-        combo->addItem(QString::fromLatin1(scheme->name), static_cast<int>(scheme->prefix));
+        if (scheme == &pq::kMLDSA87Info || scheme == &pq::kMLDSA65Info || scheme == &pq::kSLHDSA128SInfo) continue;
+        add(QObject::tr("Other: %1").arg(QString::fromLatin1(scheme->name)), static_cast<int>(scheme->prefix),
+            QObject::tr("For advanced use."));
     }
     combo->setCurrentIndex(0);
 }

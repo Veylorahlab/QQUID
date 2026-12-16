@@ -46,24 +46,24 @@ class FrameworkTests(unittest.TestCase):
             self.assertEqual(send.call_count, 2)
 
     def test_binary_instrumentation(self):
-        paths = SimpleNamespace(tidecoin_bin='/tools with spaces/tidecoin', tidecoin_cmd=None)
-        for name in ('quidpayd', 'tidecoincli', 'tidecointx', 'tidecoinutil', 'tidecoinwallet', 'tidecoinchainstate'):
+        paths = SimpleNamespace(quidpay_bin='/tools with spaces/quidpay', quidpay_cmd=None)
+        for name in ('quidpayd', 'quidpaycli', 'quidpaytx', 'quidpayutil', 'quidpaywallet', 'quidpaychainstate'):
             setattr(paths, name, '/tools with spaces/' + name)
         with patch.dict(os.environ, {'VALGRIND_SUPPRESSIONS_FILE': '/custom suppressions'}):
             binaries = Binaries(paths, None, use_valgrind=True)
-        for method, attr in [('node_argv', 'quidpayd'), ('rpc_argv', 'tidecoincli'), ('tx_argv', 'tidecointx'),
-                             ('util_argv', 'tidecoinutil'), ('wallet_argv', 'tidecoinwallet'), ('chainstate_argv', 'tidecoinchainstate')]:
+        for method, attr in [('node_argv', 'quidpayd'), ('rpc_argv', 'quidpaycli'), ('tx_argv', 'quidpaytx'),
+                             ('util_argv', 'quidpayutil'), ('wallet_argv', 'quidpaywallet'), ('chainstate_argv', 'quidpaychainstate')]:
             with self.subTest(method=method):
                 args = getattr(binaries, method)()
                 self.assertEqual(args[:len(binaries.valgrind_cmd)], binaries.valgrind_cmd)
                 self.assertEqual(args[len(binaries.valgrind_cmd)], getattr(paths, attr))
                 self.assertEqual(args.count('valgrind'), 1)
         self.assertIn('--suppressions=/custom suppressions', binaries.valgrind_cmd)
-        self.assertEqual(binaries.node_argv(need_ipc=True)[-3:], [paths.tidecoin_bin, '-m', 'node'])
-        paths.tidecoin_cmd = [paths.tidecoin_bin, '-m']
-        self.assertEqual(binaries.node_argv()[-3:], [paths.tidecoin_bin, '-m', 'node'])
+        self.assertEqual(binaries.node_argv(need_ipc=True)[-3:], [paths.quidpay_bin, '-m', 'node'])
+        paths.quidpay_cmd = [paths.quidpay_bin, '-m']
+        self.assertEqual(binaries.node_argv()[-3:], [paths.quidpay_bin, '-m', 'node'])
         self.assertEqual(Binaries(paths, '/old release', use_valgrind=True).node_argv(), [os.path.join('/old release', 'quidpayd')])
-        self.assertEqual(Binaries(paths, None).node_argv(), paths.tidecoin_cmd + ['node'])
+        self.assertEqual(Binaries(paths, None).node_argv(), paths.quidpay_cmd + ['node'])
 
     def test_skip_reason_and_failure_status(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,7 +96,7 @@ class FrameworkTests(unittest.TestCase):
             self.assertEqual(result.exception.code, 0)
 
     def test_chainstate_timeout_reaps_child(self):
-        from tool_tidecoin_chainstate import BitcoinChainstateTest
+        from tool_quidpay_chainstate import BitcoinChainstateTest
         children = []
         real_popen = subprocess.Popen
         def popen(*args, **kwargs):
@@ -105,10 +105,11 @@ class FrameworkTests(unittest.TestCase):
             return child
         fixture = SimpleNamespace(
             options=SimpleNamespace(timeout_factor=0.02),
+            mock_time=0,
             get_binaries=lambda: SimpleNamespace(chainstate_argv=lambda: [sys.executable, '-c', 'import time; time.sleep(60)']),
         )
         try:
-            with patch('tool_tidecoin_chainstate.subprocess.Popen', side_effect=popen):
+            with patch('tool_quidpay_chainstate.subprocess.Popen', side_effect=popen):
                 with self.assertRaises(subprocess.TimeoutExpired):
                     BitcoinChainstateTest.add_block(fixture, 'unused', '', '')
             self.assertEqual(len(children), 1)
@@ -283,7 +284,7 @@ class Socks5Tests(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "linux", "requires Linux Unix sockets")
 class IPCConnectionTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        directory = tempfile.TemporaryDirectory(prefix='tide-ipc-connect-')
+        directory = tempfile.TemporaryDirectory(prefix='quidpay-ipc-connect-')
         self.addCleanup(directory.cleanup)
         self.path = Path(directory.name) / 'socket'
         self.server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

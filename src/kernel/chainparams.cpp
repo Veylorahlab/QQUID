@@ -1,5 +1,6 @@
 // Copyright (c) 2010 Satoshi Nakamoto
 // Copyright (c) 2009-present The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -85,6 +86,20 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 // Quidpay genesis parameters. Nonces were found by mining the genesis header
 // with Quidpay's yespower (rebuild with -DQUIDPAY_MINE_GENESIS to re-mine).
 static constexpr uint32_t QUIDPAY_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
+// Fair launch. No block after genesis is valid with a timestamp before the
+// launch time. MAINNET LAUNCH TIME IS A PLACEHOLDER (2100-01-01 00:00:00 UTC):
+// set QUIDPAY_MAIN_LAUNCH_TIME to the real launch moment when the release is
+// built. Until then nobody can mine a valid mainnet block.
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{4102444800};
+// TESTNET LAUNCH TIME IS A PLACEHOLDER TOO (2100-01-01 00:00:00 UTC). Set
+// QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
+// testnet binaries from that commit, so testnet rehearses the mainnet launch.
+static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{4102444800};
+// The block subsidy rises in equal steps over the first day of blocks.
+static constexpr int QUIDPAY_SLOW_START_BLOCKS{1440};
+// The first day of blocks is retargeted over a shorter window.
+static constexpr int QUIDPAY_EARLY_POW_BLOCKS{1440};
+static constexpr int64_t QUIDPAY_EARLY_POW_WINDOW{8};
 static constexpr uint32_t QUIDPAY_MAIN_GENESIS_NONCE{286};
 static constexpr uint32_t QUIDPAY_TEST_GENESIS_NONCE{850};
 
@@ -155,6 +170,16 @@ public:
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
+        // Fair launch. Block 1 needs about 1,200,000 hashes (compact 0x1e0dfb23):
+        // one minute for 20,000 hashes per second, roughly one high-end desktop
+        // processor or a handful of ordinary ones. The easiest target, powLimit
+        // (about 128 hashes), is unchanged, so difficulty can still fall as far
+        // as before if fewer miners turn up.
+        consensus.powStartLimit = uint256{"00000dfb23000000000000000000000000000000000000000000000000000000"};
+        consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
+        consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
+        consensus.nLaunchTime = QUIDPAY_MAIN_LAUNCH_TIME;
+        consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -202,7 +227,7 @@ public:
         bech32_pq_hrp = "qp";
         m_pqhd_coin_type = pqhd::COIN_TYPE_MAIN;
 
-        vFixedSeeds.clear(); // Quidpay: no fixed seeds yet
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
 
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
@@ -238,13 +263,20 @@ public:
         consensus.powLimit = uint256{"01ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"};
         consensus.nPowTargetTimespan = 5 * 24 * 60 * 60; // 5 days
         consensus.nPowTargetSpacing = 60;
-        consensus.fPowAllowMinDifficultyBlocks = true;
+        consensus.fPowAllowMinDifficultyBlocks = false; // as on mainnet, so testnet rehearses the same launch
         consensus.enforce_BIP94 = false;
         consensus.fPowNoRetargeting = false;
-        consensus.nPowAllowMinDifficultyBlocksAfterHeight = 0; // testnet: a block 6 spacings late may use minimum difficulty
+        consensus.nPowAllowMinDifficultyBlocksAfterHeight = std::nullopt;
         consensus.nPowAveragingWindow = 17;
         consensus.nPowMaxAdjustDown = 32; // 32% adjustment down
         consensus.nPowMaxAdjustUp = 16;   // 16% adjustment up
+        // Fair launch rules as on mainnet, with a much easier start (about
+        // 2,048 hashes, compact 0x1f1fffff) because few machines mine testnet.
+        consensus.powStartLimit = uint256{"001fffff00000000000000000000000000000000000000000000000000000000"};
+        consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
+        consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
+        consensus.nLaunchTime = QUIDPAY_TEST_LAUNCH_TIME;
+        consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nTimeout = Consensus::BIP9Deployment::NO_TIMEOUT;
@@ -268,10 +300,9 @@ public:
         consensus.hashGenesisBlock = genesis.GetHash();
         QUIDPAY_GENESIS_ASSERTS_TEST
 
-        vFixedSeeds.clear();
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_test), std::end(chainparams_seed_test));
         vSeeds.clear();
         // nodes with support for servicebits filtering should be at the top
-        //vSeeds.emplace_back("tidetest.ddnsgeek.com");
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,111);
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,196);
@@ -317,6 +348,9 @@ public:
         // Off by default so the inherited test suite can build arbitrary scriptSigs;
         // enable with -scriptsigrulesheight=<n>.
         consensus.nScriptSigRulesHeight = opts.scriptsig_rules_height;
+        // Fair launch rules are off by default; tests switch them on.
+        consensus.nLaunchTime = opts.launch_time;
+        consensus.nSubsidySlowStartBlocks = opts.subsidy_slow_start_blocks;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;
@@ -396,17 +430,17 @@ public:
         // The height-299 entry is used by feature_assumeutxo.py.
         m_assumeutxo_data = {
             {.height = 110,
-             .hash_serialized = AssumeutxoHash{uint256{"6cdd7e279d1552f1bee12232d1ab64465d9d34b8bc952da931419e33b5f2f8e5"}},
+             .hash_serialized = AssumeutxoHash{uint256{"ce0b9b56f2138751bf65bd90e57a2167be543e4e6474a7746bca79fb71d61d68"}},
              .m_chain_tx_count = 111,
-             .blockhash = consteval_ctor(uint256{"28c79d24d42b39e86e9cd981e3b08c940c0d1413225e4eb49d2911ed721a0b99"})},
+             .blockhash = consteval_ctor(uint256{"9d05cba2cd230339cea9eb165fabf698c6007aaa84c216c9b3beaae0568897dd"})},
             {.height = 200,
-             .hash_serialized = AssumeutxoHash{uint256{"30e3eb80545e3c4c12ab6528a9f32ddd09644822ce9d1fd3fd0fee04ab0d1af0"}},
+             .hash_serialized = AssumeutxoHash{uint256{"c98bd5c4849e578be0350de474ed116a466d9904259e56dc8be8ffaa5f71f3a1"}},
              .m_chain_tx_count = 202,
-             .blockhash = consteval_ctor(uint256{"2b322de3c65d567ccbd15cb84724fcfbc4f82520bc287bedcb7d1652fe98a754"})},
+             .blockhash = consteval_ctor(uint256{"aa1a5ef824634ac172e8a45764645565ae94c6c64b82c9091823022d966440e0"})},
             {.height = 299,
-             .hash_serialized = AssumeutxoHash{uint256{"127bbb92ff31cd9bc4a23f63d15841f2c1b9eac91b43db9a9a10853365f25c9e"}},
+             .hash_serialized = AssumeutxoHash{uint256{"09a82c1be5bcc5f679eb8d0803c30db16e3bb6cb5444bcddf9da979cd02a60e1"}},
              .m_chain_tx_count = 334,
-             .blockhash = consteval_ctor(uint256{"919971d2ad79095dc0aaaed1a135062b61d14d4f533104d1b23658cbe8dd359e"})},
+             .blockhash = consteval_ctor(uint256{"b90366390fd976525e702ab7f541c360d8c9ed858d46bf8ab4239e1345e5c1ea"})},
         };
 
         chainTxData = ChainTxData{};

@@ -2,7 +2,7 @@
 # Copyright (c) 2026-present The Tidecoin developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
-"""Check that configured compiler checks reach Tidecoin's C implementations."""
+"""Check that configured compiler checks reach Quidpay's C implementations."""
 
 import argparse
 import json

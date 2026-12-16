@@ -1,5 +1,6 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-2022 The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -40,7 +41,6 @@ bool LegacyRetargetMayOverflow(arith_uint256 target, int64_t actual_timespan, co
 
 unsigned int CalculateNextWorkRequiredOld(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params);
 unsigned int GetNextWorkRequiredOld(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params);
-unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg, int64_t nLastBlockTime, int64_t nFirstBlockTime, const Consensus::Params& params);
 unsigned int GetNextWorkRequiredNew(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params);
 
 bool UsePostAuxpowPowRules(const Consensus::Params& params, int candidate_height)
@@ -74,6 +74,8 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
     if (params.fPowNoRetargeting) {
         return pindexLast->nBits;
     }
+
+    if (params.UsesLaunchPowRules()) return GetNextWorkRequiredLaunch(pindexLast, params);
 
     // Find the first block in the averaging interval.
     const CBlockIndex* pindexFirst = pindexLast;
@@ -120,7 +122,7 @@ unsigned int GetNextWorkRequiredOld(const CBlockIndex* pindexLast, const CBlockH
         return pindexLast->nBits;
     }
 
-    // Tidecoin: go back the full period unless this is the first retarget after genesis.
+    // Quidpay: go back the full period unless this is the first retarget after genesis.
     int blockstogoback = params.DifficultyAdjustmentInterval() - 1;
     if ((pindexLast->nHeight + 1) != params.DifficultyAdjustmentInterval()) {
         blockstogoback = params.DifficultyAdjustmentInterval();
@@ -155,6 +157,8 @@ unsigned int GetNextWorkRequiredNew(const CBlockIndex* pindexLast, const CBlockH
         }
     }
 
+    if (params.UsesLaunchPowRules()) return GetNextWorkRequiredLaunch(pindexLast, params);
+
     // Find the first block in the averaging interval
     const CBlockIndex* pindexFirst = pindexLast;
     arith_uint256 bnTot{0};
@@ -180,9 +184,18 @@ unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg,
     int64_t nFirstBlockTime,
     const Consensus::Params& params)
 {
-    const int64_t averagingWindowTimespan = params.AveragingWindowTimespan();
-    const int64_t minActualTimespan = params.MinActualTimespan();
-    const int64_t maxActualTimespan = params.MaxActualTimespan();
+    return CalculateNextWorkRequiredNew(bnAvg, nLastBlockTime, nFirstBlockTime, params, params.nPowAveragingWindow);
+}
+
+unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg,
+    int64_t nLastBlockTime,
+    int64_t nFirstBlockTime,
+    const Consensus::Params& params,
+    int64_t window)
+{
+    const int64_t averagingWindowTimespan = window * params.PoWTargetSpacing().count();
+    const int64_t minActualTimespan = (averagingWindowTimespan * (100 - params.nPowMaxAdjustUp)) / 100;
+    const int64_t maxActualTimespan = (averagingWindowTimespan * (100 + params.nPowMaxAdjustDown)) / 100;
 
     // Use medians to prevent time-warp attacks.
     int64_t nActualTimespan = nLastBlockTime - nFirstBlockTime;
@@ -195,6 +208,8 @@ unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg,
         nActualTimespan = maxActualTimespan;
     }
 
+    // Divide before multiplying: a target near powLimit times the timespan
+    // does not fit in 256 bits.
     const arith_uint256 bnPowLimit = UintToArith256(params.powLimit);
     arith_uint256 bnNew{bnAvg};
     bnNew /= averagingWindowTimespan;
@@ -205,6 +220,58 @@ unsigned int CalculateNextWorkRequiredNew(arith_uint256 bnAvg,
     }
 
     return bnNew.GetCompact();
+}
+
+namespace {
+/** Height of the block whose timestamp is the median-time-past of the block at
+ *  `height`, when timestamps rise with height. The median covers the last 11
+ *  blocks, or all blocks from genesis while there are fewer. */
+int MedianTimeHeight(int height)
+{
+    return height >= 10 ? height - 5 : (height + 1) / 2;
+}
+} // namespace
+
+unsigned int GetNextWorkRequiredLaunch(const CBlockIndex* pindexLast, const Consensus::Params& params)
+{
+    assert(pindexLast != nullptr);
+    assert(params.UsesLaunchPowRules());
+    const arith_uint256 start_target{UintToArith256(params.powStartLimit)};
+
+    // Block 1 starts at the launch target, not at the easiest one.
+    if (pindexLast->nHeight == 0) return start_target.GetCompact();
+
+    const int64_t window{params.AveragingWindowAt(int64_t{pindexLast->nHeight} + 1)};
+
+    // Average the targets of the last `window` blocks. Genesis and the blocks
+    // the window would need from before it count as blocks at the launch
+    // target, so the average is defined from block 2 on.
+    arith_uint256 total{0};
+    const CBlockIndex* cursor{pindexLast};
+    for (int64_t i = 0; i < window; ++i) {
+        if (cursor != nullptr && cursor->nHeight >= 1) {
+            arith_uint256 target;
+            target.SetCompact(cursor->nBits);
+            total += target;
+            cursor = cursor->pprev;
+        } else {
+            total += start_target;
+        }
+    }
+    const arith_uint256 average{total / window};
+
+    // The time the window took is the median-time-past of its last block minus
+    // that of the block before its first. Near the start that block does not
+    // exist (or its median still reaches back to genesis), so measure from the
+    // earliest usable block and count every block interval that is not covered
+    // as exactly on target. With a full history this is the plain difference.
+    const int first_height{static_cast<int>(std::max<int64_t>(1, int64_t{pindexLast->nHeight} - window))};
+    const CBlockIndex* first{pindexLast->GetAncestor(first_height)};
+    assert(first != nullptr);
+    const int64_t covered{MedianTimeHeight(pindexLast->nHeight) - MedianTimeHeight(first_height)};
+    const int64_t last_time{pindexLast->GetMedianTimePast() + (window - covered) * params.PoWTargetSpacing().count()};
+
+    return CalculateNextWorkRequiredNew(average, last_time, first->GetMedianTimePast(), params, window);
 }
 
 unsigned int CalculateNextWorkRequiredOld(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)

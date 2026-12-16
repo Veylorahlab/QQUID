@@ -1,5 +1,6 @@
 // Copyright (c) 2009-2010 Satoshi Nakamoto
 // Copyright (c) 2009-present The Bitcoin Core developers
+// Copyright (c) 2026 The Quidpay developers
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
@@ -1479,7 +1480,7 @@ bool SignatureHash512(uint512& hash_out, const CScript& scriptCode, const T& txT
         }
     }
 
-    static constexpr std::string_view kTag = "TidecoinSighashV1_512";
+    static constexpr std::string_view kTag = "QuidpaySighashV1_512";
     static const uint512 taghash = [] {
         uint512 out;
         CSHA512().Write(reinterpret_cast<const unsigned char*>(kTag.data()), kTag.size()).Finalize(out.begin());

@@ -2,7 +2,7 @@
 
 ## Our Commitment
 
-The Tidecoin community is committed to a collaborative, respectful, and
+The Quidpay community is committed to a collaborative, respectful, and
 harassment-free environment for everyone, regardless of background or identity.
 
 ## Expected Behavior
@@ -25,7 +25,7 @@ Report incidents to the maintainers via:
 
 - Security channel: see [SECURITY.md](SECURITY.md)
 - Repository issue tracker for non-sensitive moderation concerns:
-  `https://github.com/tidecoin/tidecoin/issues`
+  `https://github.com/Veylorahlab/QQUID/issues`
 
 If possible, include links, timestamps, and context so reports can be
 reviewed quickly.
@@ -44,4 +44,4 @@ project collaboration productive.
 ## Scope
 
 This Code of Conduct applies in project spaces, including repository issues,
-pull requests, discussions, and other official Tidecoin communication channels.
+pull requests, discussions, and other official Quidpay communication channels.

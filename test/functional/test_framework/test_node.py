@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2017-present The Bitcoin Core developers
+# Copyright (c) 2026 The Quidpay developers
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Class for quidpayd node under test"""
@@ -56,7 +57,7 @@ TEST_CLI_MAX_ARG_SIZE = 1024
 
 # The null blocks key (all 0s)
 NULL_BLK_XOR_KEY = bytes([0] * NUM_XOR_BYTES)
-TIDECOIN_PID_FILENAME_DEFAULT = "quidpayd.pid"
+QUIDPAY_PID_FILENAME_DEFAULT = "quidpayd.pid"
 
 if sys.platform.startswith("linux"):
     UNIX_PATH_MAX = 108          # includes the trailing NUL
@@ -100,7 +101,7 @@ class TestNode():
         self.index = i
         self.p2p_conn_index = 1
         self.datadir_path = datadir_path
-        self.tidecoinconf = self.datadir_path / "quidpay.conf"
+        self.quidpayconf = self.datadir_path / "quidpay.conf"
         self.stdout_dir = self.datadir_path / "stdout"
         self.stderr_dir = self.datadir_path / "stderr"
         self.chain = chain
@@ -498,13 +499,13 @@ class TestNode():
         The substitutions are passed as a list of search-replace-tuples, e.g.
             [("old", "new"), ("foo", "bar"), ...]
         """
-        with open(self.tidecoinconf, 'r', encoding='utf8') as conf:
+        with open(self.quidpayconf, 'r', encoding='utf8') as conf:
             conf_data = conf.read()
         for replacement in replacements:
             assert_equal(len(replacement), 2)
             old, new = replacement[0], replacement[1]
             conf_data = conf_data.replace(old, new)
-        with open(self.tidecoinconf, 'w', encoding='utf8') as conf:
+        with open(self.quidpayconf, 'w', encoding='utf8') as conf:
             conf.write(conf_data)
 
     @property
@@ -926,7 +927,7 @@ class TestNodeCLI():
         self.binaries = binaries
         self.datadir = datadir
         self.input = None
-        self.log = logging.getLogger('TestFramework.tidecoincli')
+        self.log = logging.getLogger('TestFramework.quidpaycli')
 
     def __call__(self, *options, input=None):
         # TestNodeCLI is callable with quidpay-cli command-line options

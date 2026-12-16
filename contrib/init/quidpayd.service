@@ -5,13 +5,13 @@
 # See "man systemd.service" for details.
 
 # Note that almost all daemon options could be specified in
-# /etc/tidecoin/tidecoin.conf, but keep in mind those explicitly
+# /etc/quidpay/quidpay.conf, but keep in mind those explicitly
 # specified as arguments in ExecStart= will override those in the
 # config file.
 
 [Unit]
-Description=Tidecoin daemon
-Documentation=https://github.com/tidecoin/tidecoin/blob/master/doc/init.md
+Description=Quidpay daemon
+Documentation=https://github.com/Veylorahlab/QQUID/blob/master/doc/init.md
 
 # https://www.freedesktop.org/wiki/Software/systemd/NetworkTarget/
 After=network-online.target
@@ -19,13 +19,13 @@ Wants=network-online.target
 
 [Service]
 ExecStart=/usr/bin/quidpayd -pid=/run/quidpayd/quidpayd.pid \
-                            -conf=/etc/tidecoin/tidecoin.conf \
+                            -conf=/etc/quidpay/quidpay.conf \
                             -datadir=/var/lib/quidpayd \
                             -startupnotify='systemd-notify --ready' \
                             -shutdownnotify='systemd-notify --stopping'
 
 # Make sure the config directory is readable by the service user
-ExecStartPre=!/bin/chgrp tidecoin /etc/tidecoin
+ExecStartPre=!/bin/chgrp quidpay /etc/quidpay
 
 # Process management
 ####################
@@ -41,15 +41,15 @@ TimeoutStopSec=600
 # Directory creation and permissions
 ####################################
 
-# Run as tidecoin:tidecoin
-User=tidecoin
+# Run as quidpay:quidpay
+User=quidpay
 
 # /run/quidpayd
 RuntimeDirectory=quidpayd
 RuntimeDirectoryMode=0710
 
-# /etc/tidecoin
-ConfigurationDirectory=tidecoin
+# /etc/quidpay
+ConfigurationDirectory=quidpay
 ConfigurationDirectoryMode=0710
 
 # /var/lib/quidpayd

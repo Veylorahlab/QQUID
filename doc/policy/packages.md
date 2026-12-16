@@ -39,7 +39,7 @@ The following rules are enforced for all packages:
    - Packages are 1-parent-1-child, with no in-mempool ancestors of the package.
 
    - The number of distinct clusters containing conflicting transactions can be no more than 100, analogous to
-     regular [replacement rule](./mempool-replacements.md) 5). Tidecoin also limits the union of removed transactions to 100.
+     regular [replacement rule](./mempool-replacements.md) 5). Quidpay also limits the union of removed transactions to 100.
 
    - Replacements must pay more total fees at the incremental relay fee (analogous to
      regular [replacement rules](./mempool-replacements.md) 3 and 4).

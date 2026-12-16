@@ -4,7 +4,7 @@
 
 ### 1.1 Creating the Wallet
 
-Tidecoin does not create a default wallet automatically.
+Quidpay does not create a default wallet automatically.
 Wallets can be created with the `createwallet` RPC or with the `Create wallet` GUI menu item.
 
 In the GUI, the `Create a new wallet` button is displayed on the main screen when there is no wallet loaded. Alternatively, there is the option `File` ->`Create wallet`.
@@ -15,18 +15,18 @@ The following command, for example, creates a descriptor wallet. More informatio
 $ quidpay-cli createwallet "wallet-01"
 ```
 
-`tidecoin rpc` can also be used as a newer alternative for named RPC calls.
+`quidpay rpc` can also be used as a newer alternative for named RPC calls.
 
 By default, wallets are created in the `wallets` folder of the data directory, which varies by operating system, as shown below. The user can change the default by using the `-datadir` or `-walletdir` initialization parameters.
 
 | Operating System | Default wallet directory                                    |
 | -----------------|:------------------------------------------------------------|
-| Linux            | `/home/<user>/.tidecoin/wallets`                             |
-| Windows          | `C:\Users\<user>\AppData\Local\Tidecoin\wallets`             |
-| macOS            | `/Users/<user>/Library/Application Support/Tidecoin/wallets` |
+| Linux            | `/home/<user>/.quidpay/wallets`                             |
+| Windows          | `C:\Users\<user>\AppData\Local\Quidpay\wallets`             |
+| macOS            | `/Users/<user>/Library/Application Support/Quidpay/wallets` |
 
-On Windows, Tidecoin also supports a legacy data directory at
-`C:\Users\<user>\AppData\Roaming\Tidecoin` and will keep using it if it already exists.
+On Windows, Quidpay also supports a legacy data directory at
+`C:\Users\<user>\AppData\Roaming\Quidpay` and will keep using it if it already exists.
 
 ### 1.2 Encrypting the Wallet
 
@@ -121,7 +121,7 @@ If both the wallet and all backups are lost for any reason, the coins related to
 
 Historically, non-HD wallets were collections of unrelated private keys. If such a wallet received funds to a newly generated address and was later restored from an older backup, funds sent to that newer address could be lost because there was no deterministic derivation path to recreate it.
 
-Modern Tidecoin wallets use PQHD derivation for default addresses. A complete
+Modern Quidpay wallets use PQHD derivation for default addresses. A complete
 wallet backup preserves the seeds, descriptors and derivation state saved at
 that time. It does not contain seeds, imported keys or descriptors added later.
 Make a new backup after adding or selecting a seed, importing keys or
@@ -151,7 +151,7 @@ The restored wallet can also be loaded in the GUI via `File` ->`Open wallet`.
 
 ## Wallet Passphrase
 
-Understanding wallet security is crucial for safely storing your Tidecoin. A key aspect is the wallet passphrase, used for encryption. Let's explore its nuances, role, encryption process, and limitations.
+Understanding wallet security is crucial for safely storing your Quidpay. A key aspect is the wallet passphrase, used for encryption. Let's explore its nuances, role, encryption process, and limitations.
 
 - **Not the Seed:**
 The wallet passphrase and the seed are two separate components in wallet security. The seed, or HD seed, functions as a master key for deriving private and public keys in a hierarchical deterministic (HD) wallet. In contrast, the passphrase serves as an additional layer of security specifically designed to secure the private keys within the wallet. The passphrase serves as a safeguard, demanding an additional layer of authentication to access funds in the wallet.
@@ -167,7 +167,7 @@ If the wallet passphrase is too complex and is subsequently forgotten or lost, t
 
 ## Migrating Legacy Wallets to Descriptor Wallets
 
-Legacy Tidecoin Berkeley DB wallets (traditional non-descriptor wallets) can be migrated to become descriptor wallets
+Legacy Quidpay Berkeley DB wallets (traditional non-descriptor wallets) can be migrated to become descriptor wallets
 through the use of the `migratewallet` RPC. Migrated wallets will have all of their addresses and private keys added to
 a newly created Descriptor wallet that has the same name as the original wallet. As Descriptor
 wallets do not support having both private keys and watch-only scripts, there may be up to two

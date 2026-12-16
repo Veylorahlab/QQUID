@@ -34,12 +34,12 @@ void AuxMiningCheck(const JSONRPCRequest& request)
 
     if (node.connman->GetNodeCount(ConnectionDirection::Both) == 0 &&
         !node.chainman->GetParams().MineBlocksOnDemand()) {
-        throw JSONRPCError(RPC_CLIENT_NOT_CONNECTED, "Tidecoin is not connected!");
+        throw JSONRPCError(RPC_CLIENT_NOT_CONNECTED, "Quidpay is not connected!");
     }
 
     if (node.chainman->IsInitialBlockDownload() &&
         !node.chainman->GetParams().MineBlocksOnDemand()) {
-        throw JSONRPCError(RPC_CLIENT_IN_INITIAL_DOWNLOAD, "Tidecoin is downloading blocks...");
+        throw JSONRPCError(RPC_CLIENT_IN_INITIAL_DOWNLOAD, "Quidpay is downloading blocks...");
     }
 
     {
