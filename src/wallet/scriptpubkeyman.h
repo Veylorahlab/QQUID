@@ -74,6 +74,9 @@ static constexpr int64_t UNKNOWN_TIME = std::numeric_limits<int64_t>::max();
 static const unsigned int DEFAULT_KEYPOOL_SIZE = 1000;
 //! Quidpay: default lookahead for SLH-DSA descriptors (slow key generation).
 static const unsigned int SLHDSA_KEYPOOL_SIZE = 50;
+//! Lookahead of an SLH-DSA descriptor that has not handed out an address yet.
+//! Every wallet has such descriptors, so they are kept small until first use.
+static const unsigned int SLHDSA_UNUSED_KEYPOOL_SIZE = 5;
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider);
 

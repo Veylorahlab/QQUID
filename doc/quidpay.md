@@ -151,7 +151,7 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
 - Sizes: public key 32 bytes, signature 7,856 bytes. A one-input payment is
   about 2,150 vbytes. Signing takes about 1 second per input; verifying about 1 ms.
 - Key generation takes about 0.1 s, so SLH-DSA descriptors keep a 50-key
-  lookahead instead of 1,000.
+  lookahead instead of 1,000 (5 keys until the first address is used).
 - Use it: `setpqhdpolicy slh-dsa-128s slh-dsa-128s`, then `getnewaddress`.
 - Slow spends: a wallet spending 50 SLH-DSA coins needs close to a minute to
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
@@ -183,11 +183,16 @@ scheme, so this is a wallet choice only.
   fee follows the real size. One transaction can spend coins of different
   schemes together.
 - Keys: every scheme is derived from the same wallet seed, on its own path.
-- **Backups.** A backup made after a scheme was first used restores its coins
-  at once. A backup made before does not know the scheme was used: after
-  restoring it, ask for addresses of that scheme again (the same addresses
-  come back, in the same order) and run `rescanblockchain`. Nothing is lost,
-  but it is simpler to make a new backup after the first use of a new scheme.
+- **Backups.** Every wallet holds receive and change keys for all three
+  choices from the moment it is created, so a backup made at any time restores
+  the coins of all three, with no extra step. A wallet made by an earlier
+  version gets the missing ones added the next time it is opened. Only an
+  encrypted wallet from an earlier version needs one step: unlock it once and
+  run `rescanblockchain`.
+- Cost: opening a wallet takes a little longer (about 4 seconds instead of
+  about 2.5 on a small test machine). An SLH-DSA choice that has never been
+  used keeps only 5 addresses ready instead of 50, because these keys are slow
+  to make; it grows to 50 once the first address is handed out.
 
 `test/functional/wallet_scheme_choice.py` covers all of the above.
 

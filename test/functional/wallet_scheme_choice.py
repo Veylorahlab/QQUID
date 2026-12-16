@@ -8,9 +8,9 @@ ML-DSA-87 stays the default. An address can ask for another scheme, here
 ML-DSA-65 (smaller) and SLH-DSA (hash-based). The test receives and spends
 with each scheme, checks that the fee follows the real size of each kind of
 input, spends all three kinds in one transaction, and restores the wallet from
-a backup taken after the other schemes were used (everything is back at once)
-and from one taken before (the scheme has to be requested again, then a rescan
-finds the coins).
+a backup taken after the other schemes were used and from one taken before.
+A new wallet already holds the descriptors of all three schemes, so both
+backups bring every coin back without any further step.
 """
 
 from decimal import Decimal
@@ -60,6 +60,13 @@ class WalletSchemeChoiceTest(BitcoinTestFramework):
 
         node.createwallet("user")
         user = node.get_wallet_rpc("user")
+        self.log.info("A new wallet has receive and change descriptors for all three schemes")
+        offered = {"0b": set(), "0a": set(), "0c": set()}
+        for entry in user.listdescriptors()["descriptors"]:
+            match = re.search(r"/(\d+)h/0h/([01])h/\*h", entry["desc"])
+            if entry["desc"].startswith("wsh512(") and match and f"{int(match.group(1)):02x}" in offered:
+                offered[f"{int(match.group(1)):02x}"].add(match.group(2))
+        assert_equal(offered, {"0b": {"0", "1"}, "0a": {"0", "1"}, "0c": {"0", "1"}})
         early_backup = node.datadir_path / "user-early.bak"
         user.backupwallet(str(early_backup))
 
@@ -137,23 +144,18 @@ class WalletSchemeChoiceTest(BitcoinTestFramework):
                 assert late.getaddressinfo(address)["ismine"]
             assert_equal(len(late.listunspent(1, 9999999, [kept])), 1)
 
-        self.log.info("A backup made before a scheme was first used needs that scheme requested again")
+        self.log.info("A backup made before any scheme was used restores everything too")
         node.restorewallet("early", str(early_backup))
         early = node.get_wallet_rpc("early")
-        # The old backup does not know the other schemes were ever used, so it
-        # shows the default-scheme coins only: the two kept coins are missing.
-        assert_equal(early.getbalance(), balance - 6)
-        assert early.getaddressinfo(addresses["default"][2])["ismine"]
-        for name in ("ml-dsa-65", "slh-dsa-128s"):
-            assert not early.getaddressinfo(addresses[name][2])["ismine"]
-        # Nothing is lost. The same seed gives the same addresses in the same
-        # order, so asking for addresses of the scheme and rescanning finds them.
-        for name in ("ml-dsa-65", "slh-dsa-128s"):
-            assert_equal([self.new_address(early, name) for _ in range(3)], list(addresses[name]))
-        early.rescanblockchain()
+        # No address is requested and no rescan is asked for.
         assert_equal(early.getbalance(), balance)
         for first, second, kept in addresses.values():
+            for address in (first, second, kept):
+                assert early.getaddressinfo(address)["ismine"]
             assert_equal(len(early.listunspent(1, 9999999, [kept])), 1)
+        # New addresses continue after the ones already used.
+        for name in addresses:
+            assert self.new_address(early, name) not in addresses[name]
         # And it can spend them.
         early.sendall(recipients=[destination], fee_rate=FEE_RATE)
         self.generate(node, 1)

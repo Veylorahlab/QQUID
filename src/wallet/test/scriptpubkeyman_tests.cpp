@@ -529,9 +529,21 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     // fixtures use small pools. Check every active receive/change manager.
     BOOST_CHECK_EQUAL(wallet.m_keypool_size, DEFAULT_KEYPOOL_SIZE);
     BOOST_REQUIRE(!wallet.GetAllScriptPubKeyMans().empty());
-    for (auto* manager : wallet.GetAllScriptPubKeyMans()) {
+    for (auto* manager : wallet.GetActiveScriptPubKeyMans()) {
         BOOST_CHECK_EQUAL(manager->GetKeyPoolSize(), DEFAULT_KEYPOOL_SIZE);
     }
+    // The wallet also holds receive and change descriptors for the other
+    // offered schemes. Unused SLH-DSA descriptors keep a short lookahead.
+    const auto active{wallet.GetActiveScriptPubKeyMans()};
+    size_t ml_dsa_65{0}, slh_dsa{0};
+    for (auto* manager : wallet.GetAllScriptPubKeyMans()) {
+        if (active.contains(manager)) continue;
+        if (manager->GetKeyPoolSize() == DEFAULT_KEYPOOL_SIZE) ++ml_dsa_65;
+        if (manager->GetKeyPoolSize() == SLHDSA_UNUSED_KEYPOOL_SIZE) ++slh_dsa;
+    }
+    BOOST_CHECK_EQUAL(ml_dsa_65, 2U);
+    BOOST_CHECK_EQUAL(slh_dsa, 2U);
+    BOOST_CHECK_EQUAL(wallet.GetAllScriptPubKeyMans().size(), active.size() + 4);
 
     auto spk_man = wallet.GetScriptPubKeyMan(OutputType::BECH32, /*internal=*/true);
     BOOST_REQUIRE(spk_man);

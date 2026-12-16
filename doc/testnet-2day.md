@@ -227,8 +227,9 @@ is named.
       Receive tab offers "Standard (ML-DSA-87)", "Everyday, smaller fees
       (ML-DSA-65)" and "Long-term savings (SLH-DSA)". Create one address of
       each and pay to it.
-- [ ] **Backup after using a new scheme.** Make a backup, restore it under
-      another name and check the balance is the same:
+- [ ] **Backup covers every scheme.** A backup made at any time, even before
+      the other schemes were used, restores all coins. Make a backup, restore
+      it under another name and check the balance is the same:
 
           quidpay-cli -rpcwallet=second backupwallet ~/second-testnet.bak
 
