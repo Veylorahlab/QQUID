@@ -105,6 +105,7 @@ class FrameworkTests(unittest.TestCase):
             return child
         fixture = SimpleNamespace(
             options=SimpleNamespace(timeout_factor=0.02),
+            mock_time=0,
             get_binaries=lambda: SimpleNamespace(chainstate_argv=lambda: [sys.executable, '-c', 'import time; time.sleep(60)']),
         )
         try:
