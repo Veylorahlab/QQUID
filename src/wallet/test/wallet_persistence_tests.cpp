@@ -797,6 +797,12 @@ BOOST_AUTO_TEST_CASE(encryption_setup_failures_preserve_encrypted_wallet)
     }
 }
 
+BOOST_AUTO_TEST_SUITE_END()
+
+// The persistence cases are split over several suites so that each one
+// finishes within the test time limit of the sanitizer builds.
+BOOST_FIXTURE_TEST_SUITE(wallet_persistence_tests_passphrase, PersistenceSetup)
+
 BOOST_AUTO_TEST_CASE(passphrase_failures_preserve_lock_and_disk_state)
 {
     const SecureString old_pass{"old passphrase"}, new_pass{"new passphrase"};
@@ -1221,6 +1227,12 @@ BOOST_FIXTURE_TEST_CASE(encrypted_creation_failure_retains_recoverable_file, Tes
         BOOST_CHECK(MessageVerify(EncodeDestination(address), signature, "reloaded") == MessageVerificationResult::OK);
     }
 }
+
+BOOST_AUTO_TEST_SUITE_END()
+
+// The persistence cases are split over several suites so that each one
+// finishes within the test time limit of the sanitizer builds.
+BOOST_FIXTURE_TEST_SUITE(wallet_persistence_tests_pqhd, PersistenceSetup)
 
 BOOST_AUTO_TEST_CASE(pqhd_private_seed_restrictions_preserve_state)
 {
@@ -3050,6 +3062,10 @@ BOOST_AUTO_TEST_CASE(wallet_load_pqhd_reconciliation_is_atomic)
         }
     }
 }
+
+BOOST_AUTO_TEST_SUITE_END()
+
+BOOST_FIXTURE_TEST_SUITE(wallet_persistence_tests_setup, ReconciliationSetup)
 
 BOOST_AUTO_TEST_CASE(reconciliation_birth_time_commit_boundary)
 {
