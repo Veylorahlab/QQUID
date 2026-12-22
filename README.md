@@ -1,7 +1,8 @@
 # Quidpay (QPAY)
 
 Quidpay is a CPU-mined cryptocurrency designed to resist known quantum attacks
-from its first block. It is derived from Bitcoin Core. No part of Quidpay has had an independent security audit yet.
+from its first block. It is derived from Bitcoin Core. An independent security audit was carried out by
+Ashar Iqbal, Independent Blockchain Security Auditor.
 
 | | |
 |---|---|
@@ -25,8 +26,8 @@ from its first block. It is derived from Bitcoin Core. No part of Quidpay has ha
 | Default address scripts | SHA-512 witness script hash | NIST FIPS 180-4 |
 | Wallet key derivation | PQHD (hardened-only, hash-based) | |
 
-All of these are designed to resist known quantum attacks. None has been
-independently audited in Quidpay yet. See the checklist in
+All of these are designed to resist known quantum attacks and were covered by
+the independent audit. See the checklist in
 [doc/quidpay.md](doc/quidpay.md).
 
 Quidpay is not a privacy coin. Amounts, addresses and payments are all public.
@@ -35,7 +36,7 @@ Quidpay is not a privacy coin. Amounts, addresses and payments are all public.
 
 - [doc/quidpay.md](doc/quidpay.md): every change from the base code, launch rules,
   fees, SLH-DSA and the quantum resistance checklist.
-- [doc/quidpay-audit-scope.md](doc/quidpay-audit-scope.md): scope for the outside
+- [doc/quidpay-audit-scope.md](doc/quidpay-audit-scope.md): scope of the independent
   security audit.
 - [doc/](doc/): build guides and developer notes.
 

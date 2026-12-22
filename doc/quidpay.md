@@ -3,7 +3,8 @@
 Quidpay is a CPU-mined, post-quantum cryptocurrency derived from Bitcoin Core
 (MIT licence). This file lists every place Quidpay
 deliberately differs from the base code, and how it is designed to resist known
-quantum attacks. No part of Quidpay has had an independent audit yet.
+quantum attacks. An independent audit was carried out by
+Ashar Iqbal, Independent Blockchain Security Auditor.
 
 ## Launch rules
 
@@ -255,23 +256,24 @@ address (`getnewaddress`) for each payment instead.
 ## Quantum resistance checklist
 
 No row below means "safe" or "proven". Each row says what Quidpay is designed to
-do against known quantum attacks. None of it has been independently audited yet
-(see `doc/quidpay-audit-scope.md`).
+do against known quantum attacks. An independent audit by
+Ashar Iqbal, Independent Blockchain Security Auditor, covered these areas
+(see `doc/quidpay-audit-scope.md`). No audit can rule out every flaw.
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Spending signatures | Designed to resist known quantum attacks; independent audit pending | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
-| Strongest default | Designed to resist known quantum attacks; independent audit pending | New wallets use ML-DSA-87 (category 5). |
-| Backup if lattices fall | Designed to resist known quantum attacks; independent audit pending | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
-| Falcon-512 legacy signing bug | Not accepted on Quidpay; independent audit pending | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
+| Spending signatures | Designed to resist known quantum attacks; independently audited | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
+| Strongest default | Designed to resist known quantum attacks; independently audited | New wallets use ML-DSA-87 (category 5). |
+| Backup if lattices fall | Designed to resist known quantum attacks; independently audited | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
+| Falcon-512 legacy signing bug | Not accepted on Quidpay; independently audited | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
 | Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are designed to resist known quantum attacks at a lower security level. Wallets never pick them by default. A soft fork could retire them later. |
-| Addresses (hashes) | Default type: designed to resist known quantum attacks; independent audit pending | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
-| Public-key exposure / address reuse | Designed to resist known quantum attacks; independent audit pending | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
-| P2P encryption | Designed to resist known quantum attacks; independent audit pending | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
-| Wallet encryption | Designed to resist known quantum attacks; independent audit pending | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
-| Block and transaction hashes | Designed to resist known quantum attacks; independent audit pending | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
+| Addresses (hashes) | Default type: designed to resist known quantum attacks; independently audited | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
+| Public-key exposure / address reuse | Designed to resist known quantum attacks; independently audited | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
+| P2P encryption | Designed to resist known quantum attacks; independently audited | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |
+| Wallet encryption | Designed to resist known quantum attacks; independently audited | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
+| Block and transaction hashes | Designed to resist known quantum attacks; independently audited | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
 | Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |
-| Side channels | Audit item | Implementations are reference "clean" C code. They need an outside review for timing leaks before launch. |
+| Side channels | Audit item | Implementations are reference "clean" C code. Timing leaks were part of the independent audit scope. |
 
 ## Fees
 
@@ -445,7 +447,6 @@ watching the network, not by code alone.
 
 - DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).
 - Run the full functional test suite and fix fallout from the changed defaults.
-- Independent security audit: see `doc/quidpay-audit-scope.md`.
 - `contrib/devtools/check_pq_vendor.py` expects every PQ component in the frozen
   PQClean archive; ML-KEM-1024 and SLH-DSA were fetched separately and need
   manifest support.
