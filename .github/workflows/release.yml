@@ -26,8 +26,9 @@ defaults:
     shell: bash
 
 env:
-  # No tests, benchmarks or fuzz binary in release packages.
-  CONFIG_COMMON: '-DBUILD_GUI=ON -DBUILD_TESTS=OFF -DBUILD_GUI_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF -DENABLE_IPC=OFF -DREDUCE_EXPORTS=ON'
+  # No tests, benchmarks or fuzz binary in release packages. The command-line
+  # tools follow BUILD_TESTS by default, so they are switched on by name.
+  CONFIG_COMMON: '-DBUILD_GUI=ON -DBUILD_TX=ON -DBUILD_UTIL=ON -DBUILD_WALLET_TOOL=ON -DBUILD_TESTS=OFF -DBUILD_GUI_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF -DENABLE_IPC=OFF -DREDUCE_EXPORTS=ON'
   DEPENDS_OPTS: 'NO_IPC=1 NO_USDT=1'
 
 jobs:
