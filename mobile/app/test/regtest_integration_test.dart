@@ -6,10 +6,9 @@
 // chain. Skipped unless QP_ITEST=1. It expects:
 //   quidpayd -regtest with rpcuser=dev rpcpassword=devpass on port 17595,
 //   a funded node wallet named "w1",
-//   the wallet server on tcp://127.0.0.1:50001,
+//   the wallet server on tcp://127.0.0.1:50001 (or QP_SERVER),
 //   QPWALLET_LIB pointing at a desktop build of mobile/native.
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -50,6 +49,7 @@ int q(num qpay) => (qpay * quidletsPerQpay).round();
 void main() {
   final enabled = Platform.environment['QP_ITEST'] == '1';
   const net = QuidpayNetwork.regtest;
+  final server = Platform.environment['QP_SERVER'] ?? 'tcp://127.0.0.1:50001';
 
   test('receive, pay, empty and restore on a private chain', skip: enabled ? false : 'QP_ITEST not set', () async {
     final rng = Random.secure();
@@ -57,7 +57,7 @@ void main() {
     final store = MemoryStore();
     final engine = WalletEngine(net, store);
     await engine.prepare(seed);
-    final client = ElectrumClient(ServerAddress.parse(net.defaultServer)!);
+    final client = ElectrumClient(ServerAddress.parse(server)!);
     await client.connect();
     await engine.attach(client, seed);
     expect(engine.balance, 0);
@@ -114,7 +114,7 @@ void main() {
     // A fresh wallet restored from the same seed sees the same thing.
     final restored = WalletEngine(net, MemoryStore());
     await restored.prepare(seed);
-    final client2 = ElectrumClient(ServerAddress.parse(net.defaultServer)!);
+    final client2 = ElectrumClient(ServerAddress.parse(server)!);
     await client2.connect();
     await restored.attach(client2, seed);
     expect(restored.balance, engine.balance);

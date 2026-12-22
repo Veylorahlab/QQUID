@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "org.quidpay.quidpay_wallet"
+        applicationId = "org.quidpay.wallet"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +28,29 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            val path = System.getenv("QP_KEYSTORE_FILE")
+            if (path != null) {
+                storeFile = file(path)
+                storePassword = System.getenv("QP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("QP_KEY_ALIAS")
+                keyPassword = System.getenv("QP_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // A store release is signed with the project's own key, supplied
+            // through the QP_KEYSTORE_* environment variables. Without them
+            // the build is signed with the debug key: fine for a test build,
+            // never for a public release.
+            signingConfig = if (System.getenv("QP_KEYSTORE_FILE") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

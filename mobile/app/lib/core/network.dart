@@ -31,11 +31,22 @@ class QuidpayNetwork {
   final int pqhdCoinType;
   final String genesisHash;
 
-  /// host:port of the wallet server, TLS unless prefixed with "tcp://".
+  /// host:port of the wallet server (mobile/server), TLS unless prefixed
+  /// with "tcp://". The private test chain is a closed practice network with
+  /// worthless coins, run by the project until the public networks open.
   final String defaultServer;
 
   /// Web address of a transaction on the public explorer; the id is appended.
   final String explorerTxUrl;
+
+  bool get isMain => id == 'main';
+
+  /// Name shown in Settings.
+  String get choiceLabel => switch (id) {
+        'main' => 'Quidpay (real coins)',
+        'test' => 'Public test network (coins with no value)',
+        _ => 'Practice network (coins with no value)',
+      };
 
   static const mainnet = QuidpayNetwork(
     id: 'main',
@@ -46,7 +57,7 @@ class QuidpayNetwork {
     p2shVersions: [50, 52],
     pqhdCoinType: 6868,
     genesisHash: 'c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36',
-    defaultServer: 'wallet.quidpay.org:50002',
+    defaultServer: 'quidpay.org:50002',
     explorerTxUrl: 'https://quidpay.org/explorer.html?q=',
   );
 
@@ -59,7 +70,7 @@ class QuidpayNetwork {
     p2shVersions: [196, 198],
     pqhdCoinType: 1,
     genesisHash: '107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14',
-    defaultServer: 'wallet.quidpay.org:51002',
+    defaultServer: 'quidpay.org:51002',
     explorerTxUrl: '',
   );
 
@@ -71,8 +82,8 @@ class QuidpayNetwork {
     p2pkhVersion: 117,
     p2shVersions: [186, 122],
     pqhdCoinType: 1,
-    genesisHash: '',
-    defaultServer: 'tcp://127.0.0.1:50001',
+    genesisHash: 'c19a1b559b1ea55d7c5ee23031c6a06fb917c641ae896587f42a1847bf2a2e8b',
+    defaultServer: 'quidpay.org:50012',
     explorerTxUrl: '',
   );
 

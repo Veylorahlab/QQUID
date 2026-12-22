@@ -11,9 +11,11 @@
 
 #include <cstdlib>
 
-#if defined(__APPLE__)
+// arc4random_buf is the system's cryptographic generator on Apple platforms
+// and on Android (where getrandom() is missing before API level 28).
+#if defined(__APPLE__) || defined(__ANDROID__)
 #include <stdlib.h>
-#elif defined(__linux__) || defined(__ANDROID__)
+#elif defined(__linux__)
 #include <cerrno>
 #include <sys/random.h>
 #else
@@ -22,7 +24,7 @@
 
 int randombytes(uint8_t* buf, size_t n)
 {
-#if defined(__APPLE__)
+#if defined(__APPLE__) || defined(__ANDROID__)
     arc4random_buf(buf, n);
 #else
     size_t done = 0;

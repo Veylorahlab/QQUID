@@ -4,8 +4,9 @@
 
 # Builds libqpwallet: the node's own post-quantum key derivation and signing
 # code (src/pq), wrapped in the small C interface declared in qpwallet.h.
-# The same file is used for Android (through Gradle), for the desktop test
-# build, and as the source list for the iOS build.
+# The same file is used for Android (through Gradle) and for the desktop test
+# build. The iOS build compiles the same sources through ios/sources; keep
+# the two lists in step (ios/make_forwarders.py regenerates that side).
 
 cmake_minimum_required(VERSION 3.22)
 project(qpwallet LANGUAGES C CXX)
@@ -18,7 +19,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_C_VISIBILITY_PRESET hidden)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-get_filename_component(QP_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../src" ABSOLUTE)
+get_filename_component(QP_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../../src" ABSOLUTE)
 set(QP_PQ "${QP_SRC}/pq")
 
 set(QP_PQ_C_SOURCES

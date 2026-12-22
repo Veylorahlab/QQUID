@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:qpwallet_native/qpwallet_native.dart';
 
 /// Bindings to libqpwallet (mobile/native), which wraps the node's own
 /// key derivation and signature code. Nothing here reimplements it.
@@ -64,8 +65,10 @@ class QpNative {
   static DynamicLibrary _open() {
     final override = Platform.environment['QPWALLET_LIB'];
     if (override != null && override.isNotEmpty) return DynamicLibrary.open(override);
-    if (Platform.isIOS || Platform.isMacOS) return DynamicLibrary.process();
-    return DynamicLibrary.open('libqpwallet.so');
+    if (Platform.isIOS || Platform.isMacOS) {
+      return DynamicLibrary.open('$qpwalletFrameworkName.framework/$qpwalletFrameworkName');
+    }
+    return DynamicLibrary.open('lib$qpwalletLibraryName.so');
   }
 
   final _SizesD _sizes;

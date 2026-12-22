@@ -21,7 +21,9 @@ ALL_SOURCE_FILENAMES_REGEXP = r"^.*\.(cpp|h|py|sh)$"
 ALLOWED_FILENAME_REGEXP = "^[a-zA-Z0-9/_.@][a-zA-Z0-9/_.@-]*$"
 ALLOWED_SOURCE_FILENAME_REGEXP = "^[a-z0-9_./-]+$"
 ALLOWED_SOURCE_FILENAME_EXCEPTION_REGEXP = (
-    "^src/(minisketch/|test/fuzz/FuzzedDataProvider.h)"
+    # mobile/app/ is a Flutter project whose generated platform files keep
+    # the names the toolchains expect.
+    "^(src/(minisketch/|test/fuzz/FuzzedDataProvider.h)|mobile/app/(android|ios)/)"
 )
 ALLOWED_PERMISSION_NON_EXECUTABLES = 0o644
 ALLOWED_PERMISSION_EXECUTABLES = 0o755

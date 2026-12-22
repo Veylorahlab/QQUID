@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Screen pictures made by test/screens_preview_test.dart
+/test/preview/
+/test/failures/

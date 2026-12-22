@@ -2,7 +2,7 @@
 // Distributed under the MIT software license, see the accompanying
 // file COPYING or https://opensource.org/license/mit/.
 
-#include "qpwallet.h"
+#include <qpwallet.h>
 
 #include <pq/pq_api.h>
 #include <pq/pq_scheme.h>

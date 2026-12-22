@@ -19,6 +19,7 @@ HEADER_ID_PREFIXES = ['BITCOIN_', 'QUIDPAY_']
 HEADER_ID_SUFFIX = '_H'
 
 EXCLUDE_FILES_WITH_PREFIX = ['contrib/devtools/quidpay-tidy',
+                             'mobile/',
                              'src/crypto/scrypt.h',
                              'src/crypto/ctaes',
                              'src/crypto/yespower/',

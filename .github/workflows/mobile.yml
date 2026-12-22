@@ -1,0 +1,130 @@
+# Copyright (c) 2026 The Quidpay developers
+# Distributed under the MIT software license, see the accompanying
+# file COPYING or https://opensource.org/license/mit.
+
+# Builds and tests the phone wallet in mobile/.
+#
+# Every run tests the wallet core, builds Android packages (kept as run
+# artifacts) and checks that the iPhone app compiles. The Android packages
+# are signed with a throwaway key unless the QP_KEYSTORE_* secrets are set,
+# so they are test builds: a public release needs the project's own key.
+name: Mobile wallet
+on:
+  push:
+    paths:
+      - 'mobile/**'
+      - 'src/pq/**'
+      - '.github/workflows/mobile.yml'
+    tags-ignore:
+      - '**'
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'src/pq/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FLUTTER_VERSION: '3.50.4'
+
+jobs:
+  android:
+    name: 'Android packages and tests'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Flutter setup
+        working-directory: mobile/app
+        run: |
+          flutter config --no-analytics
+          flutter --version
+          flutter pub get
+
+      - name: Static checks
+        working-directory: mobile/app
+        run: flutter analyze
+
+      - name: Build the signing library for the test machine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ninja-build
+          cmake -G Ninja -S mobile/native/src -B "$RUNNER_TEMP/qpwallet"
+          cmake --build "$RUNNER_TEMP/qpwallet"
+
+      - name: Wallet core tests
+        working-directory: mobile/app
+        run: QPWALLET_LIB="$RUNNER_TEMP/qpwallet/libqpwallet.so" flutter test
+
+      - name: Signing key
+        env:
+          QP_KEYSTORE_BASE64: ${{ secrets.QP_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$QP_KEYSTORE_BASE64" ]; then
+            echo "$QP_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "QP_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the project key."
+          else
+            echo "No project key configured: these are test builds."
+          fi
+
+      - name: Build Android packages
+        working-directory: mobile/app
+        env:
+          QP_KEYSTORE_PASSWORD: ${{ secrets.QP_KEYSTORE_PASSWORD }}
+          QP_KEY_ALIAS: ${{ secrets.QP_KEY_ALIAS }}
+          QP_KEY_PASSWORD: ${{ secrets.QP_KEY_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          # Practice build: starts on the private test chain, coins with no value.
+          flutter build apk --release --dart-define=QP_NET=regtest
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/quidpay-wallet-practice.apk"
+          flutter build apk --release --dart-define=QP_NET=main
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/out/quidpay-wallet.apk"
+          (cd "$RUNNER_TEMP/out" && sha256sum *.apk | tee SHA256SUMS)
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quidpay-wallet-android
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+
+  ios:
+    name: 'iPhone and iPad compile check'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Build without signing
+        working-directory: mobile/app
+        run: |
+          flutter config --no-analytics
+          flutter pub get
+          flutter build ios --release --no-codesign --dart-define=QP_NET=regtest
