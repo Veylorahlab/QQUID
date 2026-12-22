@@ -346,7 +346,7 @@ static UniValue MinerStatusToJSON(const node::InternalMinerStatus& status)
     case State::STOPPED: state = "stopped"; break;
     case State::MINING: state = "mining"; break;
     case State::WAITING_FOR_LAUNCH: state = "waiting_for_launch"; break;
-    case State::ERROR: state = "error"; break;
+    case State::BLOCK_ERROR: state = "error"; break;
     }
     obj.pushKV("state", state);
     obj.pushKV("threads", status.threads);

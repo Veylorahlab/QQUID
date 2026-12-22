@@ -261,7 +261,7 @@ void MiningPage::updateStatus()
         m_detail->setText(tr("No block can be mined before %1. Mining starts by itself at that moment if the wallet stays open.")
                               .arg(GUIUtil::dateTimeStr(QDateTime::fromSecsSinceEpoch(status.launch_time))));
         break;
-    case State::ERROR:
+    case State::BLOCK_ERROR:
         m_state->setText(tr("Mining is paused"));
         m_detail->setText(tr("The last block could not be built (%1). The miner tries again by itself.").arg(QString::fromStdString(status.message)));
         break;

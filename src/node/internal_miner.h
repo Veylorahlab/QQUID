@@ -28,7 +28,7 @@ struct InternalMinerStatus {
         STOPPED,
         MINING,
         WAITING_FOR_LAUNCH, //!< the launch time of the network is still ahead
-        ERROR,              //!< the last attempt to build a block failed (see message)
+        BLOCK_ERROR,        //!< the last attempt to build a block failed (see message)
     };
     State state{State::STOPPED};
     int threads{0};

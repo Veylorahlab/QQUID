@@ -142,7 +142,7 @@ void InternalMiner::ThreadMine(int index, int threads, CScript coinbase_script)
             if (!prev) continue;
             height = prev->nHeight + 1;
         } catch (const std::exception& e) {
-            SetState(InternalMinerStatus::State::ERROR, e.what());
+            SetState(InternalMinerStatus::State::BLOCK_ERROR, e.what());
             pause(5s);
             continue;
         }
