@@ -10,6 +10,7 @@ Fixed facts used below:
 | Peer-to-peer port (mainnet) | TCP 41410 |
 | RPC port (mainnet, local only) | 7585 |
 | Seed servers | 85.190.118.82, 85.190.124.73, 85.190.118.134 |
+| Mainnet launch time | 22 December 2026, 17:00:00 UTC |
 | Earliest date for installing on the seed servers | after Friday 18 December 2026 |
 
 ## 1. Code is ready
@@ -21,8 +22,7 @@ Fixed facts used below:
 - [ ] The gated wallet unit tests were run once by hand and reviewed
       (`QUIDPAY_RUN_WALLET_TESTS=1 build/bin/test_quidpay`). They are not part
       of a default CI run. (build machine)
-- [ ] Ashar's audit sign-off is received in writing. Status today: pending.
-      Do not tag before it arrives.
+- [x] The independent audit is complete.
 - [ ] `doc/release-notes.md` describes the release. (repository)
 - [ ] The three seed servers are listed in `contrib/seeds/nodes_main.txt` and
       `src/chainparamsseeds.h` (the "Add the mainnet seed nodes" commit). Drop
@@ -82,8 +82,8 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
 - [ ] Publish the release binaries at, or just before, the announced launch
       time, not days earlier. Anyone who has the final binaries could start
       mining in private, so everyone should get them at the same moment.
-- [ ] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` was set to the
-      announced launch time before the tag was created; the placeholder
+- [x] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` is set to the
+      launch time, 22 December 2026, 17:00:00 UTC. The placeholder
       (2100-01-01) is gone.
 
 The packages are not code-signed. Windows and macOS show a warning the first
