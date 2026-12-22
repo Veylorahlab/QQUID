@@ -345,7 +345,7 @@ before `nLaunchTime` (`QUIDPAY_MAIN_LAUNCH_TIME` in
 the median-time-past rule cannot be used to get around it. Nodes also reject
 timestamps more than 2 hours ahead of their clock, so no node accepts block 1
 earlier than 2 hours before the launch time. The mainnet launch time is
-22 December 2026, 17:00:00 UTC (1797958800). Testnet keeps a placeholder
+23 December 2026, 13:00:00 UTC (1798030800). Testnet keeps a placeholder
 (1 January 2100) until a public testnet is started.
 
 What this rule does not do: it cannot stop someone who has the final software

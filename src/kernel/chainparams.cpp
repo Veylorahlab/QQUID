@@ -87,8 +87,8 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 // with Quidpay's yespower (rebuild with -DQUIDPAY_MINE_GENESIS to re-mine).
 static constexpr uint32_t QUIDPAY_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
 // Fair launch. No block after genesis is valid with a timestamp before the
-// launch time. Mainnet launch: 2026-12-22 17:00:00 UTC.
-static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1797958800};
+// launch time. Mainnet launch: 2026-12-23 13:00:00 UTC.
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1798030800};
 // TESTNET LAUNCH TIME IS A PLACEHOLDER TOO (2100-01-01 00:00:00 UTC). Set
 // QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
 // testnet binaries from that commit, so testnet rehearses the mainnet launch.

@@ -10,7 +10,7 @@ independent audit is complete.
 
 ### Launch
 
-- Mainnet launch time: 22 December 2026, 17:00:00 UTC. No block above the
+- Mainnet launch time: 23 December 2026, 13:00:00 UTC. No block above the
   genesis block is valid with an earlier timestamp.
 - No premine. The genesis block pays nobody, and every coin is mined in public
   from block 1.

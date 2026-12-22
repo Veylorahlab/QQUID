@@ -554,8 +554,8 @@ BOOST_AUTO_TEST_CASE(launch_time_parameters)
     const auto main_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
     const auto test_params{CreateChainParams(*m_node.args, ChainType::TESTNET)};
     const auto regtest_params{CreateChainParams(*m_node.args, ChainType::REGTEST)};
-    // Mainnet launch: 2026-12-22 17:00:00 UTC.
-    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 1'797'958'800);
+    // Mainnet launch: 2026-12-23 13:00:00 UTC.
+    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 1'798'030'800);
     BOOST_CHECK_GT(main_params->GetConsensus().nLaunchTime, main_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_LE(main_params->GetConsensus().nLaunchTime, std::numeric_limits<uint32_t>::max());
     // Testnet has its own placeholder; regtest has no rule unless asked.
