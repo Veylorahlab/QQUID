@@ -55,21 +55,21 @@ public:
      *  the miner runs, which is between the end of startup and Stop(). */
     InternalMiner(const std::unique_ptr<ChainstateManager>& chainman, const std::unique_ptr<interfaces::Mining>& mining)
         : m_chainman{chainman}, m_mining{mining} {}
-    ~InternalMiner();
+    ~InternalMiner() EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
 
     /** Start mining to `coinbase_script` with `threads` threads. A running
      *  miner is stopped first. Returns false if nothing was started. */
-    bool Start(const CScript& coinbase_script, int threads);
+    bool Start(const CScript& coinbase_script, int threads) EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
     /** Stop mining and join the threads. */
-    void Stop();
-    InternalMinerStatus Status() const;
+    void Stop() EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
+    InternalMinerStatus Status() const EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
 
     /** Largest thread count Start() accepts. */
     static int MaxThreads();
 
 private:
-    void ThreadMine(int index, int threads, CScript coinbase_script);
-    void SetState(InternalMinerStatus::State state, const std::string& message = {});
+    void ThreadMine(int index, int threads, CScript coinbase_script) EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
+    void SetState(InternalMinerStatus::State state, const std::string& message = {}) EXCLUSIVE_LOCKS_REQUIRED(!m_mutex);
 
     const std::unique_ptr<ChainstateManager>& m_chainman;
     const std::unique_ptr<interfaces::Mining>& m_mining;
