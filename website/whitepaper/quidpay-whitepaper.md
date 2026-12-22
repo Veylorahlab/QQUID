@@ -20,7 +20,8 @@ CPUs. There was no premine: the genesis block pays nobody. The block reward runs
 40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail, so miners are
 always paid. Quidpay is a public ledger, not a privacy coin.
 
-Quidpay is designed to resist known quantum attacks; independent audit pending.
+Quidpay is designed to resist known quantum attacks and has been independently
+audited by Ashar Iqbal.
 
 ## 1. The problem
 
@@ -283,8 +284,8 @@ The reference implementation is derived from Bitcoin Core and is released under 
 
 ## 8. Security considerations and limits
 
-Quidpay is designed to resist known quantum attacks; independent audit pending.
-The audit is being carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
+Quidpay is designed to resist known quantum attacks. An independent audit
+was carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
 The points below are what users, exchanges and reviewers should know.
 
 * **Assumptions.** ML-DSA and Falcon rest on the hardness of lattice problems.
@@ -295,8 +296,9 @@ The points below are what users, exchanges and reviewers should know.
   elliptic-curve ones and slower to verify. The adaptive block size, the
   signature-check budget and the fee floor are there to keep that under control.
 * **Implementation risk.** The cryptographic code uses reference
-  implementations. It is being reviewed for timing side channels and other
-  implementation flaws by Ashar Iqbal, Independent Cyber Blockchain Security Auditor. The report will be published.
+  implementations. It was reviewed for timing side channels and other
+  implementation flaws by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
+  No audit can rule out every flaw.
 * **Young-chain risks.** While total hashrate is small, it can be rented or come
   from a botnet. Exchanges and services should wait for many confirmations and
   scale the wait to the amount. Seed nodes run by more than one operator, and a
@@ -307,8 +309,7 @@ The points below are what users, exchanges and reviewers should know.
 
 ## 9. Roadmap
 
-1. Independent security audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor, and publication of
-   its findings.
+1. Independent security audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor (completed December 2026).
 2. Public testnet.
 3. Mainnet launch with signed Linux releases and published checksums.
 4. Graphical desktop wallets, mobile wallets and a public mining pool.
@@ -321,8 +322,8 @@ Quidpay starts where other coins will eventually have to go: no elliptic curves,
 NIST post-quantum signatures from the first block, a hash-based fallback, and
 post-quantum encrypted networking. It keeps what made early proof-of-work coins
 fair, CPU mining and no premine, and adds a permanent tail so that miners are
-always paid. It is designed to resist known quantum attacks, and it says
-plainly that an independent audit is still pending.
+always paid. It is designed to resist known quantum attacks, and it has been
+independently audited.
 
 ---
 

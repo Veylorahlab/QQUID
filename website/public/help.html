@@ -58,7 +58,7 @@
       </nav>
       <article class="prose">
         <h2 id="basics">The basics</h2>
-        <details class="faq" open><summary>What is Quidpay?</summary><p>Quidpay (QPAY) is a cryptocurrency that uses post-quantum signatures for every payment, from the very first block. It is mined on ordinary CPUs and had no premine. It is designed to resist known quantum attacks; an independent audit is pending.</p></details>
+        <details class="faq" open><summary>What is Quidpay?</summary><p>Quidpay (QPAY) is a cryptocurrency that uses post-quantum signatures for every payment, from the very first block. It is mined on ordinary CPUs and had no premine. It is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal.</p></details>
         <details class="faq"><summary>Is Quidpay private?</summary><p>No. Quidpay is a public ledger, like Bitcoin. Amounts, addresses and payments are visible to everyone. Use a fresh address for each payment.</p></details>
         <details class="faq"><summary>How many QPAY will there be?</summary><p>There is no hard cap. The reward is 40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail, so miners are always paid. About 35.9 million QPAY exist when the tail starts (around year 6.8); after that the supply grows by a fixed 328,500 QPAY a year, so yearly inflation keeps falling.</p></details>
         <details class="faq"><summary>What is a quidlet?</summary><p>The smallest unit: 0.00000001 QPAY. One QPAY is 100,000,000 quidlets. Fees are quoted in quidlets per vbyte.</p></details>
@@ -76,7 +76,7 @@
         <details class="faq"><summary>What is the SLH-DSA backup?</summary><p>SLH-DSA is a hash-based signature scheme. Its security depends only on a hash function, not on lattice maths. You can create SLH-DSA addresses with <code>setpqhdpolicy slh-dsa-128s slh-dsa-128s</code> and then <code>getnewaddress</code>. Signing is slower (about one second per input), so it suits long-term savings rather than everyday payments.</p></details>
 
         <h2 id="quantum">Quantum questions</h2>
-        <details class="faq"><summary>Is Quidpay protected against quantum computers?</summary><p>Nobody can honestly promise that. Quidpay is designed to resist known quantum attacks: it uses NIST-standard post-quantum signatures (ML-DSA, SLH-DSA, Falcon) and ML-KEM-1024 encrypted networking, and has no elliptic-curve code at all. An independent audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor, is pending.</p></details>
+        <details class="faq"><summary>Is Quidpay protected against quantum computers?</summary><p>Nobody can honestly promise that. Quidpay is designed to resist known quantum attacks: it uses NIST-standard post-quantum signatures (ML-DSA, SLH-DSA, Falcon) and ML-KEM-1024 encrypted networking, and has no elliptic-curve code at all. An independent audit was carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.</p></details>
         <details class="faq"><summary>Can a quantum computer mine faster?</summary><p>In theory Grover's algorithm gives a square-root speed-up for mining, but real quantum hardware is far slower than ordinary CPUs at this. Even then it could not forge signatures or steal coins.</p></details>
         <details class="faq"><summary>Is reusing an address dangerous?</summary><p>Not for your keys: post-quantum signatures stay secure even when the public key is visible. But reuse links your payments together, so the wallet gives you a new address each time.</p></details>
 
@@ -121,7 +121,7 @@
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
       </div>
-      <p class="fine">Quidpay is designed to resist known quantum attacks; independent audit pending. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
+      <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>
   </footer>
 </body>

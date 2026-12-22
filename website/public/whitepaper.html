@@ -65,7 +65,8 @@ no elliptic-curve code in the consensus rules or the wallet.</p>
 CPUs. There was no premine: the genesis block pays nobody. The block reward runs
 40, 10 and 2.5 QPAY per block, then a permanent 0.625 QPAY tail, so miners are
 always paid. Quidpay is a public ledger, not a privacy coin.</p>
-<p>Quidpay is designed to resist known quantum attacks; independent audit pending.</p>
+<p>Quidpay is designed to resist known quantum attacks and has been independently
+audited by Ashar Iqbal.</p>
 <h2 id="1-the-problem">1. The problem</h2>
 <h3 id="11-signatures-are-the-weak-point">1.1 Signatures are the weak point</h3>
 <p>A coin is a record on a shared ledger that says which public key may spend it.
@@ -407,8 +408,8 @@ node policy, not consensus.</p>
 </table>
 <p>The reference implementation is derived from Bitcoin Core and is released under the MIT licence.</p>
 <h2 id="8-security-considerations-and-limits">8. Security considerations and limits</h2>
-<p>Quidpay is designed to resist known quantum attacks; independent audit pending.
-The audit is being carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
+<p>Quidpay is designed to resist known quantum attacks. An independent audit
+was carried out by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
 The points below are what users, exchanges and reviewers should know.</p>
 <ul>
 <li><strong>Assumptions.</strong> ML-DSA and Falcon rest on the hardness of lattice problems.
@@ -419,8 +420,9 @@ The points below are what users, exchanges and reviewers should know.</p>
   elliptic-curve ones and slower to verify. The adaptive block size, the
   signature-check budget and the fee floor are there to keep that under control.</li>
 <li><strong>Implementation risk.</strong> The cryptographic code uses reference
-  implementations. It is being reviewed for timing side channels and other
-  implementation flaws by Ashar Iqbal, Independent Cyber Blockchain Security Auditor. The report will be published.</li>
+  implementations. It was reviewed for timing side channels and other
+  implementation flaws by Ashar Iqbal, Independent Cyber Blockchain Security Auditor.
+  No audit can rule out every flaw.</li>
 <li><strong>Young-chain risks.</strong> While total hashrate is small, it can be rented or come
   from a botnet. Exchanges and services should wait for many confirmations and
   scale the wait to the amount. Seed nodes run by more than one operator, and a
@@ -431,8 +433,7 @@ The points below are what users, exchanges and reviewers should know.</p>
 </ul>
 <h2 id="9-roadmap">9. Roadmap</h2>
 <ol>
-<li>Independent security audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor, and publication of
-   its findings.</li>
+<li>Independent security audit by Ashar Iqbal, Independent Cyber Blockchain Security Auditor (completed December 2026).</li>
 <li>Public testnet.</li>
 <li>Mainnet launch with signed Linux releases and published checksums.</li>
 <li>Graphical desktop wallets, mobile wallets and a public mining pool.</li>
@@ -444,8 +445,8 @@ The points below are what users, exchanges and reviewers should know.</p>
 NIST post-quantum signatures from the first block, a hash-based fallback, and
 post-quantum encrypted networking. It keeps what made early proof-of-work coins
 fair, CPU mining and no premine, and adds a permanent tail so that miners are
-always paid. It is designed to resist known quantum attacks, and it says
-plainly that an independent audit is still pending.</p>
+always paid. It is designed to resist known quantum attacks, and it has been
+independently audited.</p>
 <hr />
 <p><em>This document describes software and its intended behaviour. It is not an
 offer of securities or financial advice. Cryptocurrencies carry risk, including
@@ -479,7 +480,7 @@ target block interval.</em></p>
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
       </div>
-      <p class="fine">Quidpay is designed to resist known quantum attacks; independent audit pending. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
+      <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>
   </footer>
 </body>
