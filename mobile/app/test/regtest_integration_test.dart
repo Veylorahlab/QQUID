@@ -1,0 +1,146 @@
+// Copyright (c) 2026-present The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or https://opensource.org/license/mit/.
+
+// End-to-end test against a real node and wallet server on a private test
+// chain. Skipped unless QP_ITEST=1. It expects:
+//   quidpayd -regtest with rpcuser=dev rpcpassword=devpass on port 17595,
+//   a funded node wallet named "w1",
+//   the wallet server on tcp://127.0.0.1:50001,
+//   QPWALLET_LIB pointing at a desktop build of mobile/native.
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quidpay_wallet/core/electrum.dart';
+import 'package:quidpay_wallet/core/keys.dart';
+import 'package:quidpay_wallet/core/network.dart';
+import 'package:quidpay_wallet/core/wallet.dart';
+
+Future<dynamic> rpc(String method, [List<dynamic> params = const [], String? wallet]) async {
+  final client = HttpClient();
+  try {
+    final uri = Uri.parse('http://127.0.0.1:17595/${wallet == null ? '' : 'wallet/$wallet'}');
+    final req = await client.postUrl(uri);
+    req.headers.set('Authorization', 'Basic ${base64Encode(utf8.encode('dev:devpass'))}');
+    req.add(utf8.encode(jsonEncode({'id': 1, 'method': method, 'params': params})));
+    final res = await req.close();
+    final body = jsonDecode(await utf8.decodeStream(res)) as Map;
+    if (body['error'] != null) throw StateError('$method: ${body['error']}');
+    return body['result'];
+  } finally {
+    client.close();
+  }
+}
+
+Future<void> until(bool Function() cond, String what) async {
+  for (var i = 0; i < 300; i++) {
+    if (cond()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  }
+  fail('timed out waiting for $what');
+}
+
+int q(num qpay) => (qpay * quidletsPerQpay).round();
+
+void main() {
+  final enabled = Platform.environment['QP_ITEST'] == '1';
+  const net = QuidpayNetwork.regtest;
+
+  test('receive, pay, empty and restore on a private chain', skip: enabled ? false : 'QP_ITEST not set', () async {
+    final rng = Random.secure();
+    final seed = Uint8List.fromList(List.generate(32, (_) => rng.nextInt(256)));
+    final store = MemoryStore();
+    final engine = WalletEngine(net, store);
+    await engine.prepare(seed);
+    final client = ElectrumClient(ServerAddress.parse(net.defaultServer)!);
+    await client.connect();
+    await engine.attach(client, seed);
+    expect(engine.balance, 0);
+    expect(engine.history, isEmpty);
+
+    final miner = await rpc('getnewaddress', ['', 'bech32pq'], 'w1') as String;
+
+    // One incoming payment per signature scheme.
+    final a87 = engine.receiveScript(SigScheme.mldsa87).address(net);
+    final a65 = engine.receiveScript(SigScheme.mldsa65).address(net);
+    final aSlh = engine.receiveScript(SigScheme.slhdsa128s).address(net);
+    await rpc('sendtoaddress', [a87, 5], 'w1');
+    await rpc('sendtoaddress', [a65, 3], 'w1');
+    await rpc('sendtoaddress', [aSlh, 2], 'w1');
+    await until(() => engine.balance == q(10), 'unconfirmed funds');
+    expect(engine.pending, q(10));
+    expect(engine.history.length, 3);
+    expect(engine.history.every((h) => !h.confirmed && h.delta > 0), isTrue);
+    // A paid address is not offered again.
+    expect(engine.receiveScript(SigScheme.mldsa87).address(net), isNot(a87));
+
+    await rpc('generatetoaddress', [1, miner]);
+    await until(() => engine.pending == 0 && engine.balance == q(10), 'confirmation');
+    expect(engine.history.every((h) => h.confirmed && h.time != null), isTrue);
+
+    // Pay 9.5 QPAY: needs all three coins, so all three schemes sign.
+    final dest = await rpc('getnewaddress', ['', 'bech32pq'], 'w1') as String;
+    final rate = await engine.suggestedFeeRate();
+    final plan = engine.plan(address: dest, amount: q(9.5), feeRate: rate);
+    expect(plan.inputs.length, 3);
+    expect(plan.slowToSign, isTrue);
+    expect(plan.change, greaterThan(0));
+    final tx = await engine.sign(plan, seed);
+    // The size estimate used for the fee must cover the real size.
+    expect(tx.vsize, lessThanOrEqualTo(plan.vsize));
+    expect(plan.vsize - tx.vsize, lessThan(8));
+    // The node accepts it under its standard relay rules.
+    final accept = await rpc('testmempoolaccept', [
+      [tx.serialize().map((b) => b.toRadixString(16).padLeft(2, '0')).join()]
+    ]) as List;
+    expect(accept[0]['allowed'], isTrue, reason: '${accept[0]}');
+    final txid = await engine.broadcast(tx);
+    await until(() => engine.history.any((h) => h.txid == txid), 'own payment in history');
+    final sent = engine.history.firstWhere((h) => h.txid == txid);
+    expect(sent.delta, -(q(9.5) + plan.fee));
+    expect(sent.fee, plan.fee);
+    expect(engine.balance, q(10) - q(9.5) - plan.fee);
+
+    await rpc('generatetoaddress', [1, miner]);
+    await until(() => engine.pending == 0, 'payment confirmation');
+    final got = await rpc('getreceivedbyaddress', [dest, 1], 'w1') as num;
+    expect(q(got), q(9.5));
+
+    // A fresh wallet restored from the same seed sees the same thing.
+    final restored = WalletEngine(net, MemoryStore());
+    await restored.prepare(seed);
+    final client2 = ElectrumClient(ServerAddress.parse(net.defaultServer)!);
+    await client2.connect();
+    await restored.attach(client2, seed);
+    expect(restored.balance, engine.balance);
+    expect(restored.history.map((h) => h.txid).toSet(), engine.history.map((h) => h.txid).toSet());
+
+    // A wallet reloaded from its cache shows balances before it reconnects.
+    final cached = WalletEngine(net, store);
+    await cached.load();
+    expect(cached.balance, engine.balance);
+
+    // Empty the wallet.
+    final all = engine.plan(address: dest, amount: 0, feeRate: rate, sendAll: true);
+    expect(all.change, 0);
+    final txAll = await engine.sign(all, seed);
+    await engine.broadcast(txAll);
+    await until(() => engine.balance == 0, 'empty wallet');
+    await rpc('generatetoaddress', [1, miner]);
+    await until(() => restored.balance == 0 && restored.pending == 0, 'restored wallet to follow');
+
+    // Refusals.
+    expect(() => engine.plan(address: dest, amount: q(1), feeRate: rate), throwsA(isA<WalletError>()));
+    expect(() => engine.plan(address: 'qp1pnotvalid', amount: q(1), feeRate: rate), throwsA(isA<WalletError>()));
+
+    await client.close();
+    await client2.close();
+    await engine.dispose();
+    await restored.dispose();
+  }, timeout: const Timeout(Duration(minutes: 5)));
+}

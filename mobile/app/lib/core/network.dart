@@ -1,0 +1,125 @@
+// Copyright (c) 2026-present The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or https://opensource.org/license/mit/.
+
+/// Network constants. They mirror src/kernel/chainparams.cpp and
+/// src/pq/pqhd_params.h in the node.
+class QuidpayNetwork {
+  const QuidpayNetwork({
+    required this.id,
+    required this.label,
+    required this.pqHrp,
+    required this.legacyHrp,
+    required this.p2pkhVersion,
+    required this.p2shVersions,
+    required this.pqhdCoinType,
+    required this.genesisHash,
+    required this.defaultServer,
+    required this.explorerTxUrl,
+  });
+
+  final String id;
+  final String label;
+
+  /// Prefix of quantum-resistant (witness v1, 64-byte program) addresses.
+  final String pqHrp;
+
+  /// Prefix of witness v0 addresses.
+  final String legacyHrp;
+  final int p2pkhVersion;
+  final List<int> p2shVersions;
+  final int pqhdCoinType;
+  final String genesisHash;
+
+  /// host:port of the wallet server, TLS unless prefixed with "tcp://".
+  final String defaultServer;
+
+  /// Web address of a transaction on the public explorer; the id is appended.
+  final String explorerTxUrl;
+
+  static const mainnet = QuidpayNetwork(
+    id: 'main',
+    label: 'Quidpay',
+    pqHrp: 'qp',
+    legacyHrp: 'qpay',
+    p2pkhVersion: 58,
+    p2shVersions: [50, 52],
+    pqhdCoinType: 6868,
+    genesisHash: 'c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36',
+    defaultServer: 'wallet.quidpay.org:50002',
+    explorerTxUrl: 'https://quidpay.org/explorer.html?q=',
+  );
+
+  static const testnet = QuidpayNetwork(
+    id: 'test',
+    label: 'Quidpay test network',
+    pqHrp: 'tqp',
+    legacyHrp: 'tqpay',
+    p2pkhVersion: 111,
+    p2shVersions: [196, 198],
+    pqhdCoinType: 1,
+    genesisHash: '107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14',
+    defaultServer: 'wallet.quidpay.org:51002',
+    explorerTxUrl: '',
+  );
+
+  static const regtest = QuidpayNetwork(
+    id: 'regtest',
+    label: 'Quidpay private test chain',
+    pqHrp: 'rq',
+    legacyHrp: 'rtbc',
+    p2pkhVersion: 117,
+    p2shVersions: [186, 122],
+    pqhdCoinType: 1,
+    genesisHash: '',
+    defaultServer: 'tcp://127.0.0.1:50001',
+    explorerTxUrl: '',
+  );
+
+  static QuidpayNetwork byId(String id) => switch (id) {
+        'test' => testnet,
+        'regtest' => regtest,
+        _ => mainnet,
+      };
+}
+
+/// One QPAY is 100,000,000 quidlets.
+const int quidletsPerQpay = 100000000;
+
+/// Policy values of the node (src/policy/policy.h).
+const int minFeeRate = 1; // quidlets per virtual byte
+const int maxStandardTxWeight = 800000;
+
+/// Outputs below this are refused by nodes as dust. The node's exact figure
+/// for a quantum-resistant output is a little lower; this rounds up.
+const int dustLimit = 6000;
+
+/// Formats an amount in quidlets as QPAY with up to 8 decimals.
+String formatQpay(int quidlets, {bool trim = true}) {
+  final neg = quidlets < 0;
+  final v = quidlets.abs();
+  final whole = v ~/ quidletsPerQpay;
+  var frac = (v % quidletsPerQpay).toString().padLeft(8, '0');
+  if (trim) {
+    frac = frac.replaceFirst(RegExp(r'0+$'), '');
+    if (frac.length < 2) frac = frac.padRight(2, '0');
+  }
+  final digits = whole.toString();
+  final sb = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) sb.write(',');
+    sb.write(digits[i]);
+  }
+  return '${neg ? '-' : ''}$sb.$frac';
+}
+
+/// Parses a QPAY amount typed by the user. Returns null when it is not a
+/// plain positive number with at most 8 decimals.
+int? parseQpay(String text) {
+  final t = text.trim().replaceAll(',', '');
+  final m = RegExp(r'^(\d{0,9})(?:\.(\d{0,8}))?$').firstMatch(t);
+  if (m == null || t.isEmpty || t == '.') return null;
+  final whole = int.parse((m.group(1) ?? '').isEmpty ? '0' : m.group(1)!);
+  final frac = int.parse((m.group(2) ?? '').padRight(8, '0'));
+  return whole * quidletsPerQpay + frac;
+}
