@@ -53,11 +53,11 @@ QPushButton#miningButton { font-size: 16px; font-weight: 800; padding: 14px 34px
 QPushButton#miningButton[mining="true"] { color: #eef1ff; background-color: #3a1630; border: 1px solid #ff7a8a; }
 QPushButton#miningButton[mining="true"]:hover { background-color: #521d42; }
 
-QLineEdit, QPlainTextEdit, QTextEdit, QAbstractSpinBox, QComboBox {
+QLineEdit, QPlainTextEdit, QTextEdit, QComboBox {
   color: #eef1ff; background-color: #0a1030; border: 1px solid #2a3470; border-radius: 8px; padding: 5px 8px;
 }
-QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QAbstractSpinBox:focus, QComboBox:focus { border-color: #7cf4ff; }
-QLineEdit:disabled, QAbstractSpinBox:disabled, QComboBox:disabled { color: #5f6796; background-color: #080d28; }
+QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus { border-color: #7cf4ff; }
+QLineEdit:disabled, QComboBox:disabled { color: #5f6796; background-color: #080d28; }
 QLineEdit:read-only { color: #a6aed6; }
 QComboBox::drop-down { border: none; width: 24px; }
 QComboBox QAbstractItemView { background-color: #0a1030; border: 1px solid #2a3470; selection-background-color: #232c68; selection-color: #eef1ff; }
