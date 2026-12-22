@@ -168,6 +168,16 @@ jobs:
           fi
           ls -l ../out
 
+      - name: Pack the macOS app
+        # Quidpay-Qt.app in a zip, for people who want to double-click the
+        # wallet. It is not signed with an Apple developer certificate.
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          cmake --build build --target deploy
+          cp build/Quidpay.zip "out/${DISTNAME}-app.zip"
+          ls -l out
+
       - name: Upload package
         uses: actions/upload-artifact@v6
         with:

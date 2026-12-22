@@ -33,7 +33,7 @@ QString BitcoinUnits::longName(Unit unit)
     switch (unit) {
     case Unit::BTC: return QString("QPAY");
     case Unit::mBTC: return QString("mQPAY");
-    case Unit::uBTC: return QString("photons");
+    case Unit::uBTC: return QString::fromUtf8("µQPAY");
     case Unit::SAT: return QString("quidlet");
     } // no default case, so the compiler can warn about missing cases
     assert(false);
@@ -42,8 +42,7 @@ QString BitcoinUnits::longName(Unit unit)
 QString BitcoinUnits::shortName(Unit unit)
 {
     switch (unit) {
-    case Unit::uBTC: return QString::fromUtf8("bits");
-    case Unit::SAT: return QString("sat");
+    case Unit::SAT: return QString("quidlet");
     default: return longName(unit);
     } // no default case, so the compiler can warn about missing cases
     assert(false);
@@ -54,7 +53,7 @@ QString BitcoinUnits::description(Unit unit)
     switch (unit) {
     case Unit::BTC: return QString("Quidpay");
     case Unit::mBTC: return QString("milli-Quidpay (1 / 1" THIN_SP_UTF8 "000)");
-    case Unit::uBTC: return QString("Photons (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
+    case Unit::uBTC: return QString("micro-Quidpay (1 / 1" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     case Unit::SAT: return QString("quidlets (1 / 100" THIN_SP_UTF8 "000" THIN_SP_UTF8 "000)");
     } // no default case, so the compiler can warn about missing cases
     assert(false);

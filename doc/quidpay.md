@@ -443,6 +443,39 @@ watching the network, not by code alone.
   miner's timestamps move difficulty very little. Nodes reject blocks more than
   2 hours in the future. Alert when block times drift far from the wall clock.
 
+## Desktop wallet and built-in miner
+
+`quidpay-qt` is the desktop wallet for Windows, macOS and Linux. It is the
+node and the wallet in one window. The Release workflow builds it for all
+three systems.
+
+- **Look.** The wallet uses the colours and the logo of the website on every
+  system: `src/qt/quidpaytheme.cpp` sets the Fusion style and a dark palette,
+  and `src/qt/res/css/quidpay.qss` is the style sheet.
+- **Quidpay page.** The "Quidpay" tab shows the facts about the coin as the
+  website states them (emission, signature schemes, specifications, audit
+  status) and the live block height and block reward
+  (`src/qt/coininfopage.cpp`). When a fact changes on the website, change it
+  here too.
+- **Mining page.** The "Mining" tab has one button that starts and stops the
+  built-in miner (`src/qt/miningpage.cpp`). The first start makes an address
+  labelled "Mining" in the open wallet and remembers it. The page shows the
+  hashrate of this computer, the blocks found, the network hashrate, the
+  difficulty and the block reward.
+- **Built-in miner.** `src/node/internal_miner.cpp` runs up to one thread per
+  CPU core. Each thread builds a block on the tip with `createNewBlock`, the
+  call `generatetoaddress` uses, and searches its own share of the nonces. A
+  block is dropped and rebuilt when the tip changes or after 30 seconds. Before
+  the launch time the miner waits and starts by itself at that moment. A block
+  it finds goes through `ProcessNewBlock` like any other block. The miner
+  changes no consensus rule.
+- **Commands.** The same miner is available without the desktop wallet:
+  `startmining "address" threads`, `stopmining` and `getminerstatus`.
+  `test/functional/mining_internal_miner.py` tests them.
+
+The miner and the two pages were added after the independent audit, so they
+were not part of it.
+
 ## Still to do before launch
 
 - DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).

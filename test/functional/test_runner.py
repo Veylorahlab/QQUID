@@ -341,6 +341,7 @@ BASE_SCRIPTS = [
     'wallet_legacy_wif.py',
     'wallet_crosschain.py',
     'mining_basic.py',
+    'mining_internal_miner.py',
     'mining_mainnet.py',
     'p2p_mutated_blocks.py',
     'rpc_named_arguments.py',

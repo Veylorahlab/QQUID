@@ -44,6 +44,12 @@
         <file alias="hd_disabled">res/icons/hd_disabled.png</file>
         <file alias="network_disabled">res/icons/network_disabled.png</file>
         <file alias="proxy">res/icons/proxy.png</file>
+        <file alias="mining">res/icons/mining.png</file>
+        <file alias="coininfo">res/icons/coininfo.png</file>
+        <file alias="quidpay_logo">res/icons/quidpay.png</file>
+    </qresource>
+    <qresource prefix="/css">
+        <file alias="quidpay">res/css/quidpay.qss</file>
     </qresource>
     <qresource prefix="/animation">
         <file alias="spinner-000">res/animation/spinner-000.png</file>

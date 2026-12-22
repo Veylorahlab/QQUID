@@ -52,6 +52,7 @@
 #include <node/chainstatemanager_args.h>
 #include <node/context.h>
 #include <node/interface_ui.h>
+#include <node/internal_miner.h>
 #include <node/kernel_notifications.h>
 #include <node/mempool_args.h>
 #include <node/mempool_persist.h>
@@ -302,6 +303,9 @@ void Shutdown(NodeContext& node)
     /// module was initialized.
     util::ThreadRename("shutoff");
     if (node.mempool) node.mempool->AddTransactionsUpdated(1);
+
+    // The miner threads use the chainstate, so they end first.
+    if (node.internal_miner) node.internal_miner->Stop();
 
     StopHTTPRPC();
     StopREST();
@@ -1182,6 +1186,7 @@ bool AppInitInterfaces(NodeContext& node)
     node.chain = node.init->makeChain();
     // Internal construction precedes chainstate loading; external IPC callers wait.
     node.mining = interfaces::MakeMining(node, /*wait_loaded=*/false);
+    node.internal_miner = std::make_unique<node::InternalMiner>(node.chainman, node.mining);
     return true;
 }
 

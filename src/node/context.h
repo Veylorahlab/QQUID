@@ -43,6 +43,7 @@ class SignalInterrupt;
 }
 
 namespace node {
+class InternalMiner;
 class KernelNotifications;
 class Warnings;
 
@@ -81,6 +82,8 @@ struct NodeContext {
     //! Reference to chain client that should used to load or create wallets
     //! opened by the gui.
     std::unique_ptr<interfaces::Mining> mining;
+    //! Built-in CPU miner, used by the GUI mining page and the mining RPCs.
+    std::unique_ptr<InternalMiner> internal_miner;
     //! Stable across chainstate load retries. Publish only after the tip is connected.
     Mutex mining_mutex;
     std::condition_variable mining_cv;

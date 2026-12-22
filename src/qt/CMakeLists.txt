@@ -60,6 +60,8 @@ add_library(quidpayqt STATIC EXCLUDE_FROM_ALL
   quidpayamountfield.h
   quidpaygui.cpp
   quidpaygui.h
+  quidpaytheme.cpp
+  quidpaytheme.h
   quidpayunits.cpp
   quidpayunits.h
   clientmodel.cpp
@@ -152,9 +154,13 @@ if(ENABLE_WALLET)
       coincontroldialog.h
       coincontroltreewidget.cpp
       coincontroltreewidget.h
+      coininfopage.cpp
+      coininfopage.h
       createwalletdialog.cpp
       createwalletdialog.h
       editaddressdialog.cpp
+      miningpage.cpp
+      miningpage.h
       editaddressdialog.h
       openuridialog.cpp
       openuridialog.h

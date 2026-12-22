@@ -33,6 +33,7 @@
 #include <node/coin.h>
 #include <node/context.h>
 #include <node/interface_ui.h>
+#include <node/internal_miner.h>
 #include <node/mini_miner.h>
 #include <node/miner.h>
 #include <node/kernel_notifications.h>
@@ -363,6 +364,23 @@ public:
     TransactionError broadcastTransaction(CTransactionRef tx, CAmount max_tx_fee, std::string& err_string) override
     {
         return BroadcastTransaction(*m_context, std::move(tx), err_string, max_tx_fee, /*relay=*/ true, /*wait_callback=*/ false);
+    }
+    bool startMining(const CScript& coinbase_script, int threads) override
+    {
+        return m_context->internal_miner && m_context->internal_miner->Start(coinbase_script, threads);
+    }
+    void stopMining() override
+    {
+        if (m_context->internal_miner) m_context->internal_miner->Stop();
+    }
+    node::InternalMinerStatus getMiningStatus() override
+    {
+        return m_context->internal_miner ? m_context->internal_miner->Status() : node::InternalMinerStatus{};
+    }
+    int getMiningMaxThreads() override { return node::InternalMiner::MaxThreads(); }
+    CAmount getBlockSubsidy(int height) override
+    {
+        return GetBlockSubsidy(height, chainman().GetConsensus());
     }
     WalletLoader& walletLoader() override
     {

@@ -12,6 +12,7 @@
 #include <net_types.h>
 #include <netaddress.h>
 #include <netbase.h>
+#include <node/internal_miner.h>
 #include <support/allocators/secure.h>
 #include <util/translation.h>
 
@@ -24,6 +25,7 @@
 #include <vector>
 
 class BanMan;
+class CScript;
 class CFeeRate;
 class CNodeStats;
 class Coin;
@@ -209,6 +211,21 @@ public:
 
     //! Broadcast transaction.
     virtual node::TransactionError broadcastTransaction(CTransactionRef tx, CAmount max_tx_fee, std::string& err_string) = 0;
+
+    //! Start the built-in miner, paying `coinbase_script`. Returns false if it could not start.
+    virtual bool startMining(const CScript& coinbase_script, int threads) = 0;
+
+    //! Stop the built-in miner.
+    virtual void stopMining() = 0;
+
+    //! Get what the built-in miner is doing.
+    virtual node::InternalMinerStatus getMiningStatus() = 0;
+
+    //! Get the largest thread count the built-in miner accepts.
+    virtual int getMiningMaxThreads() = 0;
+
+    //! Get the block subsidy at a height.
+    virtual CAmount getBlockSubsidy(int height) = 0;
 
     //! Get wallet loader.
     virtual WalletLoader& walletLoader() = 0;

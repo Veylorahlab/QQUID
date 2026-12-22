@@ -21,6 +21,7 @@
 #include <key_io.h>
 #include <net.h>
 #include <node/context.h>
+#include <node/internal_miner.h>
 #include <node/miner.h>
 #include <node/warnings.h>
 #include <policy/ephemeral_policy.h>
@@ -332,6 +333,99 @@ static RPCHelpMan generatetoaddress()
     CScript coinbase_output_script = GetScriptForDestination(destination);
 
     return generateBlocks(chainman, miner, coinbase_output_script, /*known_witness_v1=*/false, num_blocks, max_tries);
+},
+    };
+}
+
+static UniValue MinerStatusToJSON(const node::InternalMinerStatus& status)
+{
+    using State = node::InternalMinerStatus::State;
+    UniValue obj(UniValue::VOBJ);
+    std::string state;
+    switch (status.state) {
+    case State::STOPPED: state = "stopped"; break;
+    case State::MINING: state = "mining"; break;
+    case State::WAITING_FOR_LAUNCH: state = "waiting_for_launch"; break;
+    case State::ERROR: state = "error"; break;
+    }
+    obj.pushKV("state", state);
+    obj.pushKV("threads", status.threads);
+    obj.pushKV("hashespersec", status.hashes_per_second);
+    obj.pushKV("blocksfound", status.blocks_found);
+    obj.pushKV("launchtime", status.launch_time);
+    obj.pushKV("message", status.message);
+    return obj;
+}
+
+static std::vector<RPCResult> MinerStatusDoc()
+{
+    return {
+        {RPCResult::Type::STR, "state", "stopped, mining, waiting_for_launch or error"},
+        {RPCResult::Type::NUM, "threads", "Number of mining threads"},
+        {RPCResult::Type::NUM, "hashespersec", "Hashes per second of this node"},
+        {RPCResult::Type::NUM, "blocksfound", "Blocks found since the node started"},
+        {RPCResult::Type::NUM_TIME, "launchtime", "Launch time of the network, 0 if there is none"},
+        {RPCResult::Type::STR, "message", "The last error, if the state is error"},
+    };
+}
+
+static RPCHelpMan startmining()
+{
+    return RPCHelpMan{"startmining",
+        "Start the built-in CPU miner. It mines to the address until stopmining is called or the node stops.",
+        {
+            {"address", RPCArg::Type::STR, RPCArg::Optional::NO, "The address to send the newly generated Quidpay to."},
+            {"threads", RPCArg::Type::NUM, RPCArg::Default{1}, "Number of mining threads, at most the number of CPU cores."},
+        },
+        RPCResult{RPCResult::Type::OBJ, "", "", MinerStatusDoc()},
+        RPCExamples{HelpExampleCli("startmining", "\"myaddress\" 2")},
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    CTxDestination destination = DecodeDestination(request.params[0].get_str());
+    if (!IsValidDestination(destination)) {
+        throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Error: Invalid address");
+    }
+    const int threads{self.Arg<int>("threads")};
+    if (threads < 1 || threads > node::InternalMiner::MaxThreads()) {
+        throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("threads must be between 1 and %d", node::InternalMiner::MaxThreads()));
+    }
+    NodeContext& node = EnsureAnyNodeContext(request.context);
+    EnsureMining(node);
+    if (!node.internal_miner || !node.internal_miner->Start(GetScriptForDestination(destination), threads)) {
+        throw JSONRPCError(RPC_INTERNAL_ERROR, "The miner could not be started");
+    }
+    return MinerStatusToJSON(node.internal_miner->Status());
+},
+    };
+}
+
+static RPCHelpMan stopmining()
+{
+    return RPCHelpMan{"stopmining",
+        "Stop the built-in CPU miner.",
+        {},
+        RPCResult{RPCResult::Type::OBJ, "", "", MinerStatusDoc()},
+        RPCExamples{HelpExampleCli("stopmining", "")},
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    NodeContext& node = EnsureAnyNodeContext(request.context);
+    if (node.internal_miner) node.internal_miner->Stop();
+    return MinerStatusToJSON(node.internal_miner ? node.internal_miner->Status() : node::InternalMinerStatus{});
+},
+    };
+}
+
+static RPCHelpMan getminerstatus()
+{
+    return RPCHelpMan{"getminerstatus",
+        "Returns what the built-in CPU miner is doing.",
+        {},
+        RPCResult{RPCResult::Type::OBJ, "", "", MinerStatusDoc()},
+        RPCExamples{HelpExampleCli("getminerstatus", "")},
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    NodeContext& node = EnsureAnyNodeContext(request.context);
+    return MinerStatusToJSON(node.internal_miner ? node.internal_miner->Status() : node::InternalMinerStatus{});
 },
     };
 }
@@ -1227,6 +1321,9 @@ void RegisterMiningRPCCommands(CRPCTable& t)
         {"mining", &submitheader},
         {"mining", &createauxblock},
         {"mining", &submitauxblock},
+        {"mining", &startmining},
+        {"mining", &stopmining},
+        {"mining", &getminerstatus},
 
         {"hidden", &generatetoaddress},
         {"hidden", &generatetodescriptor},

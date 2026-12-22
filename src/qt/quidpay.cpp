@@ -19,6 +19,7 @@
 #include <node/interface_ui.h>
 #include <noui.h>
 #include <qt/quidpaygui.h>
+#include <qt/quidpaytheme.h>
 #include <qt/clientmodel.h>
 #include <qt/guiconstants.h>
 #include <qt/guiutil.h>
@@ -210,6 +211,7 @@ void BitcoinApplication::setupPlatformStyle()
     // UI per-platform customization
     // This must be done inside the BitcoinApplication constructor, or after it, because
     // PlatformStyle::instantiate requires a QApplication
+    QuidpayTheme::Apply(*this);
     std::string platformName;
     platformName = gArgs.GetArg("-uiplatform", BitcoinGUI::DEFAULT_UIPLATFORM);
     platformStyle = PlatformStyle::instantiate(QString::fromStdString(platformName));

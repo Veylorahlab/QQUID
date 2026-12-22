@@ -238,6 +238,7 @@ add_library(quidpay_node STATIC EXCLUDE_FROM_ALL
   node/mempool_args.cpp
   node/mempool_persist.cpp
   node/mempool_persist_args.cpp
+  node/internal_miner.cpp
   node/miner.cpp
   node/mini_miner.cpp
   node/minisketchwrapper.cpp

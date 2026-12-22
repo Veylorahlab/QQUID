@@ -277,6 +277,20 @@ void BitcoinGUI::createActions()
     historyAction->setShortcut(QKeySequence(QStringLiteral("Alt+4")));
     tabGroup->addAction(historyAction);
 
+    miningAction = new QAction(platformStyle->SingleColorIcon(":/icons/mining"), tr("&Mining"), this);
+    miningAction->setStatusTip(tr("Mine QPAY with this computer"));
+    miningAction->setToolTip(miningAction->statusTip());
+    miningAction->setCheckable(true);
+    miningAction->setShortcut(QKeySequence(QStringLiteral("Alt+5")));
+    tabGroup->addAction(miningAction);
+
+    coinInfoAction = new QAction(platformStyle->SingleColorIcon(":/icons/coininfo"), tr("&Quidpay"), this);
+    coinInfoAction->setStatusTip(tr("Facts about Quidpay: emission, signatures and specifications"));
+    coinInfoAction->setToolTip(coinInfoAction->statusTip());
+    coinInfoAction->setCheckable(true);
+    coinInfoAction->setShortcut(QKeySequence(QStringLiteral("Alt+6")));
+    tabGroup->addAction(coinInfoAction);
+
 #ifdef ENABLE_WALLET
     // These showNormalIfMinimized are needed because Send Coins and Receive Coins
     // can be triggered from the tray menu, and need to show the GUI to be useful.
@@ -288,6 +302,10 @@ void BitcoinGUI::createActions()
     connect(receiveCoinsAction, &QAction::triggered, this, &BitcoinGUI::gotoReceiveCoinsPage);
     connect(historyAction, &QAction::triggered, [this]{ showNormalIfMinimized(); });
     connect(historyAction, &QAction::triggered, this, &BitcoinGUI::gotoHistoryPage);
+    connect(miningAction, &QAction::triggered, [this]{ showNormalIfMinimized(); });
+    connect(miningAction, &QAction::triggered, this, &BitcoinGUI::gotoMiningPage);
+    connect(coinInfoAction, &QAction::triggered, [this]{ showNormalIfMinimized(); });
+    connect(coinInfoAction, &QAction::triggered, this, &BitcoinGUI::gotoCoinInfoPage);
 #endif // ENABLE_WALLET
 
     quitAction = new QAction(tr("E&xit"), this);
@@ -601,6 +619,8 @@ void BitcoinGUI::createToolBars()
         toolbar->addAction(sendCoinsAction);
         toolbar->addAction(receiveCoinsAction);
         toolbar->addAction(historyAction);
+        toolbar->addAction(miningAction);
+        toolbar->addAction(coinInfoAction);
         overviewAction->setChecked(true);
 
 #ifdef ENABLE_WALLET
@@ -822,6 +842,8 @@ void BitcoinGUI::setWalletActionsEnabled(bool enabled)
     sendCoinsAction->setEnabled(enabled);
     receiveCoinsAction->setEnabled(enabled);
     historyAction->setEnabled(enabled);
+    miningAction->setEnabled(enabled);
+    coinInfoAction->setEnabled(enabled);
     encryptWalletAction->setEnabled(enabled);
     backupWalletAction->setEnabled(enabled);
     changePassphraseAction->setEnabled(enabled);
@@ -981,6 +1003,18 @@ void BitcoinGUI::gotoHistoryPage()
 {
     historyAction->setChecked(true);
     if (walletFrame) walletFrame->gotoHistoryPage();
+}
+
+void BitcoinGUI::gotoMiningPage()
+{
+    miningAction->setChecked(true);
+    if (walletFrame) walletFrame->gotoMiningPage();
+}
+
+void BitcoinGUI::gotoCoinInfoPage()
+{
+    coinInfoAction->setChecked(true);
+    if (walletFrame) walletFrame->gotoCoinInfoPage();
 }
 
 void BitcoinGUI::gotoReceiveCoinsPage()
@@ -1298,6 +1332,8 @@ void BitcoinGUI::changeEvent(QEvent *e)
         sendCoinsAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/send")));
         receiveCoinsAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/receiving_addresses")));
         historyAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/history")));
+        miningAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/mining")));
+        coinInfoAction->setIcon(platformStyle->SingleColorIcon(QStringLiteral(":/icons/coininfo")));
     }
 
     QMainWindow::changeEvent(e);
