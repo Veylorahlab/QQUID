@@ -29,6 +29,7 @@
 #include <QSettings>
 #include <QSpinBox>
 #include <QStyle>
+#include <QThread>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -134,6 +135,43 @@ MiningPage::MiningPage(const PlatformStyle* platformStyle, QWidget* parent)
     connect(m_timer, &QTimer::timeout, this, &MiningPage::updateStatus);
     connect(m_button, &QPushButton::clicked, this, &MiningPage::toggleMining);
     connect(m_new_address, &QPushButton::clicked, this, &MiningPage::newAddress);
+}
+
+MiningPage::~MiningPage()
+{
+    // The thread only reads two figures, so this wait is short.
+    if (m_stats_thread) {
+        m_stats_thread->wait();
+        delete m_stats_thread;
+    }
+}
+
+void MiningPage::fetchNetworkStats()
+{
+    // One request at a time: skip this round if the last one is still running.
+    if (!m_client_model || m_stats_thread) return;
+    interfaces::Node* node{&m_client_model->node()};
+    m_stats_thread = QThread::create([this, node] {
+        try {
+            const double hashps{node->executeRpc("getnetworkhashps", UniValue{UniValue::VARR}, "").get_real()};
+            const double difficulty{node->executeRpc("getdifficulty", UniValue{UniValue::VARR}, "").get_real()};
+            QMetaObject::invokeMethod(this, [this, hashps, difficulty] { setNetworkStats(hashps, difficulty); }, Qt::QueuedConnection);
+        } catch (const std::exception&) {
+        } catch (const UniValue&) {
+        }
+    });
+    connect(m_stats_thread, &QThread::finished, this, [this] {
+        m_stats_thread->deleteLater();
+        m_stats_thread = nullptr;
+    });
+    m_stats_thread->start();
+}
+
+void MiningPage::setNetworkStats(double network_hashps, double difficulty)
+{
+    m_network_hashps = network_hashps;
+    m_network_hashrate->setText(formatHashRate(network_hashps));
+    m_difficulty->setText(QLocale().toString(difficulty, 'g', 6));
 }
 
 QString MiningPage::formatHashRate(double hashes_per_second)
@@ -282,15 +320,7 @@ void MiningPage::updateStatus()
     m_reward->setText(BitcoinUnits::formatWithUnit(unit, node.getBlockSubsidy(height + 1), false, BitcoinUnits::SeparatorStyle::ALWAYS));
 
     // The network figures change once per block, so they are read less often.
-    if (m_ticks++ % 10 == 0) {
-        try {
-            m_network_hashps = node.executeRpc("getnetworkhashps", UniValue{UniValue::VARR}, "").get_real();
-            m_network_hashrate->setText(formatHashRate(m_network_hashps));
-            m_difficulty->setText(QLocale().toString(node.executeRpc("getdifficulty", UniValue{UniValue::VARR}, "").get_real(), 'g', 6));
-        } catch (const std::exception&) {
-        } catch (const UniValue&) {
-        }
-    }
+    if (m_ticks++ % 10 == 0) fetchNetworkStats();
 
     if (status.state == State::MINING && status.hashes_per_second > 0 && m_network_hashps > 0) {
         // With a share s of the network hashrate a block is found every 60 s / s on average.

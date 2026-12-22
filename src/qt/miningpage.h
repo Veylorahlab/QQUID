@@ -16,6 +16,7 @@ class QLabel;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
+class QThread;
 class QTimer;
 QT_END_NAMESPACE
 
@@ -26,6 +27,7 @@ class MiningPage : public QWidget
 
 public:
     explicit MiningPage(const PlatformStyle* platformStyle, QWidget* parent = nullptr);
+    ~MiningPage();
 
     void setClientModel(ClientModel* clientModel);
     void setWalletModel(WalletModel* walletModel);
@@ -37,11 +39,16 @@ private Q_SLOTS:
     void toggleMining();
     void newAddress();
     void updateStatus();
+    /** Show the figures that fetchNetworkStats() read in its thread. */
+    void setNetworkStats(double network_hashps, double difficulty);
 
 private:
     QString settingsKey() const;
     /** The payout address: the saved one if it is still valid, else a new one. */
     QString ensureAddress(bool force_new);
+    /** Read the network hashrate and the difficulty in a thread of their own,
+     *  so a busy node cannot hold up the window. */
+    void fetchNetworkStats();
 
     ClientModel* m_client_model{nullptr};
     WalletModel* m_wallet_model{nullptr};
@@ -60,6 +67,7 @@ private:
     QLabel* m_reward;
     QLabel* m_estimate;
     QTimer* m_timer;
+    QThread* m_stats_thread{nullptr};
     int m_ticks{0};
     double m_network_hashps{0};
 };

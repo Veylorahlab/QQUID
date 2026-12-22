@@ -463,9 +463,10 @@ three systems.
   hashrate of this computer, the blocks found, the network hashrate, the
   difficulty and the block reward.
 - **Built-in miner.** `src/node/internal_miner.cpp` runs up to one thread per
-  CPU core. Each thread builds a block on the tip with `createNewBlock`, the
-  call `generatetoaddress` uses, and searches its own share of the nonces. A
-  block is dropped and rebuilt when the tip changes or after 30 seconds. Before
+  CPU core. The threads share one block, built on the tip with
+  `createNewBlock`, the call `generatetoaddress` uses, and each thread searches
+  its own share of the nonces. The block is dropped and rebuilt when the tip
+  changes or after 30 seconds. Before
   the launch time the miner waits and starts by itself at that moment. A block
   it finds goes through `ProcessNewBlock` like any other block. The miner
   changes no consensus rule.

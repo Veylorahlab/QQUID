@@ -52,6 +52,8 @@ bool InternalMiner::Start(const CScript& coinbase_script, int threads)
     if (coinbase_script.empty() || !m_chainman || !m_mining) return false;
     Stop();
     threads = std::clamp(threads, 1, MaxThreads());
+    // Work built for an earlier address must not be reused.
+    WITH_LOCK(m_work_mutex, m_work_valid = false);
 
     LOCK(m_mutex);
     m_stop = false;
@@ -111,6 +113,35 @@ InternalMinerStatus InternalMiner::Status() const
     return status;
 }
 
+bool InternalMiner::GetWork(const CScript& coinbase_script, CBlock& block, int& height, SteadyClock::time_point& created)
+{
+    ChainstateManager& chainman{*m_chainman};
+    const uint256 tip{WITH_LOCK(chainman.GetMutex(), return chainman.ActiveChain().Tip()->GetBlockHash())};
+
+    // The mutex is held while the block is built, so the other threads wait
+    // for it instead of building the same block themselves.
+    LOCK(m_work_mutex);
+    if (!m_work_valid || m_work.hashPrevBlock != tip || SteadyClock::now() - m_work_created > TEMPLATE_MAX_AGE) {
+        m_work_valid = false;
+        std::unique_ptr<interfaces::BlockTemplate> block_template{m_mining->createNewBlock({.coinbase_output_script = coinbase_script})};
+        if (!block_template) return false; // the node is shutting down
+        m_work = block_template->getBlock();
+        m_work.hashMerkleRoot = BlockMerkleRoot(m_work);
+        {
+            LOCK(chainman.GetMutex());
+            const CBlockIndex* prev{chainman.m_blockman.LookupBlockIndex(m_work.hashPrevBlock)};
+            if (!prev) return false;
+            m_work_height = prev->nHeight + 1;
+        }
+        m_work_created = SteadyClock::now();
+        m_work_valid = true;
+    }
+    block = m_work;
+    height = m_work_height;
+    created = m_work_created;
+    return true;
+}
+
 void InternalMiner::ThreadMine(int index, int threads, CScript coinbase_script)
 {
     util::ThreadRename(strprintf("miner.%d", index));
@@ -133,14 +164,12 @@ void InternalMiner::ThreadMine(int index, int threads, CScript coinbase_script)
 
         CBlock block;
         int height{0};
+        SteadyClock::time_point created;
         try {
-            std::unique_ptr<interfaces::BlockTemplate> block_template{m_mining->createNewBlock({.coinbase_output_script = coinbase_script})};
-            if (!block_template) break; // the node is shutting down
-            block = block_template->getBlock();
-            LOCK(chainman.GetMutex());
-            const CBlockIndex* prev{chainman.m_blockman.LookupBlockIndex(block.hashPrevBlock)};
-            if (!prev) continue;
-            height = prev->nHeight + 1;
+            if (!GetWork(coinbase_script, block, height, created)) {
+                pause(1s);
+                continue;
+            }
         } catch (const std::exception& e) {
             SetState(InternalMinerStatus::State::BLOCK_ERROR, e.what());
             pause(5s);
@@ -148,10 +177,8 @@ void InternalMiner::ThreadMine(int index, int threads, CScript coinbase_script)
         }
         SetState(InternalMinerStatus::State::MINING);
 
-        block.hashMerkleRoot = BlockMerkleRoot(block);
-        // Every thread builds the same block, so each one takes its own nonces.
+        // Every thread works on the same block, so each one takes its own nonces.
         uint64_t nonce{uint64_t(index)};
-        const auto started{SteadyClock::now()};
         bool found{false};
         while (!stopping() && nonce <= std::numeric_limits<uint32_t>::max()) {
             for (int i = 0; i < HASHES_PER_CHECK && nonce <= std::numeric_limits<uint32_t>::max(); ++i, nonce += threads) {
@@ -163,7 +190,7 @@ void InternalMiner::ThreadMine(int index, int threads, CScript coinbase_script)
                 }
             }
             if (found) break;
-            if (SteadyClock::now() - started > TEMPLATE_MAX_AGE) break;
+            if (SteadyClock::now() - created > TEMPLATE_MAX_AGE) break;
             if (WITH_LOCK(chainman.GetMutex(), return chainman.ActiveChain().Tip()->GetBlockHash()) != block.hashPrevBlock) break;
         }
         if (!found || stopping()) continue;
