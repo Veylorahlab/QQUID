@@ -32,9 +32,9 @@ Fixed facts used below:
 
 - [ ] Run the Release workflow by hand once, without a tag: Actions tab,
       "Release", "Run workflow", branch `main`. (GitHub website)
-- [ ] Every required job finished: Linux x86_64, Windows x64, macOS arm64.
-      Linux aarch64 and macOS x86_64 are optional and may fail without
-      blocking a release.
+- [ ] Every required job finished: Linux x86_64, Windows x64, macOS arm64,
+      macOS x86_64. Linux aarch64 is optional and may fail without blocking a
+      release.
 - [ ] Download the Linux package from the run and check that
       `quidpayd -version` prints the expected version. (your computer)
 

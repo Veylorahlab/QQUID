@@ -136,7 +136,19 @@ thread_address() {
 
 echo "Mining with $THREADS of $CORES threads into wallet '$WALLET'. Press Ctrl+C to stop."
 pids=()
-cleanup() { echo; echo "Stopping miners..."; kill "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
+# Stop every miner thread together with the command it is running at that
+# moment, so nothing is left behind after Ctrl+C.
+cleanup() {
+  trap - INT TERM
+  echo
+  echo "Stopping miners..."
+  local pid
+  for pid in "${pids[@]}"; do
+    if command -v pkill >/dev/null 2>&1; then pkill -P "$pid" 2>/dev/null || true; fi
+    kill "$pid" 2>/dev/null || true
+  done
+  wait 2>/dev/null || true
+}
 trap cleanup INT TERM
 
 for ((i = 1; i <= THREADS; i++)); do
