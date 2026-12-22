@@ -164,8 +164,8 @@ Wording rules:
 
 - Say "designed to resist known quantum attacks". Never "quantum-proof",
   "quantum-safe" or "unbreakable".
-- Say "independent audit pending" until the sign-off is published, then link
-  to it.
+- Say "independently audited by Ashar Iqbal, Independent Blockchain Security
+  Auditor", and link to the report once it is published.
 - No price, return, profit or investment statements, and no listing promises.
 - Quidpay is a public ledger. Do not call it private or anonymous.
 - State the facts: CPU mining (yespower), no premine, where to download, how
@@ -177,7 +177,8 @@ Draft:
 > designed to resist known quantum attacks from its first block, with no
 > premine. Downloads, checksums and the mining guide are at
 > https://quidpay.org. The source code is at
-> https://github.com/Veylorahlab/QQUID. Independent audit pending.
+> https://github.com/Veylorahlab/QQUID. Independently audited by Ashar Iqbal,
+> Independent Blockchain Security Auditor.
 
 - [ ] The announcement was read against the rules above before posting.
 
