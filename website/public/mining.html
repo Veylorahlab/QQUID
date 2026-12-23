@@ -57,6 +57,7 @@
         <a href="#b">B. Mac</a>
         <a href="#c">C. Linux</a>
         <a href="#d">D. The full source code</a>
+        <a href="#e">E. If the miner keeps saying "still syncing"</a>
         <a href="#facts">Good to know</a>
         <a href="#trouble">Troubleshooting</a>
         <a href="#safety">Protect your coins</a>
@@ -106,7 +107,7 @@
           <li>The node starts in its own small window. Leave that window open.</li>
           <li>Windows may ask whether Quidpay may use the network. Choose <strong>Allow</strong>.</li>
           <li>If Windows shows "Windows protected your PC", click <strong>More info</strong>, then <strong>Run anyway</strong>. Some antivirus programs warn about every mining program; that is expected.</li>
-          <li>The first time, the node downloads the block chain. The miner waits and then starts by itself.</li>
+          <li>The first time, the node needs a minute or two to find the network and then downloads the block chain. The miner says "still syncing or has no connections yet" while it waits, and then starts by itself.</li>
           <li>You see a line each time one of your threads finds a block.</li>
         </ol>
         <p>The miner uses all your processor threads except one. To choose the number yourself, put it after the command, for example 4 threads:</p>
@@ -163,7 +164,7 @@
         <pre><code>cd "$PKG"</code></pre>
         <h3>B9. Start mining <span class="step-label mac">Mac Terminal</span></h3>
         <pre><code>./quidpay-mine.sh</code></pre>
-        <p>The node starts in the background. If the Mac asks whether Quidpay may accept network connections, choose <strong>Allow</strong>. The first time, the node downloads the block chain; the miner waits and then starts by itself. You see a line each time one of your threads finds a block.</p>
+        <p>The node starts in the background. If the Mac asks whether Quidpay may accept network connections, choose <strong>Allow</strong>. The first time, the node needs a minute or two to find the network and then downloads the block chain. The miner says "still syncing or has no connections yet" while it waits, and then starts by itself. You see a line each time one of your threads finds a block.</p>
         <p>The miner uses all your processor threads except one. To choose the number yourself, for example 4 threads:</p>
         <p><span class="step-label mac">Mac Terminal</span></p>
         <pre><code>./quidpay-mine.sh 4</code></pre>
@@ -213,7 +214,7 @@
         <pre><code>cd "$PKG"</code></pre>
         <h3>C9. Start mining <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>./quidpay-mine.sh</code></pre>
-        <p>The node starts in the background. The first time, it downloads the block chain; the miner waits and then starts by itself. You see a line each time one of your threads finds a block.</p>
+        <p>The node starts in the background. The first time, it needs a minute or two to find the network and then downloads the block chain. The miner says "still syncing or has no connections yet" while it waits, and then starts by itself. You see a line each time one of your threads finds a block.</p>
         <p>The miner uses all your processor threads except one. To choose the number yourself, for example 4 threads:</p>
         <p><span class="step-label linux">Ubuntu</span></p>
         <pre><code>./quidpay-mine.sh 4</code></pre>
@@ -267,6 +268,46 @@
         <pre><code>bash quidpay/website/public/downloads/quidpay-mine.sh</code></pre>
         <p>For wallet commands after a build from source, type <code>quidpay-cli</code> in place of <code>./bin/quidpay-cli</code> in steps C11 to C16.</p>
 
+        <h2 id="e">E. If the miner keeps saying "still syncing"</h2>
+        <p>A new node needs one to two minutes to find the Quidpay network by itself. Wait five minutes first. If the miner still says "still syncing or has no connections yet", leave it running and do the steps for your computer.</p>
+        <h3>E1. Windows <span class="step-label win">PowerShell</span></h3>
+        <p>Open a second window and go into the Quidpay folder (step A6). Then check how many connections your node has. <code>0</code> means it has not found the network.</p>
+        <pre><code>.\bin\quidpay-cli.exe getconnectioncount</code></pre>
+        <p>If it says <code>0</code>, tell your node where the first Quidpay server is:</p>
+        <p><span class="step-label win">PowerShell</span></p>
+        <pre><code>.\bin\quidpay-cli.exe addnode "85.190.124.73:41410" add</code></pre>
+        <p>Add a second server as well:</p>
+        <p><span class="step-label win">PowerShell</span></p>
+        <pre><code>.\bin\quidpay-cli.exe addnode "85.190.118.82:41410" add</code></pre>
+        <p>Wait one minute and check again. A number above <code>0</code> means you are connected, and the miner starts by itself.</p>
+        <p><span class="step-label win">PowerShell</span></p>
+        <pre><code>.\bin\quidpay-cli.exe getconnectioncount</code></pre>
+        <h3>E2. Mac <span class="step-label mac">Mac Terminal</span></h3>
+        <p>Open a second window and go into the Quidpay folder (step B10). Then check how many connections your node has. <code>0</code> means it has not found the network.</p>
+        <pre><code>./bin/quidpay-cli getconnectioncount</code></pre>
+        <p>If it says <code>0</code>, tell your node where the first Quidpay server is:</p>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>./bin/quidpay-cli addnode "85.190.124.73:41410" add</code></pre>
+        <p>Add a second server as well:</p>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>./bin/quidpay-cli addnode "85.190.118.82:41410" add</code></pre>
+        <p>Wait one minute and check again. A number above <code>0</code> means you are connected, and the miner starts by itself.</p>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>./bin/quidpay-cli getconnectioncount</code></pre>
+        <h3>E3. Ubuntu: steps <span class="step-label linux">Ubuntu</span></h3>
+        <p>Open a second window and go into the Quidpay folder (step C10). Then check how many connections your node has. <code>0</code> means it has not found the network.</p>
+        <pre><code>./bin/quidpay-cli getconnectioncount</code></pre>
+        <p>If it says <code>0</code>, tell your node where the first Quidpay server is:</p>
+        <p><span class="step-label linux">Ubuntu</span></p>
+        <pre><code>./bin/quidpay-cli addnode "85.190.124.73:41410" add</code></pre>
+        <p>Add a second server as well:</p>
+        <p><span class="step-label linux">Ubuntu</span></p>
+        <pre><code>./bin/quidpay-cli addnode "85.190.118.82:41410" add</code></pre>
+        <p>Wait one minute and check again. A number above <code>0</code> means you are connected, and the miner starts by itself.</p>
+        <p><span class="step-label linux">Ubuntu</span></p>
+        <pre><code>./bin/quidpay-cli getconnectioncount</code></pre>
+        <p>If the number stays at <code>0</code>, check your internet connection and make sure a firewall or antivirus program is not blocking Quidpay.</p>
+
         <h2 id="facts">Good to know</h2>
         <table>
           <tr><th>Coin and ticker</th><td>Quidpay, QPAY</td></tr>
@@ -282,7 +323,7 @@
         <p>How often you find a block depends on how many people mine. With few miners you find blocks often. As more people join, it can take hours or days between blocks; that is normal for mining on your own.</p>
 
         <h2 id="trouble">Troubleshooting</h2>
-        <details class="faq"><summary>"Your node is still syncing or has no connections yet"</summary><p>Leave it running. The miner starts by itself when the node has caught up. Check your internet connection if it stays like this for more than an hour.</p></details>
+        <details class="faq"><summary>"Your node is still syncing or has no connections yet"</summary><p>Normal for the first few minutes. If it stays like this for more than five minutes, do the steps in section E.</p></details>
         <details class="faq"><summary>"The network has not launched yet"</summary><p>You are early. Leave it running; mining starts by itself at the launch time. Make sure your computer's clock is right.</p></details>
         <details class="faq"><summary>"The node did not start"</summary><p>If the Quidpay wallet program is open, close it and start the miner again.</p></details>
         <details class="faq"><summary>"Cannot find quidpay-cli"</summary><p>Run the miner from inside the unpacked Quidpay folder (step A4, B8 or C8).</p></details>
