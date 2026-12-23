@@ -141,7 +141,10 @@ jobs:
           cp doc/release-notes.md "package/${DISTNAME}/"
           # The miner helper goes next to the bin folder.
           if [[ "${{ matrix.host }}" == "x86_64-w64-mingw32" ]]; then
-            cp website/public/downloads/quidpay-mine.cmd website/public/downloads/quidpay-mine.ps1 "package/${DISTNAME}/"
+            # Windows line endings for the two Windows files.
+            for name in quidpay-mine.cmd quidpay-mine.ps1; do
+              sed 's/$/\r/' "website/public/downloads/${name}" > "package/${DISTNAME}/${name}"
+            done
           else
             install -m 755 website/public/downloads/quidpay-mine.sh "package/${DISTNAME}/"
           fi
