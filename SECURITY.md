@@ -26,7 +26,7 @@ This is the fastest way to reach us and keeps the report confidential.
 
 ### Alternative: Encrypted Email
 
-Send an email to **falcon1024@protonmail.com** (not for general support).
+Send an email to **falcon1023@proton.me** (not for general support).
 
 Proton Mail provides post-quantum encrypted email (ML-KEM + X25519).
 If you are also using Proton Mail, end-to-end PQ encryption is automatic.
@@ -52,6 +52,6 @@ This policy covers the Quidpay node software (`quidpayd`, `quidpay-qt`,
 
 - Post-quantum signature schemes (Falcon-512/1024, ML-DSA-44/65/87)
 - PQHD wallet key derivation
-- ML-KEM-512 P2P transport encryption
+- ML-KEM-1024 P2P transport encryption
 - Consensus and validation logic
 - RPC interface
