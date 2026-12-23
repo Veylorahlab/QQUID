@@ -479,6 +479,8 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseNetworkCoinTypes, BasicTestingS
         // activation settings (mainnet still has activation disabled).
         auto consensus = Params().GetConsensus();
         consensus.nAuxpowStartHeight = 0;
+        // The paths are checked with Falcon-512 (prefix 7) on every network.
+        consensus.fPQStrongSchemesOnly = false;
         std::set<CPubKey> family_pubkeys;
         for (const auto& [type, purpose] : DEFAULT_PQHD_PURPOSES) {
             for (const bool internal : {false, true}) {

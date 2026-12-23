@@ -131,6 +131,11 @@ enum : uint32_t {
     // Mempool policy only; strict signature verification is unchanged.
     SCRIPT_VERIFY_FALCON_CANONICAL = (1U << 17),
 
+    // Quidpay: a signature check against a Falcon-512 or ML-DSA-44 public key
+    // (NIST categories 1 and 2) fails the script. Consensus on networks whose
+    // parameters set fPQStrongSchemesOnly.
+    SCRIPT_VERIFY_PQ_STRONG_SCHEMES = (1U << 18),
+
     // Constants to point to the highest flag in use. Add new flags above this line.
     //
     SCRIPT_VERIFY_END_MARKER

@@ -195,6 +195,14 @@ constexpr const SchemeInfo* SchemeFromPrefix(uint8_t prefix)
     }
 }
 
+/** Falcon-512 and ML-DSA-44 are NIST categories 1 and 2. Networks that set
+ *  fPQStrongSchemesOnly accept neither. Unknown prefixes are not "weak": they
+ *  fail signature checks as before. */
+constexpr bool IsStrongSchemePrefix(uint8_t prefix)
+{
+    return prefix != kSchemePrefixFalcon512 && prefix != kSchemePrefixMLDSA44;
+}
+
 constexpr const SchemeInfo* SchemeFromId(SchemeId id)
 {
     return SchemeFromPrefix(static_cast<uint8_t>(id));
@@ -206,6 +214,7 @@ inline bool IsSchemeAllowedAtHeight(SchemeId id, const Consensus::Params& params
     if (height < params.nPQRulesStartHeight) {
         return id == SchemeId::FALCON_512;
     }
+    if (params.fPQStrongSchemesOnly && !IsStrongSchemePrefix(static_cast<uint8_t>(id))) return false;
     return true;
 }
 

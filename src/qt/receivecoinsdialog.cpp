@@ -5,6 +5,8 @@
 #include <wallet/wallet.h>
 
 #include <qt/receivecoinsdialog.h>
+
+#include <chainparams.h>
 #include <qt/forms/ui_receivecoinsdialog.h>
 
 #include <qt/addresstablemodel.h>
@@ -66,6 +68,8 @@ void PopulateSchemeCombo(QComboBox* combo, const pq::SchemeInfo* default_scheme 
     // The remaining schemes, by name.
     for (const auto* scheme : kSchemeOptions) {
         if (scheme == &pq::kMLDSA87Info || scheme == &pq::kMLDSA65Info || scheme == &pq::kSLHDSA128SInfo) continue;
+        // Schemes this network does not accept are not offered.
+        if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(scheme->prefix)) continue;
         add(QObject::tr("Other: %1").arg(QString::fromLatin1(scheme->name)), static_cast<int>(scheme->prefix),
             QObject::tr("For advanced use."));
     }

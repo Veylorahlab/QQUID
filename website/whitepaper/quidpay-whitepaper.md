@@ -80,14 +80,11 @@ prefix that names its scheme.
 | --- | --- | --- | --- | --- | --- |
 | **ML-DSA-87** (default) | FIPS 204 | Module lattices | 5 | 2,592 bytes | 4,627 bytes |
 | ML-DSA-65 | FIPS 204 | Module lattices | 3 | 1,952 bytes | 3,309 bytes |
-| ML-DSA-44 | FIPS 204 | Module lattices | 2 | 1,312 bytes | 2,420 bytes |
 | Falcon-1024 | FIPS 206 (draft) | NTRU lattices | 5 | 1,793 bytes | about 1,280 bytes |
-| Falcon-512 | FIPS 206 (draft) | NTRU lattices | 1 | 897 bytes | about 666 bytes |
 | **SLH-DSA-SHAKE-128s** (backup) | FIPS 205 | Hash functions only | 1 | 32 bytes | 7,856 bytes |
 
 New wallets sign with **ML-DSA-87**, the highest NIST security category.
-Falcon-512 and ML-DSA-44 remain valid for compatibility, but wallets never pick
-them by default and a later soft fork could retire them.
+The weaker parameter sets Falcon-512 and ML-DSA-44 are not accepted on Quidpay.
 
 **SLH-DSA** depends only on the security of the SHAKE256 hash function. If a
 future result weakens lattice problems, the basis of both ML-DSA and Falcon,

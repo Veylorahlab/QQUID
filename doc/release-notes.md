@@ -43,12 +43,15 @@ independent audit is complete.
 ### Cryptography
 
 - Every spend is signed with a NIST post-quantum scheme. New wallets use
-  ML-DSA-87 by default. SLH-DSA (hash-based) and Falcon are available from
+  ML-DSA-87 by default. SLH-DSA (hash-based) and Falcon-1024 are available from
   block 0, and the wallet lets you choose the scheme for each address.
 - Default `bech32pq` addresses commit to a SHA-512 script hash.
 - Change always goes to a `bech32pq` address when that is the wallet's default
   type, whatever address type the recipient uses.
 - Encrypted peer-to-peer connections use ML-KEM-1024.
+- Falcon-512 and ML-DSA-44, the two weakest parameter sets, are not accepted
+  on mainnet. The wallet does not create or offer them, and the network
+  rejects signatures for such keys from block 0.
 - No ECDSA, Schnorr or secp256k1 code is present.
 
 ### Blocks

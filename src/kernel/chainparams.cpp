@@ -87,11 +87,11 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
 // with Quidpay's yespower (rebuild with -DQUIDPAY_MINE_GENESIS to re-mine).
 static constexpr uint32_t QUIDPAY_GENESIS_TIME{1797984000}; // 2026-12-23 00:00:00 UTC
 static constexpr uint32_t QUIDPAY_TEST_GENESIS_TIME{1796601600}; // 2026-12-07 00:00:00 UTC
-static constexpr char QUIDPAY_MAIN_GENESIS_TEXT[]{"Quidpay 24/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero"};
+static constexpr char QUIDPAY_MAIN_GENESIS_TEXT[]{"Quidpay 28/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero"};
 static constexpr char QUIDPAY_TEST_GENESIS_TEXT[]{"Quidpay 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero"};
 // Fair launch. No block after genesis is valid with a timestamp before the
 // launch time.
-static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1798117200};
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1798462800};
 // TESTNET LAUNCH TIME IS A PLACEHOLDER TOO (2100-01-01 00:00:00 UTC). Set
 // QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
 // testnet binaries from that commit, so testnet rehearses the mainnet launch.
@@ -101,7 +101,7 @@ static constexpr int QUIDPAY_SLOW_START_BLOCKS{1440};
 // The first day of blocks is retargeted over a shorter window.
 static constexpr int QUIDPAY_EARLY_POW_BLOCKS{1440};
 static constexpr int64_t QUIDPAY_EARLY_POW_WINDOW{8};
-static constexpr uint32_t QUIDPAY_MAIN_GENESIS_NONCE{456};
+static constexpr uint32_t QUIDPAY_MAIN_GENESIS_NONCE{775};
 static constexpr uint32_t QUIDPAY_TEST_GENESIS_NONCE{850};
 
 #ifdef QUIDPAY_MINE_GENESIS
@@ -119,8 +119,8 @@ static void QuidpayMineGenesis(CBlock& genesis, const Consensus::Params&, const 
 #define QUIDPAY_GENESIS_ASSERTS_TEST QuidpayMineGenesis(genesis, consensus, "test"); consensus.hashGenesisBlock = genesis.GetHash();
 #else
 #define QUIDPAY_GENESIS_ASSERTS_MAIN \
-    assert(consensus.hashGenesisBlock == uint256{"8e67232ab5c1b5365cd80edf428e0784f881a525dc6ab37ed0d5ac5e852be8bb"}); \
-    assert(genesis.hashMerkleRoot == uint256{"d85a7cb4af0c96b7609c60d287a1ad5dcc56ce7cebb2a3453275820d7f1ff1f0"});
+    assert(consensus.hashGenesisBlock == uint256{"bf43476f7a4a2073825efd7c120eb424ed10aab7b9f6c10899092b078c01967d"}); \
+    assert(genesis.hashMerkleRoot == uint256{"1a8805dee116e983d1cfd37eb42fd5f7ca369e891408aebfe57e1b961abccb59"});
 #define QUIDPAY_GENESIS_ASSERTS_TEST \
     assert(consensus.hashGenesisBlock == uint256{"107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14"}); \
     assert(genesis.hashMerkleRoot == uint256{"dc36fded72eb8d598e10ac404427735010f8a21e38f0b1574b923bda44028757"});
@@ -179,6 +179,7 @@ public:
         consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
         consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
         consensus.nLaunchTime = QUIDPAY_MAIN_LAUNCH_TIME;
+        consensus.fPQStrongSchemesOnly = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -276,6 +277,7 @@ public:
         consensus.nPowEarlyBlocks = QUIDPAY_EARLY_POW_BLOCKS;
         consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
         consensus.nLaunchTime = QUIDPAY_TEST_LAUNCH_TIME;
+        consensus.fPQStrongSchemesOnly = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;

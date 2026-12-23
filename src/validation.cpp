@@ -285,7 +285,8 @@ static constexpr unsigned int NONMALLEABLE_SCRIPT_FLAGS{SCRIPT_VERIFY_SIGPUSHONL
 
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
-    return height >= params.nPQRulesStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
+    if (height < params.nPQRulesStartHeight) return 0;
+    return AUXPOW_SCRIPT_FLAGS | (params.fPQStrongSchemesOnly ? SCRIPT_VERIFY_PQ_STRONG_SCHEMES : 0);
 }
 
 static unsigned int GetScriptSigRuleFlags(int height, const Consensus::Params& params)
@@ -297,7 +298,7 @@ static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const Chainsta
 {
     // Mempool transactions target the next block, so height-activated rules use
     // tip height + 1.
-    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
+    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~(AUXPOW_SCRIPT_FLAGS | SCRIPT_VERIFY_PQ_STRONG_SCHEMES)) |
                        GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus())};
     // CLEANSTACK requires P2SH and WITNESS.
     if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {

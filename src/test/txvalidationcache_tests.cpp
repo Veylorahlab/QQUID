@@ -391,6 +391,10 @@ static void ValidateCheckInputsForAllFlags(const CTransaction &tx, uint32_t fail
         // Randomly selects flag combinations
         uint32_t test_flags = (uint32_t) insecure_rand.randrange((SCRIPT_VERIFY_END_MARKER - 1) << 1);
 
+        // The test chain's keys are Falcon-512, which this flag refuses. The
+        // flag has its own tests in pq_strong_schemes_tests.
+        test_flags &= ~SCRIPT_VERIFY_PQ_STRONG_SCHEMES;
+
         // Filter out incompatible flag choices
         if ((test_flags & SCRIPT_VERIFY_CLEANSTACK)) {
             // CLEANSTACK requires P2SH and WITNESS, see VerifyScript() in

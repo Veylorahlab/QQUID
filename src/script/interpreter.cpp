@@ -213,8 +213,13 @@ int64_t SigCheckWeight(std::span<const unsigned char> pubkey)
 
 /** Run one post-quantum signature check, applying the Quidpay signature check
  *  cost limit (see SigCheckWeight). Returns false only when the limit is exceeded. */
-static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
+static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
 {
+    // A non-empty signature for a key of a scheme this network does not accept
+    // fails the script, before any verification work.
+    if ((flags & SCRIPT_VERIFY_PQ_STRONG_SCHEMES) && !sig.empty() && !pubkey.empty() && !pq::IsStrongSchemePrefix(pubkey[0])) {
+        return set_error(serror, SCRIPT_ERR_PUBKEYTYPE);
+    }
     const int64_t weight{SigCheckWeight(pubkey)};
     // An empty signature or an unknown key fails at once, without verification work.
     if (weight == 0 || sig.empty()) {
@@ -256,7 +261,7 @@ static bool EvalChecksigPreTapscript(const valtype& vchSig, const valtype& vchPu
 
     if (!CheckSignatureHashType(vchSig, sigversion, flags, serror)) return false;
     if (!CheckFalconSignatureEncoding(vchSig, flags, serror)) return false;
-    if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fSuccess)) return false;
+    if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, flags, checker, serror, fSuccess)) return false;
 
     if (!fSuccess && (flags & SCRIPT_VERIFY_NULLFAIL) && vchSig.size())
         return set_error(serror, SCRIPT_ERR_SIG_NULLFAIL);
@@ -1026,7 +1031,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
 
                         // Check signature
                         bool fOk{false};
-                        if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fOk)) return false;
+                        if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, flags, checker, serror, fOk)) return false;
 
                         if (fOk) {
                             isig++;

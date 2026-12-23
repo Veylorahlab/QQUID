@@ -19,7 +19,7 @@ Ashar Iqbal, Independent Blockchain Security Auditor.
 | Launch | No block before the launch time; block 1 starts at about 1,200,000 hashes (see Fair launch) | Minimum difficulty from genesis |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
-| Signature schemes | Falcon-512/1024, ML-DSA-44/65/87, **SLH-DSA-SHAKE-128s** | Falcon-512 only until AuxPoW |
+| Signature schemes | Falcon-1024, ML-DSA-65/87, **SLH-DSA-SHAKE-128s** (Falcon-512 and ML-DSA-44 are not accepted) | Falcon-512 only until AuxPoW |
 | Default wallet signature | ML-DSA-87 (FIPS 204, category 5) | Falcon-512 |
 | Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
 | P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
@@ -134,7 +134,7 @@ Limits to know:
 | Message start | `d1 9a 44 c9` | `d1 9a 42 7e` |
 | Bech32 HRP / PQ HRP | `qpay` / `qp` | `tqpay` / `tqp` |
 | Base58 P2PKH / P2SH / P2SH2 / WIF | 58 / 50 / 52 / 190 | 111 / 196 / 198 / 239 |
-| Genesis hash | `8e67232ab5c1b5365cd80edf428e0784f881a525dc6ab37ed0d5ac5e852be8bb` | `107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14` |
+| Genesis hash | `bf43476f7a4a2073825efd7c120eb424ed10aab7b9f6c10899092b078c01967d` | `107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14` |
 
 Data directory `~/.quidpay`, config file `quidpay.conf`. Binaries are
 `quidpayd`, `quidpay-cli`, `quidpay-tx`, `quidpay-util` and `quidpay-wallet`.
@@ -266,7 +266,7 @@ Ashar Iqbal, Independent Blockchain Security Auditor, covered these areas
 | Strongest default | Designed to resist known quantum attacks; independently audited | New wallets use ML-DSA-87 (category 5). |
 | Backup if lattices fall | Designed to resist known quantum attacks; independently audited | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
 | Falcon-512 legacy signing bug | Not accepted on Quidpay; independently audited | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
-| Weaker schemes still allowed | Watch | Falcon-512 and ML-DSA-44 (category 1/2) are still valid for compatibility. They are designed to resist known quantum attacks at a lower security level. Wallets never pick them by default. A soft fork could retire them later. |
+| Weaker schemes | Not accepted on Quidpay | Falcon-512 and ML-DSA-44 (NIST categories 1 and 2) are refused by consensus on mainnet and testnet from block 0: a signature for such a key fails the script (`SCRIPT_VERIFY_PQ_STRONG_SCHEMES`, set by `fPQStrongSchemesOnly`). The wallet does not create or offer them. Coins sent to such a key by other software cannot be spent. Regtest keeps every scheme for tests. |
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independently audited | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) still work but are weaker against quantum collision search. Avoid them. |
 | Public-key exposure / address reuse | Designed to resist known quantum attacks; independently audited | Post-quantum signatures stay secure even when the public key is visible, so reuse does not leak keys. The wallet still uses a fresh address per payment for privacy. |
 | P2P encryption | Designed to resist known quantum attacks; independently audited | v2 transport (on by default) uses ML-KEM-1024. Plain v1 connections are still allowed for compatibility; peers are not authenticated (same as Bitcoin). |

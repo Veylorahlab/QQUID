@@ -167,6 +167,9 @@ struct Params {
     /** Quidpay fair launch: a block at height 1 or above is invalid when its
      *  timestamp is earlier than this (seconds since the epoch). 0 means no rule. */
     int64_t nLaunchTime{0};
+    /** Quidpay: only the stronger signature schemes may be used for new keys.
+     *  Falcon-512 and ML-DSA-44 (NIST categories 1 and 2) are left out. */
+    bool fPQStrongSchemesOnly{false};
     /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
      *  rises in equal steps up to the full subsidy. 0 means no slow start. */
     int nSubsidySlowStartBlocks{0};

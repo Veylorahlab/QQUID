@@ -138,28 +138,12 @@ prefix that names its scheme.</p>
 <td>3,309 bytes</td>
 </tr>
 <tr>
-<td>ML-DSA-44</td>
-<td>FIPS 204</td>
-<td>Module lattices</td>
-<td>2</td>
-<td>1,312 bytes</td>
-<td>2,420 bytes</td>
-</tr>
-<tr>
 <td>Falcon-1024</td>
 <td>FIPS 206 (draft)</td>
 <td>NTRU lattices</td>
 <td>5</td>
 <td>1,793 bytes</td>
 <td>about 1,280 bytes</td>
-</tr>
-<tr>
-<td>Falcon-512</td>
-<td>FIPS 206 (draft)</td>
-<td>NTRU lattices</td>
-<td>1</td>
-<td>897 bytes</td>
-<td>about 666 bytes</td>
 </tr>
 <tr>
 <td><strong>SLH-DSA-SHAKE-128s</strong> (backup)</td>
@@ -172,8 +156,7 @@ prefix that names its scheme.</p>
 </tbody>
 </table>
 <p>New wallets sign with <strong>ML-DSA-87</strong>, the highest NIST security category.
-Falcon-512 and ML-DSA-44 remain valid for compatibility, but wallets never pick
-them by default and a later soft fork could retire them.</p>
+The weaker parameter sets Falcon-512 and ML-DSA-44 are not accepted on Quidpay.</p>
 <p><strong>SLH-DSA</strong> depends only on the security of the SHAKE256 hash function. If a
 future result weakens lattice problems, the basis of both ML-DSA and Falcon,
 holders can move their savings to SLH-DSA addresses, which would be
