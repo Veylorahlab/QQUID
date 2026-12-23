@@ -51,9 +51,10 @@
           <div class="cta-row">
             <a class="btn btn-primary" href="mining.html">Start mining →</a>
             <a class="btn btn-ghost" href="whitepaper.html">Read the whitepaper</a>
+            <a class="btn btn-ghost" href="#download">Download</a>
             <a class="btn btn-ghost" href="explorer.html">Explore blocks</a>
           </div>
-          <p class="disclaimer">Designed to resist known quantum attacks. Independently audited by Ashar Iqbal.</p>
+          <p class="disclaimer">Mainnet live since 23 December 2026. Designed to resist known quantum attacks. Independently audited by Ashar Iqbal.</p>
         </div>
         <aside class="hero-card" aria-label="Live network">
           <div class="label">Chain height · <span id="network-name">Quidpay</span></div>
@@ -206,11 +207,36 @@
           <h2>Your keys stay <span class="grad">with you.</span></h2>
         </div>
         <div class="cards reveal mt">
-          <article class="card"><span class="tag soon">At mainnet launch</span><h3>Node and command-line wallet</h3><p><code>quidpayd</code> and <code>quidpay-cli</code> for Linux, with published checksums. Until then you can build from source.</p></article>
+          <article class="card"><span class="tag">Available now</span><h3>Node and command-line wallet</h3><p>Quidpay 1.0.0 for Windows, Mac and Linux: <code>quidpayd</code>, <code>quidpay-cli</code> and the miner helper. <a href="#download">Download it below</a> and check it against the published checksums.</p></article>
           <article class="card"><span class="tag soon">In development</span><h3>Desktop and mobile wallets</h3><p>Graphical wallets for Windows, macOS, Android and iPhone are not released yet. Treat any app claiming to be one as fake.</p></article>
           <article class="card"><span class="tag">CPU mining</span><h3>Mine on your own node</h3><p>Mining is built into the node. Follow the <a href="mining.html">step-by-step mining guide</a>: one command per step.</p></article>
         </div>
         <div class="notice reveal"><strong>Protect your coins.</strong> This website never creates wallets and never asks for recovery words or private keys. Nobody from Quidpay will ever ask for them. Quidpay addresses work only on the Quidpay network.</div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow">Download</span>
+          <h2>Quidpay 1.0.0 <span class="grad">is out.</span></h2>
+          <p class="section-copy">The node, the command-line wallet and the miner helper in one download. Pick the file for your computer, then check it before you run it. The <a href="mining.html">mining guide</a> walks through every step.</p>
+        </div>
+        <div class="table-card reveal mt">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Your computer</th><th>File</th><th>SHA-256 checksum</th></tr></thead>
+              <tbody>
+                <tr><td>Windows 10 or 11 (64-bit)</td><td><a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-x86_64-w64-mingw32.zip">quidpay-1.0.0-x86_64-w64-mingw32.zip</a></td><td class="hash sum">febae7b7585df6618edfa7d85791bfb2279e664376c3ed30b4ff29120a69b3be</td></tr>
+                <tr><td>Mac with Apple chip (M1 or newer)</td><td><a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-arm64-apple-darwin.tar.gz">quidpay-1.0.0-arm64-apple-darwin.tar.gz</a></td><td class="hash sum">cf80c4d8f9e9c607aa56db0beca817dc4a61f49e812b14dadaeebaa9ab29c332</td></tr>
+                <tr><td>Mac with Intel chip</td><td><a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-x86_64-apple-darwin.tar.gz">quidpay-1.0.0-x86_64-apple-darwin.tar.gz</a></td><td class="hash sum">63aacf43813d37d32fb4e8cf1dc7bb5ed4423409322447cb4f7ffc15aaee398d</td></tr>
+                <tr><td>Linux (64-bit Intel or AMD)</td><td><a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-x86_64-pc-linux-gnu.tar.gz">quidpay-1.0.0-x86_64-pc-linux-gnu.tar.gz</a></td><td class="hash sum">25d05ff8d0695dfc718035576ac90c997d39c2f6bb2afe5743d61e0c941c984e</td></tr>
+                <tr><td>Linux (64-bit ARM)</td><td><a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-aarch64-linux-gnu.tar.gz">quidpay-1.0.0-aarch64-linux-gnu.tar.gz</a></td><td class="hash sum">07a0cf70dd0c7449f973d9ea434f62333a29e4ddecd5ccd4f45f40804cef5eae</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="small">The same checksums are in <a href="https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/SHA256SUMS">SHA256SUMS</a> on the <a href="https://github.com/Veylorahlab/QQUID/releases/tag/v1.0.0">release page</a>. If your download's checksum differs, delete the file and download it again. There is no graphical wallet in this release.</p>
       </div>
     </section>
 

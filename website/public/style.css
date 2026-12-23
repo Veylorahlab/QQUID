@@ -300,3 +300,4 @@ footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-t
 .pad-b { padding-bottom: 60px; }
 .ring .prog { stroke-dasharray: 251.3; stroke-dashoffset: 251.3; }
 .io p span:last-child { white-space: nowrap; }
+.sum { white-space: normal; overflow-wrap: anywhere; min-width: 260px; }

@@ -311,7 +311,7 @@ The points below are what users, exchanges and reviewers should know.
 
 1. Independent security audit by Ashar Iqbal, Independent Blockchain Security Auditor (completed December 2026).
 2. Public testnet.
-3. Mainnet launch with signed Linux releases and published checksums.
+3. Mainnet launch on 23 December 2026, with releases for Windows, Mac and Linux and published checksums (done).
 4. Graphical desktop wallets, mobile wallets and a public mining pool.
 5. Ongoing: track NIST post-quantum standards and retire weaker schemes by soft
    fork if research calls for it.
