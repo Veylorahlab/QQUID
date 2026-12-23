@@ -97,7 +97,7 @@ TX_MIN_STANDARD_VERSION = 1
 TX_MAX_STANDARD_VERSION = 3
 
 MAGIC_BYTES = {
-    "mainnet": b"\xd1\x9a\x41\xc7",
+    "mainnet": b"\xd1\x9a\x44\xc9",
     "testnet": b"\xd1\x9a\x42\x7e",
     "regtest": b"\xba\xdc\xfe\x10",
 }
