@@ -46,6 +46,8 @@ independent audit is complete.
   ML-DSA-87 by default. SLH-DSA (hash-based) and Falcon are available from
   block 0, and the wallet lets you choose the scheme for each address.
 - Default `bech32pq` addresses commit to a SHA-512 script hash.
+- Change always goes to a `bech32pq` address when that is the wallet's default
+  type, whatever address type the recipient uses.
 - Encrypted peer-to-peer connections use ML-KEM-1024.
 - No ECDSA, Schnorr or secp256k1 code is present.
 

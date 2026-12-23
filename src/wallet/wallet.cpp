@@ -2902,6 +2902,14 @@ OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& chang
         return OutputType::LEGACY;
     }
 
+    // Quidpay: a wallet whose default is the quantum-resistant address type
+    // keeps its change there, whatever address types the recipients use.
+    // Matching the recipient's type would put change behind a 160-bit hash.
+    if (DefaultAddressTypeForTarget() == OutputType::BECH32PQ &&
+        GetScriptPubKeyMan(OutputType::BECH32PQ, /*internal=*/true)) {
+        return OutputType::BECH32PQ;
+    }
+
     bool any_wpkh{false};
     bool any_wsh512{false};
     bool any_sh{false};
