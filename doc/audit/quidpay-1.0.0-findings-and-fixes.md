@@ -204,9 +204,11 @@ repeated on v1.0.0.
 1. `nMinimumChainWork` and `defaultAssumeValid` are zero and there are no DNS
    seeds (T5). Planned for the first release after launch.
 2. The three hardening items in section 6.
-3. `SECURITY.md` still names ML-KEM-512 as the transport scheme (the code uses
-   ML-KEM-1024) and gives a contact email address that should be confirmed as
-   belonging to the Quidpay maintainers.
+3. In v1.0.0, `SECURITY.md` names ML-KEM-512 as the transport scheme (the
+   code uses ML-KEM-1024) and gives an outdated contact email address. Both
+   were corrected on `main` after the tag, in
+   [`38d905b`](https://github.com/Veylorahlab/QQUID/commit/38d905b)
+   ([PR 22](https://github.com/Veylorahlab/QQUID/pull/22)). No code changed.
 4. `doc/quidpay.md`, "Still to do before launch", lists that
    `contrib/devtools/check_pq_vendor.py` does not yet cover the ML-KEM-1024
    and SLH-DSA sources.
