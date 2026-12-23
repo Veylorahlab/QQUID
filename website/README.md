@@ -64,6 +64,26 @@ server are not touched.
 
 Check the node with `/opt/quidpay/cli getblockchaininfo`.
 
+## Publish a release on the website
+
+The home page has a download section that reads
+`public/downloads/<version>/SHA256SUMS` and builds its table from it. Until
+that file is on the server the section says the release is not published yet.
+The packages are not kept in this repository.
+
+1. Copy the release packages and their `SHA256SUMS` file into one folder on the
+   server, for example `~/quidpay-release`.
+2. Run:
+
+   ```
+   sudo bash ~/quidpay-src/website/deploy/publish-release.sh 1.1.0 ~/quidpay-release
+   ```
+
+The script checks every package against `SHA256SUMS`, then copies the files to
+`/opt/quidpay/website/public/downloads/1.1.0/`. The page shows the table on the
+next reload. For a later version, change `data-version` on the download section
+in `public/index.html` and the file names in `public/mining.html`.
+
 ## Editing
 
 The pages in `public/` are plain HTML that share one header and footer. If you

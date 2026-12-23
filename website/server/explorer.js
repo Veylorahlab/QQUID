@@ -364,6 +364,7 @@ const MIME = {
   '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.ico': 'image/x-icon', '.pdf': 'application/pdf', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
+  '.zip': 'application/zip', '.gz': 'application/gzip',
 };
 
 const SECURITY_HEADERS = {
@@ -445,18 +446,24 @@ function serveStatic(req, res, url) {
     let target = file;
     if (!err && st.isDirectory()) target = path.join(file, 'index.html');
     else if (err && !path.extname(file)) target = file + '.html';
-    fs.readFile(target, (err2, data) => {
-      if (err2) {
+    fs.stat(target, (err2, st2) => {
+      if (err2 || !st2.isFile()) {
         res.writeHead(404, { ...SECURITY_HEADERS, 'content-type': 'text/html; charset=utf-8' });
         return fs.createReadStream(path.join(STATIC_DIR, '404.html')).on('error', () => res.end('Not found')).pipe(res);
       }
       const ext = path.extname(target);
+      // Release checksum lists have no extension; show them as text and
+      // never cache them, so a corrected list is seen at once.
+      const sums = path.basename(target) === 'SHA256SUMS';
       res.writeHead(200, {
         ...SECURITY_HEADERS,
-        'content-type': MIME[ext] || 'application/octet-stream',
-        'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
+        'content-type': sums ? MIME['.txt'] : (MIME[ext] || 'application/octet-stream'),
+        'content-length': st2.size,
+        'cache-control': ext === '.html' || sums ? 'no-cache' : 'public, max-age=3600',
       });
-      res.end(data);
+      if (req.method === 'HEAD') return res.end();
+      // Stream, so large release packages are not held in memory.
+      fs.createReadStream(target).on('error', () => res.destroy()).pipe(res);
     });
   });
 }

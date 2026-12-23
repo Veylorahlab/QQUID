@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="style.css?v=1">
   <script src="js/common.js?v=1" defer></script>
   <script src="js/home.js?v=1" defer></script>
+  <script src="js/downloads.js?v=1" defer></script>
 </head>
 <body data-live-page="1">
   <a class="sr-only" href="#main">Skip to content</a>
@@ -51,6 +52,7 @@
           <div class="cta-row">
             <a class="btn btn-primary" href="mining.html">Start mining →</a>
             <a class="btn btn-ghost" href="whitepaper.html">Read the whitepaper</a>
+            <a class="btn btn-ghost" href="#download">Download</a>
             <a class="btn btn-ghost" href="explorer.html">Explore blocks</a>
           </div>
           <p class="disclaimer">Designed to resist known quantum attacks. Independently audited by Ashar Iqbal.</p>
@@ -206,11 +208,31 @@
           <h2>Your keys stay <span class="grad">with you.</span></h2>
         </div>
         <div class="cards reveal mt">
-          <article class="card"><span class="tag soon">At mainnet launch</span><h3>Node and command-line wallet</h3><p><code>quidpayd</code> and <code>quidpay-cli</code> for Linux, with published checksums. Until then you can build from source.</p></article>
+          <article class="card"><span class="tag soon">At release</span><h3>Node and command-line wallet</h3><p>Quidpay 1.1.0 for Windows, Mac and Linux: <code>quidpayd</code>, <code>quidpay-cli</code> and the miner helper. The files and their checksums are <a href="#download">published on this website</a>.</p></article>
           <article class="card"><span class="tag soon">In development</span><h3>Desktop and mobile wallets</h3><p>Graphical wallets for Windows, macOS, Android and iPhone are not released yet. Treat any app claiming to be one as fake.</p></article>
           <article class="card"><span class="tag">CPU mining</span><h3>Mine on your own node</h3><p>Mining is built into the node. Follow the <a href="mining.html">step-by-step mining guide</a>: one command per step.</p></article>
         </div>
         <div class="notice reveal"><strong>Protect your coins.</strong> This website never creates wallets and never asks for recovery words or private keys. Nobody from Quidpay will ever ask for them. Quidpay addresses work only on the Quidpay network.</div>
+      </div>
+    </section>
+
+    <section class="section" id="download" data-version="1.1.0">
+      <div class="wrap">
+        <div class="reveal">
+          <span class="eyebrow">Download</span>
+          <h2>Quidpay 1.1.0, <span class="grad">from this website.</span></h2>
+          <p class="section-copy">The node, the command-line wallet and the miner helper in one download. Pick the file for your computer, then check it before you run it. The <a href="mining.html">mining guide</a> walks through every step.</p>
+        </div>
+        <div class="notice reveal" id="dl-wait"><strong>Not published yet.</strong> The Quidpay 1.1.0 files and their checksums appear here at release. Until then, treat any Quidpay download offered elsewhere as fake.</div>
+        <div class="table-card reveal mt" id="dl-card" hidden>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Your computer</th><th>File</th><th>SHA-256 checksum</th></tr></thead>
+              <tbody id="dl-rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="small" id="dl-note" hidden>The same checksums are in the file <a id="dl-sums" href="downloads/1.1.0/SHA256SUMS">SHA256SUMS</a>. If your download's checksum differs, delete the file and download it again. There is no graphical wallet in this release.</p>
       </div>
     </section>
 
