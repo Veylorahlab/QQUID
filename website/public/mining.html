@@ -91,14 +91,14 @@
         <h2 id="a">A. Windows</h2>
         <p>You type the commands in <strong>PowerShell</strong>. To open it: click Start, type <code>PowerShell</code>, press Enter. You do not need administrator rights.</p>
         <h3>A1. Download Quidpay <span class="step-label win">PowerShell</span></h3>
-        <pre><code>curl.exe -L -o "$HOME\Downloads\quidpay-1.0.0.zip" "https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/quidpay-1.0.0-x86_64-w64-mingw32.zip"</code></pre>
+        <pre><code>curl.exe -L -o "$HOME\Downloads\quidpay-1.1.0.zip" "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/quidpay-1.1.0-x86_64-w64-mingw32.zip"</code></pre>
         <h3>A2. Check the download <span class="step-label win">PowerShell</span></h3>
-        <pre><code>Get-FileHash "$HOME\Downloads\quidpay-1.0.0.zip" -Algorithm SHA256</code></pre>
+        <pre><code>Get-FileHash "$HOME\Downloads\quidpay-1.1.0.zip" -Algorithm SHA256</code></pre>
         <p>It prints a long code. Open <a href="https://github.com/Veylorahlab/QQUID/releases">https://github.com/Veylorahlab/QQUID/releases</a>, open the file <code>SHA256SUMS</code>, and compare your code with the line that ends in <code>x86_64-w64-mingw32.zip</code>. They must be the same (capital or small letters do not matter). If they differ, delete the file and download it again.</p>
         <h3>A3. Unpack it <span class="step-label win">PowerShell</span></h3>
-        <pre><code>Expand-Archive "$HOME\Downloads\quidpay-1.0.0.zip" -DestinationPath "$HOME\Quidpay"</code></pre>
+        <pre><code>Expand-Archive "$HOME\Downloads\quidpay-1.1.0.zip" -DestinationPath "$HOME\Quidpay"</code></pre>
         <h3>A4. Go into the Quidpay folder <span class="step-label win">PowerShell</span></h3>
-        <pre><code>cd "$HOME\Quidpay\quidpay-1.0.0-x86_64-w64-mingw32"</code></pre>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
         <h3>A5. Start mining <span class="step-label win">PowerShell</span></h3>
         <pre><code>.\quidpay-mine.cmd</code></pre>
         <p>What happens:</p>
@@ -115,7 +115,7 @@
         <p>To stop mining, press <strong>Ctrl+C</strong> in the miner window or close it.</p>
         <h3>A6. Open a second PowerShell window for your wallet <span class="step-label win">PowerShell</span></h3>
         <p>Leave the miner running. Open a new PowerShell window and go to the folder again.</p>
-        <pre><code>cd "$HOME\Quidpay\quidpay-1.0.0-x86_64-w64-mingw32"</code></pre>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
         <h3>A7. Protect your wallet with a password <span class="step-label win">PowerShell</span></h3>
         <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
         <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
@@ -130,7 +130,7 @@
         <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main getnewaddress</code></pre>
         <h3>A11. After you restart your PC <span class="step-label win">PowerShell</span></h3>
         <p>Open PowerShell and run these two commands.</p>
-        <pre><code>cd "$HOME\Quidpay\quidpay-1.0.0-x86_64-w64-mingw32"</code></pre>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
         <p><span class="step-label win">PowerShell</span></p>
         <pre><code>.\quidpay-mine.cmd</code></pre>
         <h3>A12. Stop the node <span class="step-label win">PowerShell</span></h3>
@@ -144,16 +144,16 @@
         <p><code>arm64</code> means Apple Silicon (M1 or newer). <code>x86_64</code> means an Intel Mac.</p>
         <h3>B2. Set the package name <span class="step-label mac">Mac Terminal</span></h3>
         <p>For Apple Silicon (<code>arm64</code>):</p>
-        <pre><code>PKG=quidpay-1.0.0-arm64-apple-darwin</code></pre>
+        <pre><code>PKG=quidpay-1.1.0-arm64-apple-darwin</code></pre>
         <p>For an Intel Mac (<code>x86_64</code>), use this one instead.</p>
         <p><span class="step-label mac">Mac Terminal</span></p>
-        <pre><code>PKG=quidpay-1.0.0-x86_64-apple-darwin</code></pre>
+        <pre><code>PKG=quidpay-1.1.0-x86_64-apple-darwin</code></pre>
         <h3>B3. Go to your home folder <span class="step-label mac">Mac Terminal</span></h3>
         <pre><code>cd ~</code></pre>
         <h3>B4. Download Quidpay <span class="step-label mac">Mac Terminal</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/$PKG.tar.gz"</code></pre>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
         <h3>B5. Download the checksums <span class="step-label mac">Mac Terminal</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/SHA256SUMS"</code></pre>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
         <h3>B6. Check the download <span class="step-label mac">Mac Terminal</span></h3>
         <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
         <pre><code>shasum -a 256 --ignore-missing -c SHA256SUMS</code></pre>
@@ -170,7 +170,7 @@
         <p>To stop mining, press <strong>Ctrl+C</strong>.</p>
         <h3>B10. Open a second Terminal window for your wallet <span class="step-label mac">Mac Terminal</span></h3>
         <p>Leave the miner running. Press Cmd+N for a new Terminal window. Use the folder name for your Mac (replace <code>arm64</code> with <code>x86_64</code> on an Intel Mac).</p>
-        <pre><code>cd ~/quidpay-1.0.0-arm64-apple-darwin</code></pre>
+        <pre><code>cd ~/quidpay-1.1.0-arm64-apple-darwin</code></pre>
         <h3>B11. Protect your wallet with a password <span class="step-label mac">Mac Terminal</span></h3>
         <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
         <pre><code>./bin/quidpay-cli -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
@@ -184,7 +184,7 @@
         <h3>B14. Show an address to receive QPAY <span class="step-label mac">Mac Terminal</span></h3>
         <pre><code>./bin/quidpay-cli -rpcwallet=main getnewaddress</code></pre>
         <h3>B15. After you restart your Mac <span class="step-label mac">Mac Terminal</span></h3>
-        <pre><code>cd ~/quidpay-1.0.0-arm64-apple-darwin</code></pre>
+        <pre><code>cd ~/quidpay-1.1.0-arm64-apple-darwin</code></pre>
         <p><span class="step-label mac">Mac Terminal</span></p>
         <pre><code>./quidpay-mine.sh</code></pre>
         <h3>B16. Stop the node <span class="step-label mac">Mac Terminal</span></h3>
@@ -197,13 +197,13 @@
         <pre><code>uname -m</code></pre>
         <p>It should say <code>x86_64</code> (Intel or AMD). If it says <code>aarch64</code> (ARM), use <code>aarch64-linux-gnu</code> in place of <code>x86_64-pc-linux-gnu</code> in the next step, if that file is on the releases page.</p>
         <h3>C2. Set the package name <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>PKG=quidpay-1.0.0-x86_64-pc-linux-gnu</code></pre>
+        <pre><code>PKG=quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
         <h3>C3. Go to your home folder <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>cd ~</code></pre>
         <h3>C4. Download Quidpay <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/$PKG.tar.gz"</code></pre>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
         <h3>C5. Download the checksums <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.0.0/SHA256SUMS"</code></pre>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
         <h3>C6. Check the download <span class="step-label linux">Ubuntu</span></h3>
         <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
         <pre><code>sha256sum --ignore-missing -c SHA256SUMS</code></pre>
@@ -220,7 +220,7 @@
         <p>To stop mining, press <strong>Ctrl+C</strong>.</p>
         <h3>C10. Open a second terminal for your wallet <span class="step-label linux">Ubuntu</span></h3>
         <p>Leave the miner running and open a new terminal window.</p>
-        <pre><code>cd ~/quidpay-1.0.0-x86_64-pc-linux-gnu</code></pre>
+        <pre><code>cd ~/quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
         <h3>C11. Protect your wallet with a password <span class="step-label linux">Ubuntu</span></h3>
         <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
         <pre><code>./bin/quidpay-cli -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
@@ -234,7 +234,7 @@
         <h3>C14. Show an address to receive QPAY <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>./bin/quidpay-cli -rpcwallet=main getnewaddress</code></pre>
         <h3>C15. After you restart your computer <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>cd ~/quidpay-1.0.0-x86_64-pc-linux-gnu</code></pre>
+        <pre><code>cd ~/quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
         <p><span class="step-label linux">Ubuntu</span></p>
         <pre><code>./quidpay-mine.sh</code></pre>
         <h3>C16. Stop the node <span class="step-label linux">Ubuntu</span></h3>

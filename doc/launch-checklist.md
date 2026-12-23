@@ -10,7 +10,6 @@ Fixed facts used below:
 | Peer-to-peer port (mainnet) | TCP 41410 |
 | RPC port (mainnet, local only) | 7585 |
 | Seed servers | 85.190.118.82, 85.190.124.73, 85.190.118.134 |
-| Mainnet launch time | 23 December 2026, 13:00:00 UTC |
 | Earliest date for installing on the seed servers | after Friday 18 December 2026 |
 
 ## 1. Code is ready
@@ -54,14 +53,14 @@ Run one command at a time, on your computer, in the folder of the repository.
 
 3. Create the tag (Ubuntu/WSL):
 
-       git tag -a v1.0.0 -m "Quidpay 1.0.0"
+       git tag -a v1.1.0 -m "Quidpay 1.1.0"
 
 4. Push the tag (Ubuntu/WSL):
 
-       git push origin v1.0.0
+       git push origin v1.1.0
 
 - [ ] The Release workflow started for the tag and finished. (GitHub website)
-- [ ] A draft release "Quidpay 1.0.0" exists with the packages and
+- [ ] A draft release "Quidpay 1.1.0" exists with the packages and
       `SHA256SUMS`. (GitHub website, Releases)
 
 ## 4. Check the packages
@@ -70,7 +69,7 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
 
 1. Download every file of the draft release:
 
-       gh release download v1.0.0 --repo Veylorahlab/QQUID
+       gh release download v1.1.0 --repo Veylorahlab/QQUID
 
 2. Check them. Every line must end in `OK`:
 
@@ -83,8 +82,7 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
       time, not days earlier. Anyone who has the final binaries could start
       mining in private, so everyone should get them at the same moment.
 - [x] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` is set to the
-      launch time, 23 December 2026, 13:00:00 UTC. The placeholder
-      (2100-01-01) is gone.
+      launch time. The placeholder (2100-01-01) is gone.
 
 The packages are not code-signed. Windows and macOS show a warning the first
 time the programs are opened. Say so on the download page.

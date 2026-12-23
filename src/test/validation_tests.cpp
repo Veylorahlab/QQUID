@@ -554,8 +554,7 @@ BOOST_AUTO_TEST_CASE(launch_time_parameters)
     const auto main_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
     const auto test_params{CreateChainParams(*m_node.args, ChainType::TESTNET)};
     const auto regtest_params{CreateChainParams(*m_node.args, ChainType::REGTEST)};
-    // Mainnet launch: 2026-12-23 13:00:00 UTC.
-    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 1'798'030'800);
+    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 1'798'117'200);
     BOOST_CHECK_GT(main_params->GetConsensus().nLaunchTime, main_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_LE(main_params->GetConsensus().nLaunchTime, std::numeric_limits<uint32_t>::max());
     // Testnet has its own placeholder; regtest has no rule unless asked.
@@ -563,7 +562,7 @@ BOOST_AUTO_TEST_CASE(launch_time_parameters)
     BOOST_CHECK_GT(test_params->GetConsensus().nLaunchTime, test_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_EQUAL(regtest_params->GetConsensus().nLaunchTime, 0);
     // The genesis blocks are unchanged.
-    BOOST_CHECK_EQUAL(main_params->GenesisBlock().GetHash().ToString(), "c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36");
+    BOOST_CHECK_EQUAL(main_params->GenesisBlock().GetHash().ToString(), "8e67232ab5c1b5365cd80edf428e0784f881a525dc6ab37ed0d5ac5e852be8bb");
     BOOST_CHECK_EQUAL(test_params->GenesisBlock().GetHash().ToString(), "107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14");
 }
 

@@ -1,8 +1,17 @@
 # Quidpay release notes
 
-## Quidpay 1.0.0
+## Quidpay 1.1.0
 
-Quidpay 1.0.0 is the first release. It starts the Quidpay main network.
+Quidpay 1.1.0 starts the Quidpay main network on a new chain. It replaces
+version 1.0.0, which has been withdrawn.
+
+Version 1.1.0 has a new genesis block and a new network identifier. Nodes
+running 1.0.0 cannot connect to it, and blocks and coins from the 1.0.0 chain
+do not exist on it. Everyone starts from block zero.
+
+If you ran 1.0.0: stop it, keep your wallet, and delete the `blocks` and
+`chainstate` folders in the data folder before starting 1.1.0. Your wallet and
+its addresses keep working. Coins mined with 1.0.0 are not carried over.
 
 Quidpay is a CPU-mined, peer-to-peer currency designed to resist known quantum
 attacks from its first block. It is a public ledger, not a privacy coin. The
@@ -10,8 +19,8 @@ independent audit is complete.
 
 ### Launch
 
-- Mainnet launch time: 23 December 2026, 13:00:00 UTC. No block above the
-  genesis block is valid with an earlier timestamp.
+- No block above the genesis block is valid with a timestamp before the
+  launch time.
 - No premine. The genesis block pays nobody, and every coin is mined in public
   from block 1.
 - Slow start: the block reward rises in equal steps over the first 1,440

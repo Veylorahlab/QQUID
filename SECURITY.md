@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-The `master` branch is maintained. Version 1.0.0 is supported.
+The `master` branch is maintained. Version 1.1.0 is supported.
 
 | Version | Supported |
 |---------|-----------|
 | `master` | Yes, development branch |
-| v1.0.0 | Yes |
+| v1.1.0 | Yes |
 | v1.0.0rc4 | Release candidate (testing only) |
 
 ## Reporting a Vulnerability

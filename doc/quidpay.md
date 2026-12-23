@@ -131,10 +131,10 @@ Limits to know:
 | | Mainnet | Testnet |
 | --- | --- | --- |
 | P2P port | 41410 | 41420 |
-| Message start | `d1 9a 41 c7` | `d1 9a 42 7e` |
+| Message start | `d1 9a 44 c9` | `d1 9a 42 7e` |
 | Bech32 HRP / PQ HRP | `qpay` / `qp` | `tqpay` / `tqp` |
 | Base58 P2PKH / P2SH / P2SH2 / WIF | 58 / 50 / 52 / 190 | 111 / 196 / 198 / 239 |
-| Genesis hash | `c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36` | `107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14` |
+| Genesis hash | `8e67232ab5c1b5365cd80edf428e0784f881a525dc6ab37ed0d5ac5e852be8bb` | `107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14` |
 
 Data directory `~/.quidpay`, config file `quidpay.conf`. Binaries are
 `quidpayd`, `quidpay-cli`, `quidpay-tx`, `quidpay-util` and `quidpay-wallet`.
@@ -344,8 +344,7 @@ before `nLaunchTime` (`QUIDPAY_MAIN_LAUNCH_TIME` in
 `src/kernel/chainparams.cpp`). The check is on the block's own timestamp, so
 the median-time-past rule cannot be used to get around it. Nodes also reject
 timestamps more than 2 hours ahead of their clock, so no node accepts block 1
-earlier than 2 hours before the launch time. The mainnet launch time is
-23 December 2026, 13:00:00 UTC (1798030800). Testnet keeps a placeholder
+earlier than 2 hours before the launch time. Testnet keeps a placeholder
 (1 January 2100) until a public testnet is started.
 
 What this rule does not do: it cannot stop someone who has the final software
