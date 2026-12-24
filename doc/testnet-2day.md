@@ -30,15 +30,18 @@ anything if port 41420 or 17585 is already in use.
 The launch time is a constant in the source code. Everyone on the testnet must
 run binaries built from the same commit.
 
+The first run's time is already set on the release branch, so go to step 5. For
+another run, set a new time first (steps 1 to 4).
+
 1. **[Your computer]** Open `src/kernel/chainparams.cpp` and set
    `QUIDPAY_TEST_LAUNCH_TIME` to the start time in seconds since 1970 (UTC).
    This prints the value for a start one hour from now:
 
        date -u -d "+1 hour" +%s
 
-2. **[Your computer]** Commit the change on a branch of its own:
+2. **[Your computer]** Make a branch of its own for the change:
 
-       git checkout -b testnet/run-1
+       git checkout -b testnet/run-2
 
 3. **[Your computer]**
 
@@ -46,11 +49,12 @@ run binaries built from the same commit.
 
 4. **[Your computer]**
 
-       git push origin testnet/run-1
+       git push origin testnet/run-2
 
-5. **[Your computer]** Start the build. It creates no release:
+5. **[Your computer]** Start the build on the right branch. It creates no
+   release:
 
-       gh workflow run release.yml --repo Veylorahlab/QQUID --ref testnet/run-1
+       gh workflow run release.yml --repo Veylorahlab/QQUID --ref launch/one-release
 
 6. **[Your computer]** Wait until the run has finished, then note its number:
 
