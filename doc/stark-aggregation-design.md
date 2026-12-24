@@ -153,9 +153,12 @@ without it rejects proved blocks, which would split the network, so release
 builds must keep it), but the GitHub builds for every platform have not run
 with it yet; parallel script checks for
 proved blocks (they run on one thread now), relay of proved blocks without
-falling back to full downloads in compact block relay, a rule for
-transactions of a disconnected proved block (their short forms cannot go
-back to the waiting pool), and the specialist review below.
+falling back to full transaction downloads in compact block relay, and the
+specialist review below. Built since: ordinary transactions of a proved
+block are checked in parallel as usual; after a reorg, a proved block's
+transactions return to the waiting pool in their full-signature versions,
+which the node keeps for 10 blocks when it had them in its pool (a
+transaction it never saw in full stays out until its sender rebroadcasts).
 
 Stage A saves disk space and download size. It does not raise the number of
 payments per block, because the miner's block still carries the signatures.

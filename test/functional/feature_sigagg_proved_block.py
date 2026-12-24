@@ -155,6 +155,15 @@ class SigAggProvedBlockTest(BitcoinTestFramework):
         assert_equal(len(info["tx"]), 1 + len(txids))
         assert_greater_than(res["block_bytes"], res["proved_block_bytes"] - len(proof))
 
+        self.log.info("After a reorg the transactions go back to the mempool with full signatures")
+        node.invalidateblock(proved.hash_hex)
+        assert_equal(sorted(node.getrawmempool()), sorted(txids))
+        for t in txids:
+            assert not any(len(w) in (2 * 777, 2 * 1033) for vin in node.getrawtransaction(t, True)["vin"] for w in vin.get("txinwitness", []))
+        node.reconsiderblock(proved.hash_hex)
+        assert_equal(node.getbestblockhash(), proved.hash_hex)
+        assert_equal(node.getrawmempool(), [])
+
         self.log.info("Coins from the proved block can be spent, in a block proved with the compact settings")
         txid = wallet.sendtoaddress(wallet.getnewaddress(), 1)
         normal = node.generateblock(everyday, [txid], False, called_by_framework=True)["hex"]

@@ -587,6 +587,12 @@ protected:
     //! A failed write may have consumed cache entries. Never retry it during shutdown.
     bool m_write_failed GUARDED_BY(::cs_main){false};
 
+    //! Quidpay: full-signature versions of transactions that recent proved
+    //! blocks carried with short forms, taken from the mempool when the block
+    //! connected, so a reorg can return them to the mempool. Keyed by txid,
+    //! with the height of the block. Short forms alone cannot be relayed.
+    std::map<Txid, std::pair<int, CTransactionRef>> m_full_witness_txs GUARDED_BY(::cs_main);
+
     //! This toggle exists for use when doing background validation for UTXO
     //! snapshots.
     //!

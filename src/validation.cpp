@@ -3185,7 +3185,16 @@ bool Chainstate::DisconnectTip(BlockValidationState& state, DisconnectedBlockTra
     if (disconnectpool && m_mempool) {
         // Save transactions to re-add to mempool at end of reorg. If any entries are evicted for
         // exceeding memory limits, remove them and their descendants from the mempool.
-        for (auto&& evicted_tx : disconnectpool->AddTransactionsFromBlock(block.vtx)) {
+        // A proved block's transactions with short forms go back in their
+        // full-signature versions where those were kept.
+        std::vector<CTransactionRef> vtx{block.vtx};
+        for (auto& tx : vtx) {
+            if (auto it{m_full_witness_txs.find(tx->GetHash())}; it != m_full_witness_txs.end()) {
+                tx = it->second.second;
+                m_full_witness_txs.erase(it);
+            }
+        }
+        for (auto&& evicted_tx : disconnectpool->AddTransactionsFromBlock(vtx)) {
             m_mempool->removeRecursive(*evicted_tx, MemPoolRemovalReason::REORG);
         }
     }
@@ -3317,6 +3326,18 @@ bool Chainstate::ConnectTip(
              Ticks<MillisecondsDouble>(m_chainman.time_chainstate) / m_chainman.num_blocks_total);
     // Remove conflicting transactions from the mempool.;
     if (m_mempool) {
+        // Keep full-signature versions of a proved block's transactions with
+        // short forms, for a reorg (see m_full_witness_txs), for 10 blocks.
+        static constexpr int FULL_WITNESS_KEEP_BLOCKS{10};
+        std::erase_if(m_full_witness_txs, [&](const auto& e) { return e.second.first <= pindexNew->nHeight - FULL_WITNESS_KEEP_BLOCKS; });
+        if (sigagg::GetProofCommitmentIndex(*block_to_connect->vtx[0]) >= 0) {
+            for (const auto& tx : block_to_connect->vtx) {
+                if (tx->IsCoinBase() || !sigagg::MayHoldShortForms(*tx)) continue;
+                if (auto full{m_mempool->get(tx->GetHash())}; full && full->GetWitnessHash() != tx->GetWitnessHash()) {
+                    m_full_witness_txs[tx->GetHash()] = {pindexNew->nHeight, full};
+                }
+            }
+        }
         m_mempool->removeForBlock(block_to_connect->vtx, pindexNew->nHeight);
         disconnectpool.removeForBlock(block_to_connect->vtx);
     }
