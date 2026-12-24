@@ -1801,7 +1801,19 @@ static bool IsWitnessProgramForFlags(const CScript& script, unsigned int flags, 
            (!is_p2sh && (flags & SCRIPT_VERIFY_WITNESS_V1_512) != 0);
 }
 
+static bool VerifyScriptImpl(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, std::optional<int64_t> budget_input_size, ScriptError* serror);
+
 bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror)
+{
+    return VerifyScriptImpl(scriptSig, scriptPubKey, witness, flags, checker, std::nullopt, serror);
+}
+
+bool VerifyScriptWithBudget(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, int64_t budget_input_size, ScriptError* serror)
+{
+    return VerifyScriptImpl(scriptSig, scriptPubKey, witness, flags, checker, budget_input_size, serror);
+}
+
+static bool VerifyScriptImpl(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, std::optional<int64_t> budget_input_size, ScriptError* serror)
 {
     static const CScriptWitness emptyWitness;
     if (witness == nullptr) {
@@ -1814,7 +1826,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     // Quidpay: one execution context per input, so the signature check cost limit
     // covers the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
     ScriptExecutionData execdata;
-    const int64_t input_size{static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack))};
+    const int64_t input_size{budget_input_size.value_or(static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack)))};
     execdata.m_sig_check_budget = input_size + SIG_CHECK_BUDGET_OFFSET;
 
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {

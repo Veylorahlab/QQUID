@@ -21,6 +21,11 @@ ML_DSA_65_SIG = 3309
 ML_DSA_87_SIG = 4627
 
 
+def flipped_hex(h):
+    """The hex string with the lowest bit of its first byte flipped."""
+    return format(int(h[:2], 16) ^ 1, "02x") + h[2:]
+
+
 class SigAggBlockTest(BitcoinTestFramework):
     def set_test_params(self):
         self.num_nodes = 1
@@ -72,6 +77,33 @@ class SigAggBlockTest(BitcoinTestFramework):
         assert_greater_than(res["other_signature_bytes"], 0)
         proof, claims = res["proof"], res["claims"]
         assert_equal(node.checksignatureproof(proof, claims), True)
+
+        self.log.info("The stripped block (short forms in place of ML-DSA signatures) checks with the proof")
+        self.log.info(f"  block {res['block_bytes']} bytes, stripped {res['stripped_block_bytes']} bytes")
+        assert_equal(res["stripped_valid"], True)
+        assert_equal(res["block_bytes"] - res["stripped_block_bytes"], mldsa65 * (ML_DSA_65_SIG - 776) + 2 * (ML_DSA_87_SIG - 1032))
+        stripped = res["stripped_block"]
+        assert_equal(node.checkstrippedblock(stripped, proof), {"valid": True})
+        full = node.getblock(block, 0)
+        assert_equal(node.checkstrippedblock(full, proof)["valid"], False)
+        assert_equal(node.checkstrippedblock(stripped, flipped_hex(proof))["valid"], False)
+        assert_equal(node.checkstrippedblock(stripped, "")["valid"], False)
+        # Change one byte of a short form's commitment: scripts still pass,
+        # the proof no longer matches.
+        pk_len, w1_len = (1952, 768) if res["claims"][:2] == "41" else (2592, 1024)
+        msg_len = int.from_bytes(bytes.fromhex(res["claims"][2 * (1 + pk_len):2 * (1 + pk_len + 4)]), "little")
+        w1_start = 1 + pk_len + 4 + msg_len
+        w1_hex = res["claims"][2 * w1_start:2 * (w1_start + w1_len)]
+        at = stripped.index(w1_hex)
+        bad = stripped[:at] + flipped_hex(w1_hex[:2]) + stripped[at + 2:]
+        r = node.checkstrippedblock(bad, proof)
+        assert_equal((r["valid"], r["reason"]), (False, "proof does not match the block"))
+        # Change the key tag after the commitment: the script check fails.
+        tag_at = at + len(w1_hex)
+        bad = stripped[:tag_at] + flipped_hex(stripped[tag_at:tag_at + 2]) + stripped[tag_at + 2:]
+        r = node.checkstrippedblock(bad, proof)
+        assert_equal(r["valid"], False)
+        assert "script failed" in r["reason"]
 
         self.log.info("A changed proof or changed claims are refused")
         mid = len(proof) // 2

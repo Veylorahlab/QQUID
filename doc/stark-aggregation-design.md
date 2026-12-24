@@ -104,6 +104,32 @@ download may fetch a block without witnesses plus its proof and check the
 proof instead of the signatures. Old blocks can have their signatures pruned
 once a proof is held.
 
+**Stripped blocks, as built in the research branch.** Each ML-DSA
+signature in the witness is replaced by a short form: its 768-byte (ML-DSA-65)
+or 1024-byte (ML-DSA-87) commitment, the first 8 bytes of SHA256 of the key it
+was checked against, and the hash type byte. A checker runs every input
+script as usual, takes each short form as a claim for the key it names, and
+checks one proof against all the claims. The signature check cost limit is
+computed for the full-size signatures, which have fixed sizes. SLH-DSA and
+other signatures stay in full. A 4-input test block went from 47,107 to
+32,318 bytes plus an 855 kB proof, so the saving only appears in blocks with
+a few hundred ML-DSA signatures (see "Prototype results").
+
+**Found limitation (December 2026).** The proof covers the keys, messages
+and commitments, not the block's witness commitment in the coinbase, because
+proving the SHA-512 witness hashes was what made the first prototype's proofs
+2.6 MB. So a checker of a stripped block cannot tell a stripped block from a
+block whose miner put short forms in the witness itself. Full nodes reject
+such a block (a short form is not a valid ML-DSA signature), but a node that
+only checks stripped blocks would accept it until the full-node chain
+overtakes it. That is the same trust as a light client places in the
+most-work chain, and weaker than checking signatures. Two ways to close it:
+(a) prove the witness hashes after all, at roughly 2 MB more per proof; or
+(b) a soft-fork rule that the coinbase also commits to the stripped
+witnesses, which full nodes check and stripped checkers can then check too.
+Until one is chosen, stripped checking must not replace signature checks for
+recent blocks.
+
 Stage A saves disk space and download size. It does not raise the number of
 payments per block, because the miner's block still carries the signatures.
 It changes no consensus rule: a node that ignores proofs loses nothing.
@@ -146,8 +172,8 @@ step starts only when it passes.
    and parameters (hash function, field, security level in bits) as a
    standalone document for outside review.
 3. **Stage A in the node.** Started: signature collection from a block's
-   script checks, proving and checking are callable in the node (research
-   RPCs, see below). Still to do: a proof checker in block download, the relay messages,
+   script checks, proving and checking, and checking a stripped block with
+   its proof are callable in the node (research RPCs, see below). Still to do: a proof checker in block download, the relay messages,
    pruning of signatures for proved blocks, and tests that a wrong proof, a
    proof for another block and a truncated proof are all refused.
 4. **Specialist review** of the circuit and the checker by cryptographers who
@@ -187,5 +213,6 @@ step starts only when it passes.
 - A research prover and checker in `contrib/signature-aggregation`. With the
   build option `-DWITH_SIGAGG=ON` (off by default) the node gets two hidden
   research RPCs that collect a stored block's ML-DSA signatures during a
-  re-run of its scripts, prove them and check the proof. Block validation
+  re-run of its scripts, prove them, check the proof, and check the block's
+  stripped form with the proof. Block validation
   does not use them, and there is no proof relay, block format or pruning.

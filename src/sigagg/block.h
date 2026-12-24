@@ -7,7 +7,9 @@
 
 #include <sigagg/sigagg.h>
 
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 class CBlock;
@@ -18,6 +20,8 @@ namespace sigagg {
 struct BlockSignatures {
     //! ML-DSA signatures that passed, in the order the scripts checked them.
     std::vector<SignedMessage> mldsa;
+    //! Transaction and input index of each entry in mldsa.
+    std::vector<std::pair<uint32_t, uint32_t>> where;
     //! Every other signature that passed (SLH-DSA and others): stays plain.
     size_t other_count{0};
     size_t other_bytes{0};
@@ -28,6 +32,23 @@ struct BlockSignatures {
 //! outputs. False, with a reason, if any script fails.
 bool CollectBlockSignatures(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
                             BlockSignatures& out, std::string& error);
+
+//! The short form of a signature in a stripped block: the commitment w1, the
+//! first 8 bytes of SHA256 of the key, then the hash type byte.
+size_t StrippedItemSize(Scheme scheme);
+
+//! Makes the stripped form of a block: each ML-DSA signature in the witness
+//! is replaced by its short form. claims are those Prove returned for sigs.
+bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vector<Claim>& claims,
+                CBlock& stripped, std::string& error);
+
+//! Checks a stripped block: runs every input script, taking each short form as
+//! a claim for the key it names, and checks the proof against those claims.
+//! The signature check cost limit is computed for the full-size signatures.
+//! What this does not check: that the block's witness commitment matches the
+//! original witnesses (the proof does not cover it), see the design document.
+bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned int flags,
+                        std::span<const unsigned char> proof, std::string& error);
 
 } // namespace sigagg
 

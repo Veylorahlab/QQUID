@@ -32,6 +32,24 @@ bool Prove(const std::vector<SignedMessage>& sigs,
 //! True only if the proof is valid for the claims.
 bool Verify(std::span<const unsigned char> proof, std::span<const unsigned char> claims);
 
+//! One claim: key, message and the signature's public commitment w1.
+struct Claim {
+    Scheme scheme;
+    std::vector<unsigned char> pubkey;
+    std::vector<unsigned char> msg;
+    std::vector<unsigned char> w1;
+};
+
+//! Sizes for each scheme (key without its prefix byte, signature without the
+//! hash type byte, commitment).
+size_t PubKeySize(Scheme scheme);
+size_t SignatureSize(Scheme scheme);
+size_t CommitmentSize(Scheme scheme);
+
+//! The claims format that Prove returns and Verify takes.
+std::vector<unsigned char> EncodeClaims(const std::vector<Claim>& claims);
+bool DecodeClaims(std::span<const unsigned char> bytes, std::vector<Claim>& claims);
+
 } // namespace sigagg
 
 #endif // QUIDPAY_SIGAGG_SIGAGG_H

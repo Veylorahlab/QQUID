@@ -42,6 +42,47 @@ bool Prove(const std::vector<SignedMessage>& sigs,
     return true;
 }
 
+size_t PubKeySize(Scheme scheme) { return scheme == Scheme::MLDSA65 ? 1952 : 2592; }
+size_t SignatureSize(Scheme scheme) { return scheme == Scheme::MLDSA65 ? 3309 : 4627; }
+size_t CommitmentSize(Scheme scheme) { return scheme == Scheme::MLDSA65 ? 768 : 1024; }
+
+std::vector<unsigned char> EncodeClaims(const std::vector<Claim>& claims)
+{
+    std::vector<unsigned char> out;
+    for (const auto& c : claims) {
+        out.push_back(static_cast<unsigned char>(c.scheme));
+        out.insert(out.end(), c.pubkey.begin(), c.pubkey.end());
+        PutLE32(out, static_cast<uint32_t>(c.msg.size()));
+        out.insert(out.end(), c.msg.begin(), c.msg.end());
+        out.insert(out.end(), c.w1.begin(), c.w1.end());
+    }
+    return out;
+}
+
+bool DecodeClaims(std::span<const unsigned char> bytes, std::vector<Claim>& claims)
+{
+    claims.clear();
+    size_t pos{0};
+    auto take = [&](size_t n, std::vector<unsigned char>& v) {
+        if (bytes.size() - pos < n) return false;
+        v.assign(bytes.begin() + pos, bytes.begin() + pos + n);
+        pos += n;
+        return true;
+    };
+    while (pos < bytes.size()) {
+        Claim c;
+        const unsigned char tag{bytes[pos++]};
+        if (tag != static_cast<unsigned char>(Scheme::MLDSA65) && tag != static_cast<unsigned char>(Scheme::MLDSA87)) return false;
+        c.scheme = static_cast<Scheme>(tag);
+        std::vector<unsigned char> len;
+        if (!take(PubKeySize(c.scheme), c.pubkey) || !take(4, len)) return false;
+        const uint32_t msg_len{uint32_t(len[0]) | uint32_t(len[1]) << 8 | uint32_t(len[2]) << 16 | uint32_t(len[3]) << 24};
+        if (!take(msg_len, c.msg) || !take(CommitmentSize(c.scheme), c.w1)) return false;
+        claims.push_back(std::move(c));
+    }
+    return true;
+}
+
 bool Verify(std::span<const unsigned char> proof, std::span<const unsigned char> claims)
 {
     return qsagg_verify(proof.data(), proof.size(), claims.data(), claims.size()) == 1;

@@ -6,11 +6,15 @@
 #include <sigagg/sigagg.h>
 
 #include <chain.h>
+#include <core_io.h>
+#include <serialize.h>
+#include <streams.h>
 #include <node/blockstorage.h>
 #include <rpc/protocol.h>
 #include <rpc/server.h>
 #include <rpc/server_util.h>
 #include <rpc/util.h>
+#include <consensus/merkle.h>
 #include <undo.h>
 #include <univalue.h>
 #include <util/strencodings.h>
@@ -39,8 +43,12 @@ RPCHelpMan proveblocksignatures()
             {RPCResult::Type::NUM, "prove_seconds", /*optional=*/true, "Time to make the proof"},
             {RPCResult::Type::NUM, "check_seconds", /*optional=*/true, "Time to check it"},
             {RPCResult::Type::BOOL, "valid", /*optional=*/true, "Whether the proof checked"},
+            {RPCResult::Type::NUM, "block_bytes", /*optional=*/true, "Size of the block"},
+            {RPCResult::Type::NUM, "stripped_block_bytes", /*optional=*/true, "Size of the block with each ML-DSA signature replaced by its short form"},
+            {RPCResult::Type::BOOL, "stripped_valid", /*optional=*/true, "Whether the stripped block and the proof check"},
             {RPCResult::Type::STR_HEX, "proof", /*optional=*/true, "The proof"},
             {RPCResult::Type::STR_HEX, "claims", /*optional=*/true, "The claims"},
+            {RPCResult::Type::STR_HEX, "stripped_block", /*optional=*/true, "The stripped block"},
         }},
         RPCExamples{HelpExampleCli("proveblocksignatures", "\"blockhash\"")},
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue {
@@ -89,10 +97,73 @@ RPCHelpMan proveblocksignatures()
             ret.pushKV("prove_seconds", std::chrono::duration<double>(t1 - t0).count());
             ret.pushKV("check_seconds", std::chrono::duration<double>(t2 - t1).count());
             ret.pushKV("valid", valid);
+
+            std::vector<sigagg::Claim> decoded;
+            CBlock stripped;
+            if (!sigagg::DecodeClaims(claims, decoded) || !sigagg::StripBlock(block, sigs, decoded, stripped, error)) {
+                throw JSONRPCError(RPC_MISC_ERROR, "Stripping failed: " + error);
+            }
+            const bool stripped_valid{sigagg::CheckStrippedBlock(stripped, undo, GetBlockScriptFlags(*index, chainman), proof, error)};
+            ret.pushKV("block_bytes", ::GetSerializeSize(TX_WITH_WITNESS(block)));
+            ret.pushKV("stripped_block_bytes", ::GetSerializeSize(TX_WITH_WITNESS(stripped)));
+            ret.pushKV("stripped_valid", stripped_valid);
             if (!request.params[1].isNull() && request.params[1].get_bool()) {
                 ret.pushKV("proof", HexStr(proof));
                 ret.pushKV("claims", HexStr(claims));
+                DataStream ss;
+                ss << TX_WITH_WITNESS(stripped);
+                ret.pushKV("stripped_block", HexStr(ss));
             }
+            return ret;
+        },
+    };
+}
+
+RPCHelpMan checkstrippedblock()
+{
+    return RPCHelpMan{
+        "checkstrippedblock",
+        "Research only. Checks a stripped block (ML-DSA signatures replaced by short forms) and its\n"
+        "proof. The block must be in the active chain, which supplies the spent outputs.\n",
+        {
+            {"stripped_block", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The stripped block"},
+            {"proof", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The proof (empty for a block without ML-DSA signatures)"},
+        },
+        RPCResult{RPCResult::Type::OBJ, "", "", {
+            {RPCResult::Type::BOOL, "valid", "Whether every script passed and the proof matched"},
+            {RPCResult::Type::STR, "reason", /*optional=*/true, "Why not"},
+        }},
+        RPCExamples{HelpExampleCli("checkstrippedblock", "\"block\" \"proof\"")},
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue {
+            ChainstateManager& chainman = EnsureAnyChainman(request.context);
+            CBlock stripped;
+            if (!DecodeHexBlk(stripped, request.params[0].get_str())) {
+                throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block decode failed");
+            }
+            const auto proof{request.params[1].get_str().empty() ? std::vector<unsigned char>{} : ParseHexV(request.params[1], "proof")};
+            const CBlockIndex* index;
+            {
+                LOCK(cs_main);
+                index = chainman.m_blockman.LookupBlockIndex(stripped.GetHash());
+                if (!index || !chainman.ActiveChain().Contains(index) || !(index->nStatus & BLOCK_HAVE_UNDO) || index->nHeight == 0) {
+                    throw JSONRPCError(RPC_INVALID_ADDRESS_OR_KEY, "Block not in the active chain");
+                }
+            }
+            CBlockUndo undo;
+            if (!chainman.m_blockman.ReadBlockUndo(undo, *index)) {
+                throw JSONRPCError(RPC_MISC_ERROR, "Can't read undo data from disk");
+            }
+            UniValue ret(UniValue::VOBJ);
+            std::string error;
+            bool valid{false};
+            bool mutated{false};
+            if (BlockMerkleRoot(stripped, &mutated) != stripped.hashMerkleRoot || mutated) {
+                error = "transactions do not match the header";
+            } else {
+                valid = sigagg::CheckStrippedBlock(stripped, undo, GetBlockScriptFlags(*index, chainman), proof, error);
+            }
+            ret.pushKV("valid", valid);
+            if (!valid) ret.pushKV("reason", error);
             return ret;
         },
     };
@@ -123,6 +194,7 @@ void RegisterSigAggRPCCommands(CRPCTable& t)
     static const CRPCCommand commands[]{
         {"hidden", &proveblocksignatures},
         {"hidden", &checksignatureproof},
+        {"hidden", &checkstrippedblock},
     };
     for (const auto& c : commands) {
         t.appendCommand(c.name, &c);

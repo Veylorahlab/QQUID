@@ -62,14 +62,22 @@ The same option adds two hidden research RPCs to `quidpayd`:
   script of a stored block with a checker that records each signature that
   passes, makes one proof for the ML-DSA ones, checks it and reports sizes
   and times. SLH-DSA signatures are counted and stay plain.
+  It also makes the block's stripped form (each ML-DSA signature replaced by
+  its commitment, an 8-byte key tag and the hash type byte) and checks it.
 * `checksignatureproof <proof> <claims>` checks a proof against claims.
+* `checkstrippedblock <stripped_block> <proof>` runs every script of a
+  stripped block, taking short forms as claims, and checks the proof.
 
 `test/functional/feature_sigagg_block.py` mines a block with ML-DSA-65
 spends and vault spends (ML-DSA-87 plus SLH-DSA) and checks that the proof is
 accepted for its block and refused when changed, truncated or given another
 block's claims. On a 4-input block it reported 5 ML-DSA signatures (19,181
 bytes) and 2 SLH-DSA signatures; proof 856,875 bytes, 0.56 s to prove, 0.09 s
-to check. It skips on a node built without the option.
+to check. The block was 47,107 bytes, its stripped form 32,318 bytes. A
+changed commitment, a changed key tag, a full block in place of the
+stripped one and a damaged proof are refused. It skips on a node built
+without the option. The proof does not cover the block's witness
+commitment; see "Found limitation" in doc/stark-aggregation-design.md.
 
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
@@ -107,8 +115,11 @@ with the published bounds it implements, not mistakes in our constraints.
 * Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
   depending on the size and memory trade-off chosen.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
-* The node can prove and check a stored block on request, but there is no
-  block format, relay, pruning or miner side yet.
+* The node can prove and check a stored block and its stripped form on
+  request, but there is no relay, pruning or miner side yet.
+* A stripped block's proof is not tied to the block's witness commitment
+  (see the design document), so stripped checking is weaker than checking
+  signatures until that is closed.
 
 ## Evidence so far
 
