@@ -42,13 +42,21 @@ size_t StrippedItemSize(Scheme scheme);
 bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vector<Claim>& claims,
                 CBlock& stripped, std::string& error);
 
-//! Checks a stripped block: runs every input script, taking each short form as
-//! a claim for the key it names, and checks the proof against those claims.
-//! The signature check cost limit is computed for the full-size signatures.
-//! What this does not check: that the block's witness commitment matches the
-//! original witnesses (the proof does not cover it), see the design document.
+//! Checks the scripts of a stripped or proved block: runs every input script,
+//! taking each short form as a claim for the key it names (full signatures are
+//! checked as usual), and checks the proof against those claims. The signature
+//! check cost limit is computed for full-size signatures. Block validation
+//! calls this for proved blocks (see sigagg/commitment.h); there the block's
+//! witness commitment covers the short forms as mined.
 bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned int flags,
                         std::span<const unsigned char> proof, std::string& error);
+
+//! Miner side: turns a complete block with full signatures into a proved block.
+//! Strips it, puts the proof in the coinbase witness and its commitment in a
+//! coinbase output, and updates the witness commitment and merkle root. The
+//! proof of work must be redone afterwards. undo holds the spent outputs.
+bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
+                     CBlock& proved, std::string& error);
 
 } // namespace sigagg
 

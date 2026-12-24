@@ -67,6 +67,13 @@ The same option adds two hidden research RPCs to `quidpayd`:
 * `checksignatureproof <proof> <claims>` checks a proof against claims.
 * `checkstrippedblock <stripped_block> <proof>` runs every script of a
   stripped block, taking short forms as claims, and checks the proof.
+* `makeprovedblock <block>` turns a block with full signatures into a proved
+  block (proof in the coinbase witness, its hash in a coinbase output); block
+  validation in this build accepts proved blocks (see the design document).
+  `test/functional/feature_sigagg_proved_block.py` makes one, sends it to a
+  second node over the network, and checks that a changed proof, a missing
+  commitment, short forms without a proof, two commitments and a changed
+  short form are refused.
 
 `test/functional/feature_sigagg_block.py` mines a block with ML-DSA-65
 spends and vault spends (ML-DSA-87 plus SLH-DSA) and checks that the proof is
@@ -115,11 +122,10 @@ with the published bounds it implements, not mistakes in our constraints.
 * Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
   depending on the size and memory trade-off chosen.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
-* The node can prove and check a stored block and its stripped form on
-  request, but there is no relay, pruning or miner side yet.
-* A stripped block's proof is not tied to the block's witness commitment
-  (see the design document), so stripped checking is weaker than checking
-  signatures until that is closed.
+* Proved blocks relay as ordinary blocks; there is no pruning of old
+  signatures and no automatic proving in the block template yet.
+* Proved blocks are a network rule only in `-DWITH_SIGAGG=ON` builds; other
+  builds reject them. Their scripts are checked on one thread.
 
 ## Evidence so far
 

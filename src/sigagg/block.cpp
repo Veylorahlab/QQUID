@@ -10,7 +10,11 @@
 #include <script/interpreter.h>
 #include <script/script_error.h>
 #include <undo.h>
+#include <consensus/merkle.h>
+#include <consensus/validation.h>
 #include <crypto/sha256.h>
+#include <hash.h>
+#include <sigagg/commitment.h>
 #include <uint256.h>
 
 #include <algorithm>
@@ -77,7 +81,16 @@ public:
     void SetTx(uint32_t tx_index) { m_where.first = tx_index; }
 };
 
-//! Takes short forms in place of ML-DSA signatures and records them as claims.
+//! True if sig (without its hash type byte) has the size of a short form for
+//! an ML-DSA key. Full signatures have other sizes and are checked as usual.
+bool IsShortForm(const std::vector<unsigned char>& sig, const CPubKey& pk)
+{
+    const auto scheme{MLDSAScheme(pk)};
+    return scheme && sig.size() == CommitmentSize(*scheme) + 8;
+}
+
+//! Takes short forms in place of ML-DSA signatures and records them as claims;
+//! checks every other signature, full ML-DSA ones included, as usual.
 class StrippedChecker : public TransactionSignatureChecker
 {
     std::vector<Claim>& m_claims;
@@ -100,13 +113,13 @@ class StrippedChecker : public TransactionSignatureChecker
 protected:
     bool VerifyPostQuantumSignature(const std::vector<unsigned char>& sig, const CPubKey& pk, const uint256& sighash) const override
     {
-        if (!MLDSAScheme(pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature(sig, pk, sighash);
+        if (!IsShortForm(sig, pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature(sig, pk, sighash);
         return Take(sig, pk, sighash.begin(), 32);
     }
 
     bool VerifyPostQuantumSignature512(const std::vector<unsigned char>& sig, const CPubKey& pk, const uint512& sighash) const override
     {
-        if (!MLDSAScheme(pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature512(sig, pk, sighash);
+        if (!IsShortForm(sig, pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature512(sig, pk, sighash);
         return Take(sig, pk, sighash.begin(), 64);
     }
 
@@ -266,6 +279,52 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
         error = "proof does not match the block";
         return false;
     }
+    return true;
+}
+
+bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
+                     CBlock& proved, std::string& error)
+{
+    BlockSignatures sigs;
+    if (!CollectBlockSignatures(block, undo, flags, sigs, error)) return false;
+    if (sigs.mldsa.empty()) {
+        error = "no ML-DSA signatures to prove";
+        return false;
+    }
+    std::vector<unsigned char> proof, claims_bytes;
+    std::vector<Claim> claims;
+    if (!Prove(sigs.mldsa, proof, claims_bytes) || !DecodeClaims(claims_bytes, claims)) {
+        error = "proving failed";
+        return false;
+    }
+    if (!StripBlock(block, sigs, claims, proved, error)) return false;
+
+    CMutableTransaction cb{*proved.vtx[0]};
+    if (cb.vin.size() != 1) {
+        error = "bad coinbase";
+        return false;
+    }
+    std::erase_if(cb.vout, [](const CTxOut& o) { return IsProofCommitment(o.scriptPubKey); });
+    cb.vout.emplace_back(0, ProofCommitmentScript(ProofHash(proof)));
+    auto& stack{cb.vin[0].scriptWitness.stack};
+    std::vector<unsigned char> reserved(32, 0);
+    if (!stack.empty() && stack[0].size() == 32) reserved = stack[0];
+    stack = {reserved, proof};
+    proved.vtx[0] = MakeTransactionRef(std::move(cb));
+
+    // The witness root changes with the short forms (the coinbase counts as zero).
+    const int commitpos{GetWitnessCommitmentIndex(proved)};
+    if (commitpos == NO_WITNESS_COMMITMENT) {
+        error = "block has no witness commitment";
+        return false;
+    }
+    uint256 root{BlockWitnessMerkleRoot(proved)};
+    CHash256().Write(root).Write(reserved).Finalize(root);
+    CMutableTransaction cb2{*proved.vtx[0]};
+    CScript& script{cb2.vout[commitpos].scriptPubKey};
+    std::copy(root.begin(), root.end(), script.begin() + 6);
+    proved.vtx[0] = MakeTransactionRef(std::move(cb2));
+    proved.hashMerkleRoot = BlockMerkleRoot(proved);
     return true;
 }
 

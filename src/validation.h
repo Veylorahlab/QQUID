@@ -51,6 +51,7 @@
 
 class Chainstate;
 class CTxMemPool;
+class CTxUndo;
 class ChainstateManager;
 class HeaderPoWWorkerPool;
 struct ChainTxData;
@@ -357,6 +358,9 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
  * Closure representing one script verification
  * Note that this stores references to the spending transaction
  */
+/** Apply the effects of a transaction to the coins view, recording spent coins in txundo. */
+void UpdateCoins(const CTransaction& tx, CCoinsViewCache& inputs, CTxUndo& txundo, int nHeight);
+
 /** Script verification flags that apply to the given block. */
 unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
 

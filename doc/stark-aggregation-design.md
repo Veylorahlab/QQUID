@@ -115,20 +115,40 @@ other signatures stay in full. A 4-input test block went from 47,107 to
 32,318 bytes plus an 855 kB proof, so the saving only appears in blocks with
 a few hundred ML-DSA signatures (see "Prototype results").
 
-**Found limitation (December 2026).** The proof covers the keys, messages
-and commitments, not the block's witness commitment in the coinbase, because
-proving the SHA-512 witness hashes was what made the first prototype's proofs
-2.6 MB. So a checker of a stripped block cannot tell a stripped block from a
-block whose miner put short forms in the witness itself. Full nodes reject
-such a block (a short form is not a valid ML-DSA signature), but a node that
-only checks stripped blocks would accept it until the full-node chain
-overtakes it. That is the same trust as a light client places in the
-most-work chain, and weaker than checking signatures. Two ways to close it:
-(a) prove the witness hashes after all, at roughly 2 MB more per proof; or
-(b) a soft-fork rule that the coinbase also commits to the stripped
-witnesses, which full nodes check and stripped checkers can then check too.
-Until one is chosen, stripped checking must not replace signature checks for
-recent blocks.
+**Found limitation (December 2026), and the fix built.** The proof covers
+the keys, messages and commitments, not the block's witness commitment,
+because proving the witness hashes is what made the first prototype's proofs
+2.6 MB. So a node that only checks stripped blocks cannot tell them from a
+block whose miner put short forms in the witness itself, which full nodes
+reject. The fix built in the research branch removes the difference by
+making proved blocks a network rule from block one (there is no live chain
+to fork, so this costs nothing in compatibility):
+
+- A block may replace ML-DSA signatures with short forms if it carries one
+  aggregate proof for them. The proof is the second item of the coinbase
+  input's witness, after the 32-byte witness reserved value. Exactly one
+  coinbase output is OP_RETURN followed by a 36-byte push: "QSAG" and SHA256
+  of the proof, so the proof is committed through the coinbase txid.
+- Every node checks the same thing: all scripts run, short forms are taken
+  as claims for the key they name, full signatures are checked as usual, and
+  the proof must match the claims. The block's witness commitment covers the
+  block as mined, short forms included, so nothing is left untied.
+- A changed proof is treated as a mutated block (the header is not marked
+  invalid); two proof commitments, a proof with no witness commitment, short
+  forms without a proof and a proof that does not match are invalid.
+- Blocks without a proof commitment are checked exactly as before, so a
+  miner who does not prove loses nothing.
+- Weight: the proof counts as witness data. On a 4-input test block the
+  weight went from 34,939 to 850,468, so a proof only pays for itself in
+  blocks with a few hundred ML-DSA signatures.
+
+What this needs before it could go on mainnet: the proof library in every
+build (today only `-DWITH_SIGAGG=ON` builds can check proved blocks; others
+reject them, which would split the network), parallel script checks for
+proved blocks (they run on one thread now), relay of proved blocks without
+falling back to full downloads in compact block relay, a rule for
+transactions of a disconnected proved block (their short forms cannot go
+back to the waiting pool), and the specialist review below.
 
 Stage A saves disk space and download size. It does not raise the number of
 payments per block, because the miner's block still carries the signatures.
@@ -172,8 +192,9 @@ step starts only when it passes.
    and parameters (hash function, field, security level in bits) as a
    standalone document for outside review.
 3. **Stage A in the node.** Started: signature collection from a block's
-   script checks, proving and checking, and checking a stripped block with
-   its proof are callable in the node (research RPCs, see below). Still to do: a proof checker in block download, the relay messages,
+   script checks, proving and checking, checking a stripped block with its
+   proof, and proved blocks as a network rule with a miner tool
+   (research build, see below). Still to do: a proof checker in block download, the relay messages,
    pruning of signatures for proved blocks, and tests that a wrong proof, a
    proof for another block and a truncated proof are all refused.
 4. **Specialist review** of the circuit and the checker by cryptographers who
@@ -214,5 +235,7 @@ step starts only when it passes.
   build option `-DWITH_SIGAGG=ON` (off by default) the node gets two hidden
   research RPCs that collect a stored block's ML-DSA signatures during a
   re-run of its scripts, prove them, check the proof, and check the block's
-  stripped form with the proof. Block validation
+  stripped form with the proof. In that build the network rule for proved
+  blocks is in block validation (other builds reject proved blocks), and a
+  hidden RPC `makeprovedblock` turns a normal block into a proved one. Block validation
   does not use them, and there is no proof relay, block format or pruning.

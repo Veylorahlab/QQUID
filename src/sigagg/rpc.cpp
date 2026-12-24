@@ -14,8 +14,12 @@
 #include <rpc/server.h>
 #include <rpc/server_util.h>
 #include <rpc/util.h>
+#include <coins.h>
 #include <consensus/merkle.h>
+#include <pow.h>
+#include <consensus/validation.h>
 #include <undo.h>
+#include <util/chaintype.h>
 #include <univalue.h>
 #include <util/strencodings.h>
 #include <validation.h>
@@ -169,6 +173,82 @@ RPCHelpMan checkstrippedblock()
     };
 }
 
+RPCHelpMan makeprovedblock()
+{
+    return RPCHelpMan{
+        "makeprovedblock",
+        "Research only. Turns a block that builds on the current tip and has full signatures into a\n"
+        "proved block: ML-DSA signatures replaced by short forms, the proof in the coinbase witness\n"
+        "and its hash in a coinbase output. On regtest it also redoes the proof of work.\n",
+        {
+            {"block", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The block with full signatures"},
+        },
+        RPCResult{RPCResult::Type::OBJ, "", "", {
+            {RPCResult::Type::STR_HEX, "block", "The proved block"},
+            {RPCResult::Type::NUM, "block_bytes", "Size of the block given"},
+            {RPCResult::Type::NUM, "proved_block_bytes", "Size of the proved block, proof included"},
+            {RPCResult::Type::NUM, "block_weight", "Weight of the block given"},
+            {RPCResult::Type::NUM, "proved_block_weight", "Weight of the proved block"},
+            {RPCResult::Type::NUM, "seconds", "Time to prove"},
+        }},
+        RPCExamples{HelpExampleCli("makeprovedblock", "\"block\"")},
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue {
+            ChainstateManager& chainman = EnsureAnyChainman(request.context);
+            CBlock block;
+            if (!DecodeHexBlk(block, request.params[0].get_str())) {
+                throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block decode failed");
+            }
+            CBlockUndo undo;
+            unsigned int flags;
+            int height;
+            {
+                LOCK(cs_main);
+                const CBlockIndex* tip{chainman.ActiveChain().Tip()};
+                if (block.hashPrevBlock != tip->GetBlockHash()) {
+                    throw JSONRPCError(RPC_INVALID_PARAMETER, "Block does not build on the tip");
+                }
+                height = tip->nHeight + 1;
+                CBlockIndex next;
+                next.pprev = const_cast<CBlockIndex*>(tip);
+                next.nHeight = height;
+                const uint256 hash{block.GetHash()};
+                next.phashBlock = &hash;
+                flags = GetBlockScriptFlags(next, chainman);
+                CCoinsViewCache view{&chainman.ActiveChainstate().CoinsTip()};
+                for (size_t i = 0; i < block.vtx.size(); ++i) {
+                    const CTransaction& tx{*block.vtx[i]};
+                    if (!tx.IsCoinBase() && !view.HaveInputs(tx)) {
+                        throw JSONRPCError(RPC_INVALID_PARAMETER, "Block spends missing coins");
+                    }
+                    CTxUndo txundo;
+                    UpdateCoins(tx, view, txundo, height);
+                    if (i > 0) undo.vtxundo.push_back(std::move(txundo));
+                }
+            }
+            CBlock proved;
+            std::string error;
+            const auto t0{std::chrono::steady_clock::now()};
+            if (!sigagg::MakeProvedBlock(block, undo, flags, proved, error)) {
+                throw JSONRPCError(RPC_MISC_ERROR, error);
+            }
+            const double secs{std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()};
+            if (chainman.GetParams().GetChainType() == ChainType::REGTEST) {
+                while (!CheckProofOfWork(proved, chainman.GetConsensus(), height)) ++proved.nNonce;
+            }
+            DataStream ss;
+            ss << TX_WITH_WITNESS(proved);
+            UniValue ret(UniValue::VOBJ);
+            ret.pushKV("block", HexStr(ss));
+            ret.pushKV("block_bytes", ::GetSerializeSize(TX_WITH_WITNESS(block)));
+            ret.pushKV("proved_block_bytes", ss.size());
+            ret.pushKV("block_weight", GetBlockWeight(block));
+            ret.pushKV("proved_block_weight", GetBlockWeight(proved));
+            ret.pushKV("seconds", secs);
+            return ret;
+        },
+    };
+}
+
 RPCHelpMan checksignatureproof()
 {
     return RPCHelpMan{
@@ -195,6 +275,7 @@ void RegisterSigAggRPCCommands(CRPCTable& t)
         {"hidden", &proveblocksignatures},
         {"hidden", &checksignatureproof},
         {"hidden", &checkstrippedblock},
+        {"hidden", &makeprovedblock},
     };
     for (const auto& c : commands) {
         t.appendCommand(c.name, &c);
