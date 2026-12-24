@@ -53,12 +53,12 @@ class V2OnlyTest(BitcoinTestFramework):
             # expect_success=False: the node may have dropped the peer already.
             peer = strict.add_p2p_connection(P2PInterface(), wait_for_verack=False, supports_v2_p2p=False, expect_success=False)
             peer.wait_for_disconnect()
-        assert_equal(strict.getpeerinfo(), [])
+        self.wait_until(lambda: strict.getpeerinfo() == [])
 
         with strict.assert_debug_log(expected_msgs=[refused], timeout=10):
             plain.addnode(f"127.0.0.1:{p2p_port(0)}", "onetry")
             self.wait_until(lambda: plain.getpeerinfo() == [])
-        assert_equal(strict.getpeerinfo(), [])
+        self.wait_until(lambda: strict.getpeerinfo() == [])
 
         self.log.info("The strict node does not fall back to a plain connection when it connects out")
         with strict.assert_debug_log(expected_msgs=["start sending v2 handshake to peer"], unexpected_msgs=[downgrade]):

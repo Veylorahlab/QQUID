@@ -39,6 +39,7 @@ class WalletAddressReuseTest(BitcoinTestFramework):
         self.check(alice.getaddressinfo(address))
         self.check(bob.getaddressinfo(address))
         self.check(alice.sendtoaddress(address=address, amount=5, verbose=True))
+        node.syncwithvalidationinterfacequeue()  # Bob's wallet sees the payment a moment later.
         self.check(alice.getaddressinfo(address), PAID)
         self.check(bob.getaddressinfo(address), RECEIVED)
         self.check(alice.sendtoaddress(address=address, amount=1, verbose=True), PAID)
@@ -51,6 +52,7 @@ class WalletAddressReuseTest(BitcoinTestFramework):
         self.log.info("An own address that was spent from gets the stronger warning")
         self.check(bob.getaddressinfo(address), RECEIVED)
         bob.sendall([alice.getnewaddress()])
+        node.syncwithvalidationinterfacequeue()
         self.check(bob.getaddressinfo(address), SPENT)
         # It is still there after the spend confirms and the wallet is loaded again.
         self.generatetoaddress(node, 1, mining_address)
@@ -63,6 +65,7 @@ class WalletAddressReuseTest(BitcoinTestFramework):
         self.log.info("Paying an own address counts as use of it")
         own = alice.getnewaddress()
         self.check(alice.sendtoaddress(address=own, amount=1, verbose=True))
+        node.syncwithvalidationinterfacequeue()
         self.check(alice.sendtoaddress(address=own, amount=1, verbose=True), RECEIVED)
 
         self.log.info("An abandoned payment does not count")

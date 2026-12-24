@@ -304,6 +304,7 @@ CTxDestination AddAndGetMultisigDestination(const int required, const std::vecto
     }
 
     std::vector<uint8_t> scheme_prefixes;
+    scheme_prefixes.reserve(pubkeys.size());
     for (const CPubKey& pubkey : pubkeys) scheme_prefixes.push_back(pubkey[0]);
     if (!SLHDSAMultisigFitsCheckLimit(required, scheme_prefixes)) {
         throw JSONRPCError(RPC_INVALID_PARAMETER, "Too many SLH-DSA keys: spending from this address could exceed the signature check limit, and the coins could not be moved. Use fewer SLH-DSA keys or require more signatures.");

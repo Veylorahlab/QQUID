@@ -195,6 +195,7 @@ UniValue SendMoney(CWallet& wallet, const CCoinControl &coin_control, std::vecto
 
     // Look before the new transaction is in the wallet.
     std::vector<CTxDestination> destinations;
+    destinations.reserve(recipients.size());
     for (const auto& recipient : recipients) destinations.push_back(recipient.dest);
     std::vector<bilingual_str> warning_list;
     if (verbose) warning_list = WITH_LOCK(wallet.cs_wallet, return AddressReuseWarnings(wallet, destinations));
