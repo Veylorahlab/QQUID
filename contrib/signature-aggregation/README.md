@@ -42,6 +42,9 @@ key (1952), message (32), signature (3309), made with the node's own ML-DSA code
 | 256 | 602 kB | 799 kB | 847 kB | 9.2 s | 0.13 s | 4.8 GB |
 | 700 | 655 kB | 1.19 MB | 2.32 MB | 22 s | 0.45 s | 11.8 GB |
 
+With blowup 4 and 120 queries (also 128 bits by the same calculator), 700
+signatures need 6.8 GB and 12.6 s, and give 0.99 MB + 0.54 MB = 1.53 MB.
+
 About 700 is the most a 4,000,000-weight block holds. Checking includes
 expanding the keys. Checking plain signatures takes about 0.14 ms each, so 0.1 s
 for 700: the proof saves space, not time.
@@ -53,7 +56,8 @@ with the published bounds it implements, not mistakes in our constraints.
 ## What does not work yet
 
 * It only saves space above roughly 240 signatures in a block.
-* Proving a full block needs 12 GB of memory and 22 s here.
+* Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
+  depending on the size and memory trade-off chosen.
 * Only ML-DSA-65. No ML-DSA-87 and no SLH-DSA.
 * No connection to blocks, transactions, relay or the C++ node.
 
