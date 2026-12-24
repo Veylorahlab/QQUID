@@ -44,6 +44,9 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
             const auto pubkey = ToByteVector(key.GetPubKey());
             const bool is_falcon{scheme->id == pq::SchemeId::FALCON_512};
             for (const auto version : {SigVersion::BASE, SigVersion::WITNESS_V0, SigVersion::WITNESS_V1_512}) {
+                // The larger SLH-DSA sets take seconds to sign and are only
+                // spendable from witness v1 scripts.
+                if (version != SigVersion::WITNESS_V1_512 && pq::IsLargeSignatureScheme(scheme->prefix)) continue;
                 for (const auto opcode : {OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY}) {
                     const bool multisig{opcode == OP_CHECKMULTISIG || opcode == OP_CHECKMULTISIGVERIFY};
                     const bool verify{opcode == OP_CHECKSIGVERIFY || opcode == OP_CHECKMULTISIGVERIFY};
