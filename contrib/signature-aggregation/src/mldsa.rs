@@ -1,4 +1,4 @@
-//! Plain (non-proving) ML-DSA-65 arithmetic needed to build statements and
+//! Plain (non-proving) ML-DSA arithmetic needed to build statements and
 //! witnesses. Everything here follows FIPS 204; the verifier only relies on
 //! `Statement::new`, the prover on the rest.
 
@@ -7,20 +7,48 @@ use sha3::{Shake128, Shake256};
 
 pub const Q: u64 = 8380417;
 pub const N: usize = 256;
-pub const K: usize = 6;
-pub const L: usize = 5;
 pub const D: u32 = 13;
-pub const TAU: usize = 49;
+/// Both parameter sets share `q`, `d`, `gamma1` and `gamma2`, so the range
+/// and decomposition rules are the same; only the sizes and bounds differ.
 pub const GAMMA1: i64 = 1 << 19;
 pub const GAMMA2: i64 = (Q as i64 - 1) / 32;
-pub const BETA: i64 = 196;
-pub const OMEGA: usize = 55;
 pub const ALPHA: i64 = 2 * GAMMA2;
-pub const Z_BOUND: i64 = GAMMA1 - BETA - 1;
-pub const PK_BYTES: usize = 1952;
-pub const SIG_BYTES: usize = 3309;
-pub const CTILDE: usize = 48;
-pub const W1_BYTES: usize = K * N / 2;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Scheme {
+    pub name: &'static str,
+    pub k: usize,
+    pub l: usize,
+    pub tau: usize,
+    pub beta: i64,
+    pub omega: usize,
+    pub ctilde: usize,
+}
+
+pub const MLDSA65: Scheme =
+    Scheme { name: "65", k: 6, l: 5, tau: 49, beta: 196, omega: 55, ctilde: 48 };
+pub const MLDSA87: Scheme =
+    Scheme { name: "87", k: 8, l: 7, tau: 60, beta: 120, omega: 75, ctilde: 64 };
+pub const SCHEMES: [Scheme; 2] = [MLDSA65, MLDSA87];
+
+impl Scheme {
+    pub const fn pk_bytes(&self) -> usize {
+        32 + 320 * self.k
+    }
+    pub const fn sig_bytes(&self) -> usize {
+        self.ctilde + 640 * self.l + self.omega + self.k
+    }
+    pub const fn w1_bytes(&self) -> usize {
+        self.k * N / 2
+    }
+    /// Largest allowed `|z|`.
+    pub const fn z_bound(&self) -> i64 {
+        GAMMA1 - self.beta - 1
+    }
+    pub fn from_pk_len(len: usize) -> Option<Self> {
+        SCHEMES.into_iter().find(|s| s.pk_bytes() == len)
+    }
+}
 
 pub type Poly = [u64; N];
 
@@ -95,10 +123,11 @@ pub fn inv_ntt(p: &Poly, z: &Poly) -> Poly {
 /// representative `mu`, expanded into the values the constraints use.
 #[derive(Clone)]
 pub struct Statement {
+    pub s: Scheme,
     /// `a_hat[row][col]` in transform order.
-    pub a_hat: [[Poly; L]; K],
+    pub a_hat: Vec<Vec<Poly>>,
     /// `NTT(t1 * 2^13)`.
-    pub t_hat: [Poly; K],
+    pub t_hat: Vec<Poly>,
     pub mu: [u8; 64],
     pub pk: Vec<u8>,
 }
@@ -107,15 +136,13 @@ impl Statement {
     /// Statement for the pure ML-DSA variant with an empty context, which is
     /// what the wallet and script interpreter use.
     pub fn new(pk: &[u8], msg: &[u8]) -> Option<Self> {
-        if pk.len() != PK_BYTES {
-            return None;
-        }
+        let s = Scheme::from_pk_len(pk.len())?;
         let mut tr = [0u8; 64];
         shake256(&[pk], &mut tr);
         let mut mu = [0u8; 64];
         shake256(&[&tr, &[0, 0], msg], &mut mu);
         let z = zetas();
-        let mut a_hat = [[[0u64; N]; L]; K];
+        let mut a_hat = vec![vec![[0u64; N]; s.l]; s.k];
         for (r, row) in a_hat.iter_mut().enumerate() {
             for (c, p) in row.iter_mut().enumerate() {
                 let mut h = Shake128::default();
@@ -136,12 +163,12 @@ impl Statement {
                 }
             }
         }
-        let t_hat = core::array::from_fn(|r| {
+        let t_hat = (0..s.k).map(|r| {
             let bytes = &pk[32 + 320 * r..32 + 320 * (r + 1)];
             let t: Poly = core::array::from_fn(|i| get_bits(bytes, i * 10, 10) << D);
             ntt(&t.map(|x| x % Q), &z)
-        });
-        Some(Self { a_hat, t_hat, mu, pk: pk.to_vec() })
+        }).collect();
+        Some(Self { s, a_hat, t_hat, mu, pk: pk.to_vec() })
     }
 }
 
@@ -154,26 +181,29 @@ fn get_bits(b: &[u8], pos: usize, n: usize) -> u64 {
 #[derive(Clone)]
 pub struct Claim {
     pub st: Statement,
-    pub w1: [Poly; K],
+    pub w1: Vec<Poly>,
     pub c: [i64; N],
     /// `NTT(c) * NTT(t1 * 2^13)`.
-    pub u_hat: [Poly; K],
+    pub u_hat: Vec<Poly>,
 }
 
 impl Claim {
-    /// `w1` is what goes into the block next to the key: 768 bytes.
+    /// `w1` is what goes into the block next to the key: 128 bytes per row.
     pub fn new(st: Statement, w1: &[u8]) -> Option<Self> {
-        if w1.len() != W1_BYTES {
+        let s = st.s;
+        if w1.len() != s.w1_bytes() {
             return None;
         }
-        let mut c_tilde = [0u8; CTILDE];
+        let mut c_tilde = vec![0u8; s.ctilde];
         shake256(&[&st.mu, w1], &mut c_tilde);
-        let c = sample_in_ball(&c_tilde);
+        let c = sample_in_ball(&c_tilde, s.tau);
         let ch = ntt(&c.map(modq), &zetas());
-        let u_hat = core::array::from_fn(|r| core::array::from_fn(|j| ch[j] * st.t_hat[r][j] % Q));
-        let w1 = core::array::from_fn(|r| {
-            core::array::from_fn(|j| (w1[(r * N + j) / 2] >> (4 * (j % 2))) as u64 & 15)
-        });
+        let u_hat = (0..s.k)
+            .map(|r| core::array::from_fn(|j| ch[j] * st.t_hat[r][j] % Q))
+            .collect();
+        let w1 = (0..s.k)
+            .map(|r| core::array::from_fn(|j| (w1[(r * N + j) / 2] >> (4 * (j % 2))) as u64 & 15))
+            .collect();
         Some(Self { st, w1, c, u_hat })
     }
 
@@ -184,35 +214,41 @@ impl Claim {
 
 /// The commitment a signature leads to, whether or not the signature is valid.
 pub fn commitment(st: &Statement, w: &Witness) -> Vec<u8> {
-    let wv = compute_w(st, w, &sample_in_ball(&w.c_tilde));
-    encode_w1(&core::array::from_fn(|r| core::array::from_fn(|j| use_hint(w.h[r][j], wv[r][j]) as u8)))
+    let wv = compute_w(st, w, &sample_in_ball(&w.c_tilde, st.s.tau));
+    let w1: Vec<[u8; N]> = (0..st.s.k)
+        .map(|r| core::array::from_fn(|j| use_hint(w.h[r][j], wv[r][j]) as u8))
+        .collect();
+    encode_w1(&w1)
 }
 
 /// A decoded signature. Fields are public so tests can corrupt them.
 #[derive(Clone)]
 pub struct Witness {
-    pub c_tilde: [u8; CTILDE],
-    pub z: [[i64; N]; L],
-    pub h: [[u8; N]; K],
+    pub c_tilde: Vec<u8>,
+    pub z: Vec<[i64; N]>,
+    pub h: Vec<[u8; N]>,
 }
 
 impl Witness {
     /// Strict FIPS 204 signature decoding.
-    pub fn decode(sig: &[u8]) -> Option<Self> {
-        if sig.len() != SIG_BYTES {
+    pub fn decode(s: &Scheme, sig: &[u8]) -> Option<Self> {
+        if sig.len() != s.sig_bytes() {
             return None;
         }
-        let c_tilde = sig[..CTILDE].try_into().ok()?;
-        let z = core::array::from_fn(|p| {
-            let b = &sig[CTILDE + 640 * p..CTILDE + 640 * (p + 1)];
-            core::array::from_fn(|i| GAMMA1 - get_bits(b, 20 * i, 20) as i64)
-        });
-        let hb = &sig[CTILDE + 640 * L..];
-        let mut h = [[0u8; N]; K];
+        let ct = s.ctilde;
+        let c_tilde = sig[..ct].to_vec();
+        let z = (0..s.l)
+            .map(|p| {
+                let b = &sig[ct + 640 * p..ct + 640 * (p + 1)];
+                core::array::from_fn(|i| GAMMA1 - get_bits(b, 20 * i, 20) as i64)
+            })
+            .collect();
+        let hb = &sig[ct + 640 * s.l..];
+        let mut h = vec![[0u8; N]; s.k];
         let mut idx = 0usize;
         for (p, row) in h.iter_mut().enumerate() {
-            let end = hb[OMEGA + p] as usize;
-            if end < idx || end > OMEGA {
+            let end = hb[s.omega + p] as usize;
+            if end < idx || end > s.omega {
                 return None;
             }
             for j in idx..end {
@@ -223,7 +259,7 @@ impl Witness {
             }
             idx = end;
         }
-        if hb[idx..OMEGA].iter().any(|&x| x != 0) {
+        if hb[idx..s.omega].iter().any(|&x| x != 0) {
             return None;
         }
         Some(Self { c_tilde, z, h })
@@ -253,7 +289,7 @@ pub fn use_hint(h: u8, r: u64) -> i64 {
 }
 
 /// Challenge polynomial with coefficients in {-1, 0, 1}.
-pub fn sample_in_ball(c_tilde: &[u8]) -> [i64; N] {
+pub fn sample_in_ball(c_tilde: &[u8], tau: usize) -> [i64; N] {
     let mut h = Shake256::default();
     h.update(c_tilde);
     let mut rd = h.finalize_xof();
@@ -261,7 +297,7 @@ pub fn sample_in_ball(c_tilde: &[u8]) -> [i64; N] {
     rd.read(&mut s);
     let signs = u64::from_le_bytes(s);
     let mut c = [0i64; N];
-    for i in N - TAU..N {
+    for i in N - tau..N {
         let j = loop {
             let mut b = [0u8];
             rd.read(&mut b);
@@ -270,7 +306,7 @@ pub fn sample_in_ball(c_tilde: &[u8]) -> [i64; N] {
             }
         };
         c[i] = c[j];
-        c[j] = 1 - 2 * ((signs >> (i + TAU - N)) & 1) as i64;
+        c[j] = 1 - 2 * ((signs >> (i + tau - N)) & 1) as i64;
     }
     c
 }
@@ -280,32 +316,36 @@ pub fn modq(x: i64) -> u64 {
 }
 
 /// `w = A z - c t1 2^d mod q`.
-pub fn compute_w(st: &Statement, w: &Witness, c: &[i64; N]) -> [Poly; K] {
+pub fn compute_w(st: &Statement, w: &Witness, c: &[i64; N]) -> Vec<Poly> {
     let zt = zetas();
-    let zh: [Poly; L] = core::array::from_fn(|p| ntt(&w.z[p].map(modq), &zt));
+    let zh: Vec<Poly> = w.z.iter().map(|p| ntt(&p.map(modq), &zt)).collect();
     let ch = ntt(&c.map(modq), &zt);
-    core::array::from_fn(|r| {
+    (0..st.s.k).map(|r| {
         let v: Poly = core::array::from_fn(|j| {
-            let s: u64 = (0..L).map(|l| st.a_hat[r][l][j] * zh[l][j] % Q).sum();
+            let s: u64 = (0..st.s.l).map(|l| st.a_hat[r][l][j] * zh[l][j] % Q).sum();
             (s + Q - ch[j] * st.t_hat[r][j] % Q) % Q
         });
         inv_ntt(&v, &zt)
-    })
+    }).collect()
 }
 
-pub fn encode_w1(w1: &[[u8; N]; K]) -> Vec<u8> {
+pub fn encode_w1(w1: &[[u8; N]]) -> Vec<u8> {
     w1.iter().flat_map(|p| p.chunks_exact(2).map(|c| c[0] | c[1] << 4)).collect()
 }
 
 /// Reference verification, used to cross-check the constraint system.
 pub fn verify(st: &Statement, w: &Witness) -> bool {
-    if w.z.iter().flatten().any(|x| x.abs() > Z_BOUND) {
+    let s = &st.s;
+    if w.z.len() != s.l || w.h.len() != s.k || w.c_tilde.len() != s.ctilde {
         return false;
     }
-    if w.h.iter().flatten().map(|&x| x as usize).sum::<usize>() > OMEGA {
+    if w.z.iter().flatten().any(|x| x.abs() > s.z_bound()) {
         return false;
     }
-    let mut out = [0u8; CTILDE];
+    if w.h.iter().flatten().map(|&x| x as usize).sum::<usize>() > s.omega {
+        return false;
+    }
+    let mut out = vec![0u8; s.ctilde];
     shake256(&[&st.mu, &commitment(st, w)], &mut out);
     out == w.c_tilde
 }

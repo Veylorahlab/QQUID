@@ -1,3 +1,6 @@
+/* Test vectors for the prototype. Build against src/pq of the node:
+ *   gcc -O2 -I../../src/pq -I../../src gen_vectors.c ../../src/pq/ml-dsa-65/[a-z]*.c ../../src/pq/fips202.c
+ * For ML-DSA-87 replace 65 by 87 and use the sizes in ml-dsa-87/api.h. */
 #include <stdio.h>
 #include <string.h>
 #include <stdint.h>

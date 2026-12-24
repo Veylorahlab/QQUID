@@ -1,12 +1,15 @@
-//! Constraint system for a batch of ML-DSA-65 verifications.
+//! Constraint system for a batch of ML-DSA-65 and ML-DSA-87 verifications.
 //!
 //! Each signature `(c_tilde, z, h)` is replaced in public by the commitment
 //! `w1`. The verifier recomputes `c_tilde = H(mu || w1)` and the challenge `c`
 //! itself, so no hash function is needed inside the proof. What is proven, for
 //! public `A`, `t1`, `c` and `w1`, is knowledge of a short `z` and a hint `h`
-//! of weight at most 55 with `UseHint(h, A z - c t1 2^d) = w1`.
+//! of weight at most omega with `UseHint(h, A z - c t1 2^d) = w1`.
 //!
 //! Tables:
+//! Each parameter set present in the batch gets its own `Sig` and `Ntt` table
+//! and its own transform bus; the range tables are shared.
+//!
 //! * `Sig`: 256 rows per signature. Ranges of `z`, decomposition of
 //!   `w = Az - c t1 2^d`, hints, the pointwise product and the hint count.
 //! * `Ntt`: forward transforms of the 5 `z` and 6 `w` polynomials.
@@ -23,10 +26,8 @@ use p3_field::{Field, PrimeCharacteristicRing};
 use p3_lookup::{Count, InteractionBuilder};
 use p3_matrix::dense::RowMajorMatrix;
 
-use crate::mldsa::{self, ALPHA, K, L, Claim, OMEGA, Q, Z_BOUND};
+use crate::mldsa::{self, ALPHA, Claim, Q, SCHEMES, Scheme};
 
-/// Transforms per signature: `z`, then `w`.
-pub const POLYS: usize = L + K;
 /// Groups per row of the transform table. A group takes four values through two
 /// layers, which is four butterflies.
 pub const G: usize = 4;
@@ -35,50 +36,90 @@ pub const NTT_ROWS: usize = 4 * 64 / G;
 pub const KAPPA_OFF: u64 = 1 << 28;
 pub const DIGEST_LEN: usize = 8;
 
-/// Address of layer `layer`, index `idx` of polynomial `poly` of signature `sig`.
-pub fn ntt_addr(sig: usize, poly: usize, layer: usize, idx: usize) -> u64 {
-    ((sig * POLYS + poly) * 4096 + layer * 256 + idx) as u64
+/// Transforms per signature: `z`, then `w`.
+pub const fn polys(s: &Scheme) -> usize {
+    s.l + s.k
 }
 
-/// Column layout of the `Sig` table.
-pub mod sig {
-    use super::{K, L};
-    /// per z: lo, 4 bits, lo', 4 bits
-    pub const ZW: usize = 10;
-    pub const Z: usize = 0;
-    /// per w: s_lo, 2 bits, chk_lo, 2 bits, pos, r1 bits, e1, e, h, hd
-    pub const WW: usize = 15;
-    pub const W: usize = Z + L * ZW;
-    pub const W_SLO: usize = 0;
-    pub const W_SB: usize = 1;
-    pub const W_CLO: usize = 3;
-    pub const W_CB: usize = 4;
-    pub const W_POS: usize = 6;
-    pub const W_R: usize = 7;
-    pub const W_E1: usize = 11;
-    pub const W_E: usize = 12;
-    pub const W_H: usize = 13;
-    pub const W_HD: usize = 14;
-    pub const ZH: usize = W + K * WW;
-    pub const WH: usize = ZH + L;
-    pub const KAP: usize = WH + K;
-    pub const HC: usize = KAP + 2 * K;
-    pub const WIDTH: usize = HC + 1;
-    pub mod pre {
-        pub const FIRST: usize = 0;
-        pub const LAST: usize = 1;
-        pub const NTT: usize = 2;
-        pub const ACT: usize = 3;
-        pub const WIDTH: usize = 4;
+/// Address of layer `layer`, index `idx` of transform `poly` (counted over the
+/// whole table) on the transform bus of one parameter set.
+pub fn ntt_addr(poly: usize, layer: usize, idx: usize) -> u64 {
+    (poly * 4096 + layer * 256 + idx) as u64
+}
+
+fn ntt_bus(s: &Scheme) -> &'static str {
+    match s.name {
+        "65" => "ntt65",
+        "87" => "ntt87",
+        _ => unreachable!(),
+    }
+}
+
+/// Column layout of the `Sig` table of one parameter set.
+#[derive(Clone, Copy, Debug)]
+pub struct SigLayout {
+    pub k: usize,
+    pub l: usize,
+}
+
+/// Offsets inside a `z` group: lo, 4 bits, lo', 4 bits.
+pub const ZW: usize = 10;
+/// Offsets inside a `w` group: s_lo, 2 bits, chk_lo, 2 bits, pos, r1 bits, e1, e, h, hd.
+pub const WW: usize = 15;
+pub const W_SLO: usize = 0;
+pub const W_SB: usize = 1;
+pub const W_CLO: usize = 3;
+pub const W_CB: usize = 4;
+pub const W_POS: usize = 6;
+pub const W_R: usize = 7;
+pub const W_E1: usize = 11;
+pub const W_E: usize = 12;
+pub const W_H: usize = 13;
+pub const W_HD: usize = 14;
+
+impl SigLayout {
+    pub const fn new(s: &Scheme) -> Self {
+        Self { k: s.k, l: s.l }
+    }
+    pub const fn z(&self, i: usize) -> usize {
+        i * ZW
+    }
+    pub const fn w(&self, i: usize) -> usize {
+        self.l * ZW + i * WW
+    }
+    pub const fn zh(&self, i: usize) -> usize {
+        self.w(self.k) + i
+    }
+    pub const fn wh(&self, i: usize) -> usize {
+        self.zh(self.l) + i
+    }
+    pub const fn kap(&self, i: usize) -> usize {
+        self.wh(self.k) + 2 * i
+    }
+    pub const fn hc(&self) -> usize {
+        self.kap(self.k)
+    }
+    pub const fn width(&self) -> usize {
+        self.hc() + 1
     }
     /// Public columns: `A`, then `c t1 2^d`, both transformed, then `w1`.
-    pub mod public {
-        use super::{K, L};
-        pub const A: usize = 0;
-        pub const U: usize = K * L;
-        pub const W1: usize = U + K;
-        pub const WIDTH: usize = W1 + K;
+    pub const fn pub_a(&self, r: usize, c: usize) -> usize {
+        r * self.l + c
     }
+    pub const fn pub_u(&self, r: usize) -> usize {
+        self.k * self.l + r
+    }
+    pub const fn pub_w1(&self, r: usize) -> usize {
+        self.k * self.l + self.k + r
+    }
+}
+
+pub mod sig_pre {
+    pub const FIRST: usize = 0;
+    pub const LAST: usize = 1;
+    pub const NTT: usize = 2;
+    pub const ACT: usize = 3;
+    pub const WIDTH: usize = 4;
 }
 
 /// Column layout of the `Ntt` table.
@@ -109,8 +150,8 @@ pub fn group(pair: usize, g: usize) -> (usize, usize, usize) {
 
 #[derive(Clone)]
 pub enum QAir<F> {
-    Sig { n: usize, periodic: Vec<Vec<F>> },
-    Ntt { n: usize },
+    Sig { s: Scheme, n: usize, digest: bool, periodic: Vec<Vec<F>> },
+    Ntt { s: Scheme, n: usize },
     Range(usize),
 }
 
@@ -124,40 +165,55 @@ fn range_bus(bits: usize) -> &'static str {
 }
 
 impl<F: Field> QAir<F> {
-    /// All tables for the given claims. There must be at least one.
+    /// All tables for the given claims, in a fixed order: per parameter set
+    /// present, its `Sig` and `Ntt` tables; then the range tables. Claims of
+    /// one parameter set keep their relative order.
     pub fn all(claims: &[Claim]) -> Vec<Self> {
-        let n = claims.len();
-        assert!(n > 0);
-        let height = (256 * n).next_power_of_two();
-        let col = |f: &dyn Fn(&Claim) -> &mldsa::Poly| -> Vec<F> {
-            let mut v: Vec<F> =
-                claims.iter().flat_map(|c| f(c).iter().map(|&x| F::from_u64(x))).collect();
-            v.resize(height, F::ZERO);
-            v
-        };
-        let mut p = Vec::with_capacity(sig::public::WIDTH);
-        for r in 0..K {
-            for l in 0..L {
-                p.push(col(&|c| &c.st.a_hat[r][l]));
+        assert!(!claims.is_empty());
+        let mut out = Vec::new();
+        for s in SCHEMES {
+            let group: Vec<&Claim> = claims.iter().filter(|c| c.st.s == s).collect();
+            if group.is_empty() {
+                continue;
             }
+            let n = group.len();
+            let lay = SigLayout::new(&s);
+            let height = (256 * n).next_power_of_two();
+            let col = |f: &dyn Fn(&Claim) -> &mldsa::Poly| -> Vec<F> {
+                let mut v: Vec<F> =
+                    group.iter().flat_map(|c| f(c).iter().map(|&x| F::from_u64(x))).collect();
+                v.resize(height, F::ZERO);
+                v
+            };
+            let mut p = Vec::with_capacity(lay.pub_w1(lay.k));
+            for r in 0..s.k {
+                for l in 0..s.l {
+                    p.push(col(&|c| &c.st.a_hat[r][l]));
+                }
+            }
+            p.extend((0..s.k).map(|r| col(&|c| &c.u_hat[r])));
+            p.extend((0..s.k).map(|r| col(&|c| &c.w1[r])));
+            // The first table carries the digest of every claim.
+            out.push(Self::Sig { s, n, digest: out.is_empty(), periodic: p });
+            out.push(Self::Ntt { s, n });
         }
-        p.extend((0..K).map(|r| col(&|c| &c.u_hat[r])));
-        p.extend((0..K).map(|r| col(&|c| &c.w1[r])));
-        vec![Self::Sig { n, periodic: p }, Self::Ntt { n }, Self::Range(12), Self::Range(16)]
+        out.push(Self::Range(12));
+        out.push(Self::Range(16));
+        out
     }
 
     pub fn height(&self) -> usize {
         match self {
             Self::Sig { n, .. } => (n * 256).next_power_of_two(),
-            Self::Ntt { n } => (n * POLYS * NTT_ROWS).next_power_of_two(),
+            Self::Ntt { s, n } => (n * polys(s) * NTT_ROWS).next_power_of_two(),
             Self::Range(b) => 1 << b,
         }
     }
 
     pub fn name(&self) -> String {
         match self {
-            Self::Sig { .. } => "sig".into(),
-            Self::Ntt { .. } => "ntt".into(),
+            Self::Sig { s, .. } => format!("sig{}", s.name),
+            Self::Ntt { s, .. } => format!("ntt{}", s.name),
             Self::Range(b) => format!("range{b}"),
         }
     }
@@ -166,7 +222,7 @@ impl<F: Field> QAir<F> {
 impl<F: Field> BaseAir<F> for QAir<F> {
     fn width(&self) -> usize {
         match self {
-            Self::Sig { .. } => sig::WIDTH,
+            Self::Sig { s, .. } => SigLayout::new(s).width(),
             Self::Ntt { .. } => nt::WIDTH,
             Self::Range(_) => 1,
         }
@@ -174,7 +230,7 @@ impl<F: Field> BaseAir<F> for QAir<F> {
 
     fn preprocessed_width(&self) -> usize {
         match self {
-            Self::Sig { .. } => sig::pre::WIDTH,
+            Self::Sig { .. } => sig_pre::WIDTH,
             Self::Ntt { .. } => nt::pre::WIDTH,
             Self::Range(_) => 1,
         }
@@ -186,7 +242,7 @@ impl<F: Field> BaseAir<F> for QAir<F> {
 
     fn main_next_row_columns(&self) -> Vec<usize> {
         match self {
-            Self::Sig { .. } => (0..sig::WIDTH).collect(),
+            Self::Sig { s, .. } => (0..SigLayout::new(s).width()).collect(),
             _ => vec![],
         }
     }
@@ -208,7 +264,7 @@ impl<F: Field> BaseAir<F> for QAir<F> {
     fn num_public_values(&self) -> usize {
         match self {
             // Digest of every claim: binds the periodic columns to the transcript.
-            Self::Sig { .. } => DIGEST_LEN,
+            Self::Sig { digest: true, .. } => DIGEST_LEN,
             _ => 0,
         }
     }
@@ -218,20 +274,20 @@ impl<F: Field> BaseAir<F> for QAir<F> {
         let mut v = F::zero_vec(w * self.height());
         let f = F::from_u64;
         match self {
-            Self::Sig { n, .. } => {
-                use sig::pre::*;
+            Self::Sig { s, n, .. } => {
+                use sig_pre::*;
                 for (r, row) in v.chunks_exact_mut(w).take(n * 256).enumerate() {
-                    let (s, j) = (r / 256, r % 256);
+                    let (i, j) = (r / 256, r % 256);
                     row[FIRST] = F::from_bool(j == 0);
                     row[LAST] = F::from_bool(j == 255);
                     row[ACT] = F::ONE;
-                    row[NTT] = f(ntt_addr(s, 0, 0, j));
+                    row[NTT] = f(ntt_addr(i * polys(s), 0, j));
                 }
             }
-            Self::Ntt { n } => {
+            Self::Ntt { s, n } => {
                 use nt::pre::*;
                 let z = mldsa::zetas();
-                for (r, row) in v.chunks_exact_mut(w).take(n * POLYS * NTT_ROWS).enumerate() {
+                for (r, row) in v.chunks_exact_mut(w).take(n * polys(s) * NTT_ROWS).enumerate() {
                     let p = r / NTT_ROWS;
                     let g = r % NTT_ROWS * G;
                     let pair = g / 64;
@@ -239,7 +295,7 @@ impl<F: Field> BaseAir<F> for QAir<F> {
                     for i in 0..G {
                         let (at, step, tw) = group(pair, g % 64 + i);
                         row[STEP] = f(step as u64);
-                        row[ADDR + i] = f(ntt_addr(0, p, 2 * pair, at));
+                        row[ADDR + i] = f(ntt_addr(p, 2 * pair, at));
                         for (t, k) in [tw, 2 * tw, 2 * tw + 1].into_iter().enumerate() {
                             row[TW + 3 * i + t] = f(z[k]);
                         }
@@ -259,8 +315,8 @@ impl<F: Field> BaseAir<F> for QAir<F> {
 impl<F: Field, AB: InteractionBuilder<F = F>> Air<AB> for QAir<F> {
     fn eval(&self, b: &mut AB) {
         match self {
-            Self::Sig { .. } => eval_sig(b),
-            Self::Ntt { .. } => eval_ntt(b),
+            Self::Sig { s, .. } => eval_sig(b, s),
+            Self::Ntt { s, .. } => eval_ntt(b, ntt_bus(s)),
             Self::Range(bits) => {
                 let m: AB::Expr = b.main().current_slice()[0].into();
                 let v: AB::Expr = b.preprocessed().current_slice()[0].into();
@@ -296,8 +352,11 @@ fn recv<AB: InteractionBuilder>(b: &mut AB, bus: &str, f: Vec<AB::Expr>, m: AB::
     b.push_interaction(bus, f, Count::bounded(-m, 1));
 }
 
-fn eval_sig<AB: InteractionBuilder>(b: &mut AB) {
-    use sig::*;
+fn eval_sig<AB: InteractionBuilder>(b: &mut AB, sc: &Scheme) {
+    use sig_pre as pre;
+    let lay = SigLayout::new(sc);
+    let bus = ntt_bus(sc);
+    let zb = sc.z_bound() as u64;
     let (c, n, p) = (cur(b), nxt(b), pre(b));
     let per: Vec<AB::Expr> = b.periodic_values().iter().map(|&x| x.into()).collect();
     let one = AB::Expr::ONE;
@@ -308,28 +367,28 @@ fn eval_sig<AB: InteractionBuilder>(b: &mut AB) {
     let ntt_out = |poly: usize| p[pre::NTT].clone() + k::<AB>(4096 * poly as u64 + 2048);
 
     // |z| <= gamma1 - beta - 1, stored as z + bound.
-    for i in 0..L {
-        let v = &c[Z + i * ZW..][..ZW];
+    for i in 0..sc.l {
+        let v = &c[lay.z(i)..][..ZW];
         for x in v[1..5].iter().chain(&v[6..10]) {
             b.assert_bool(x.clone());
         }
         range(b, 16, v[0].clone(), act.clone());
         range(b, 16, v[5].clone(), act.clone());
         let z = v[0].clone() + two16.clone() * compose::<AB>(&v[1..5], 1);
-        let slack = (1 << 20) - 1 - 2 * Z_BOUND as u64;
+        let slack = (1 << 20) - 1 - 2 * zb;
         b.when(act.clone()).assert_eq(
             z.clone() + k::<AB>(slack),
             v[5].clone() + two16.clone() * compose::<AB>(&v[6..10], 1),
         );
-        let val = z + k::<AB>(Q - Z_BOUND as u64);
-        send(b, "ntt", vec![ntt_in(i), val], act.clone());
-        recv(b, "ntt", vec![ntt_out(i), c[ZH + i].clone()], act.clone());
+        let val = z + k::<AB>(Q - zb);
+        send(b, bus, vec![ntt_in(i), val], act.clone());
+        recv(b, bus, vec![ntt_out(i), c[lay.zh(i)].clone()], act.clone());
     }
 
     let mut hsum = AB::Expr::ZERO;
     let mut hsum_next = AB::Expr::ZERO;
-    for i in 0..K {
-        let v = &c[W + i * WW..][..WW];
+    for i in 0..sc.k {
+        let v = &c[lay.w(i)..][..WW];
         for x in v[W_SB..W_CLO]
             .iter()
             .chain(&v[W_CB..W_E1])
@@ -354,34 +413,34 @@ fn eval_sig<AB: InteractionBuilder>(b: &mut AB) {
         );
         let r1 = compose::<AB>(r, 1);
         let w = r1.clone() * k::<AB>(ALPHA as u64) + pos.clone() * (s.double() + one.clone()) - s;
-        send(b, "ntt", vec![ntt_in(L + i), w + k::<AB>(Q)], act.clone());
-        recv(b, "ntt", vec![ntt_out(L + i), c[WH + i].clone()], act.clone());
+        send(b, bus, vec![ntt_in(sc.l + i), w + k::<AB>(Q)], act.clone());
+        recv(b, bus, vec![ntt_out(sc.l + i), c[lay.wh(i)].clone()], act.clone());
         // UseHint. The public value is a nibble, so it is the reduced result.
         b.when(act.clone()).assert_eq(v[W_HD].clone(), v[W_H].clone() * (pos.double() - one.clone()));
-        let x = r1 + v[W_HD].clone() - per[public::W1 + i].clone();
+        let x = r1 + v[W_HD].clone() - per[lay.pub_w1(i)].clone();
         b.when(act.clone()).assert_zero(x.clone() * (x.clone() - k::<AB>(16)) * (x + k::<AB>(16)));
         hsum += v[W_H].clone();
-        hsum_next += n[W + i * WW + W_H].clone();
+        hsum_next += n[lay.w(i) + W_H].clone();
 
         // Pointwise product in the transform domain.
-        let mut acc = -per[public::U + i].clone() - c[WH + i].clone();
-        for l in 0..L {
-            acc += per[public::A + i * L + l].clone() * c[ZH + l].clone();
+        let mut acc = -per[lay.pub_u(i)].clone() - c[lay.wh(i)].clone();
+        for l in 0..sc.l {
+            acc += per[lay.pub_a(i, l)].clone() * c[lay.zh(l)].clone();
         }
-        let (lo, hi) = (c[KAP + 2 * i].clone(), c[KAP + 2 * i + 1].clone());
+        let (lo, hi) = (c[lay.kap(i)].clone(), c[lay.kap(i) + 1].clone());
         range(b, 16, lo.clone(), act.clone());
         range(b, 16, hi.clone(), act.clone());
         b.when(act.clone()).assert_eq(acc, (lo + two16.clone() * hi - k::<AB>(KAPPA_OFF)) * k::<AB>(Q));
     }
 
-    // At most OMEGA hints.
-    b.when(p[pre::FIRST].clone()).assert_eq(c[HC].clone(), hsum);
+    // At most omega hints.
+    b.when(p[pre::FIRST].clone()).assert_eq(c[lay.hc()].clone(), hsum);
     b.when(act - p[pre::LAST].clone())
-        .assert_eq(n[HC].clone(), c[HC].clone() + hsum_next);
-    range(b, 12, k::<AB>(OMEGA as u64) - c[HC].clone(), p[pre::LAST].clone());
+        .assert_eq(n[lay.hc()].clone(), c[lay.hc()].clone() + hsum_next);
+    range(b, 12, k::<AB>(sc.omega as u64) - c[lay.hc()].clone(), p[pre::LAST].clone());
 }
 
-fn eval_ntt<AB: InteractionBuilder>(b: &mut AB) {
+fn eval_ntt<AB: InteractionBuilder>(b: &mut AB, bus: &str) {
     use nt::*;
     let (c, p) = (cur(b), pre(b));
     let act = p[pre::ACT].clone();
@@ -414,9 +473,9 @@ fn eval_ntt<AB: InteractionBuilder>(b: &mut AB) {
         let out =
             [y0.clone() + t2.clone(), y0 - t2 + up.clone(), y2.clone() + t3.clone(), y2 - t3 + up];
         for (i, y) in out.into_iter().enumerate() {
-            recv(b, "ntt", vec![addr[i].clone(), v[i].clone()], act.clone());
+            recv(b, bus, vec![addr[i].clone(), v[i].clone()], act.clone());
             // Two layers further on.
-            send(b, "ntt", vec![addr[i].clone() + k::<AB>(512), y], act.clone());
+            send(b, bus, vec![addr[i].clone() + k::<AB>(512), y], act.clone());
         }
     }
 }

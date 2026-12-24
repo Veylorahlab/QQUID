@@ -8,10 +8,11 @@ use p3_security::stark::proven_security_report;
 use p3_uni_stark::OpeningShape;
 use qsagg::{Params, Val, airs::QAir, mldsa::*, setup};
 
+
 fn main() {
     let v = std::fs::read("vectors.bin").unwrap();
-    let st = Statement::new(&v[..PK_BYTES], &v[PK_BYTES..PK_BYTES + 32]).unwrap();
-    let w = Witness::decode(&v[PK_BYTES + 32..][..SIG_BYTES]).unwrap();
+    let st = Statement::new(&v[..MLDSA65.pk_bytes()], &v[MLDSA65.pk_bytes()..MLDSA65.pk_bytes() + 32]).unwrap();
+    let w = Witness::decode(&MLDSA65, &v[MLDSA65.pk_bytes() + 32..][..MLDSA65.sig_bytes()]).unwrap();
     let w1 = commitment(&st, &w);
     let st = Claim::new(st, &w1).unwrap();
     for (b, q, pow) in [(1, 180, 16), (1, 240, 20), (2, 120, 16), (3, 60, 16), (3, 75, 16), (3, 80, 20), (4, 45, 16), (4, 56, 16), (5, 46, 16)] {

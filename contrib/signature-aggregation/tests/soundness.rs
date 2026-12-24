@@ -8,22 +8,25 @@ use p3_field::{PrimeCharacteristicRing, PrimeField64};
 use p3_lookup::{Kind, Lookups};
 use p3_matrix::{Matrix, dense::RowMajorMatrix};
 use qsagg::airs::QAir;
-use qsagg::mldsa::{self, Claim, PK_BYTES, SIG_BYTES, Statement, Witness, commitment};
+use qsagg::mldsa::{self, Claim, MLDSA65, MLDSA87, SCHEMES, Scheme, Statement, Witness, commitment};
 use qsagg::{Params, Proof, Val, prove, setup, trace, verify};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
-const REC: usize = PK_BYTES + 32 + SIG_BYTES;
-static VECTORS: LazyLock<Vec<u8>> =
+static V65: LazyLock<Vec<u8>> =
     LazyLock::new(|| std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/vectors.bin")).unwrap());
+static V87: LazyLock<Vec<u8>> =
+    LazyLock::new(|| std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/vectors87.bin")).unwrap());
 
-fn rec(i: usize) -> (&'static [u8], &'static [u8], &'static [u8]) {
-    let r = &VECTORS[i * REC..][..REC];
-    (&r[..PK_BYTES], &r[PK_BYTES..PK_BYTES + 32], &r[PK_BYTES + 32..])
+fn rec(s: &Scheme, i: usize) -> (&'static [u8], &'static [u8], &'static [u8]) {
+    let (pk, len) = (s.pk_bytes(), s.pk_bytes() + 32 + s.sig_bytes());
+    let v: &'static [u8] = if *s == MLDSA65 { &V65 } else { &V87 };
+    let r = &v[i * len..][..len];
+    (&r[..pk], &r[pk..pk + 32], &r[pk + 32..])
 }
-fn load(i: usize) -> (Statement, Witness) {
-    let (pk, m, s) = rec(i);
-    (Statement::new(pk, m).unwrap(), Witness::decode(s).unwrap())
+fn load(s: &Scheme, i: usize) -> (Statement, Witness) {
+    let (pk, m, sig) = rec(s, i);
+    (Statement::new(pk, m).unwrap(), Witness::decode(s, sig).unwrap())
 }
 
 const P: Params = Params { log_blowup: 3, queries: 75, query_pow: 16, log_arity: 3, log_final: 0 };
@@ -117,28 +120,41 @@ fn walk(e: &SymbolicExpression<Val>, m: &[Val], n: &[Val], p: &[Val]) -> Val {
 fn claim(st: &Statement, w: &Witness) -> Claim {
     Claim::new(st.clone(), &commitment(st, w)).unwrap()
 }
-fn load_claim(i: usize) -> (Claim, Witness) {
-    let (st, w) = load(i);
+fn load_claim(s: &Scheme, i: usize) -> (Claim, Witness) {
+    let (st, w) = load(s, i);
     (claim(&st, &w), w)
 }
 
 #[test]
 fn reference_verifier_agrees_with_checker() {
-    for i in 0..16 {
-        let (cl, w) = load_claim(i);
-        assert!(mldsa::verify(&cl.st, &w));
-        assert_eq!(cl.c, mldsa::sample_in_ball(&w.c_tilde));
-        let c = Checker::new(std::slice::from_ref(&cl));
-        assert!(c.accepts(&trace::generate(&[cl], &[w])));
+    for s in SCHEMES {
+        for i in 0..16 {
+            let (cl, w) = load_claim(&s, i);
+            assert!(mldsa::verify(&cl.st, &w));
+            assert_eq!(cl.c, mldsa::sample_in_ball(&w.c_tilde, s.tau));
+            let c = Checker::new(std::slice::from_ref(&cl));
+            assert!(c.accepts(&trace::generate(&[cl], &[w])));
+        }
     }
+    // Both parameter sets in one batch, interleaved.
+    let (cl, w): (Vec<_>, Vec<_>) =
+        (0..6).map(|i| load_claim(&SCHEMES[i % 2], i)).unzip();
+    assert!(Checker::new(&cl).accepts(&trace::generate(&cl, &w)));
 }
 
 /// Bad signatures of every kind. The cheater may publish any commitment, so
 /// try both the honest one and the one that the bad signature leads to.
 #[test]
 fn invalid_signatures_do_not_satisfy_the_constraints() {
+    for s in SCHEMES {
+        invalid_signatures(&s);
+    }
+}
+
+fn invalid_signatures(s: &Scheme) {
     let mut rng = StdRng::seed_from_u64(1);
-    let (st, w) = load(0);
+    let zb = s.z_bound();
+    let (st, w) = load(s, 0);
     let honest = claim(&st, &w);
     let mut n = 0;
     let mut check = |bad: Witness, what: &str| {
@@ -151,29 +167,35 @@ fn invalid_signatures_do_not_satisfy_the_constraints() {
     };
     for _ in 0..40 {
         let mut b = w.clone();
-        let (p, i) = (rng.random_range(0..5), rng.random_range(0..256));
-        b.z[p][i] += if b.z[p][i] == mldsa::Z_BOUND { -1 } else { 1 };
+        let (p, i) = (rng.random_range(0..s.l), rng.random_range(0..256));
+        b.z[p][i] += if b.z[p][i] == zb { -1 } else { 1 };
         check(b, "z changed by one");
         let mut b = w.clone();
-        b.h[rng.random_range(0..6)][rng.random_range(0..256)] ^= 1;
+        b.h[rng.random_range(0..s.k)][rng.random_range(0..256)] ^= 1;
         check(b, "hint bit");
         let mut b = w.clone();
         for p in b.z.iter_mut().flatten() {
-            *p = rng.random_range(-mldsa::Z_BOUND..=mldsa::Z_BOUND);
+            *p = rng.random_range(-zb..=zb);
         }
         check(b, "random z");
     }
-    let (_, other) = load(1);
+    let (_, other) = load(s, 1);
     check(other, "signature by another key");
-    println!("{n} invalid signatures refused");
+    println!("ML-DSA-{}: {n} invalid signatures refused", s.name);
 }
 
 /// A claim whose equation holds but whose `z` is too long or whose hint is too
 /// heavy must fail on that rule alone.
 #[test]
 fn bounds_are_enforced_on_their_own() {
+    for s in SCHEMES {
+        bounds(&s);
+    }
+}
+
+fn bounds(s: &Scheme) {
     // With an all-zero key matrix the equation puts no condition on z.
-    let (mut st, w) = load(0);
+    let (mut st, w) = load(s, 0);
     for p in st.a_hat.iter_mut().flatten() {
         *p = [0; 256];
     }
@@ -181,7 +203,7 @@ fn bounds_are_enforced_on_their_own() {
         let mut cl = claim(&st, w);
         // Match the published value to what this witness opens to.
         let wv = mldsa::compute_w(&st, w, &cl.c);
-        for r in 0..6 {
+        for r in 0..s.k {
             for j in 0..256 {
                 cl.w1[r][j] = mldsa::use_hint(w.h[r][j], wv[r][j]) as u64;
             }
@@ -191,15 +213,16 @@ fn bounds_are_enforced_on_their_own() {
         (c.accepts(&tr), c.balance(&tr))
     };
     assert!(run(&w).0);
-    let b = mldsa::Z_BOUND;
+    let b = s.z_bound();
     for (v, ok) in [(b, true), (-b, true), (b + 1, false), (-b - 1, false), (mldsa::GAMMA1, false), (900_000, false)] {
         let mut x = w.clone();
-        x.z[4][255] = v;
+        x.z[s.l - 1][255] = v;
         assert_eq!(run(&x).0, ok, "z = {v}");
     }
-    for (count, ok) in [(0, true), (55, true), (56, false), (200, false)] {
+    let o = s.omega;
+    for (count, ok) in [(0, true), (o, true), (o + 1, false), (200, false)] {
         let mut x = w.clone();
-        x.h = [[0; 256]; 6];
+        x.h = vec![[0; 256]; s.k];
         x.h.iter_mut().flatten().step_by(7).take(count).for_each(|h| *h = 1);
         let (accepted, bal) = run(&x);
         assert_eq!(accepted, ok, "{count} hints");
@@ -211,9 +234,9 @@ fn bounds_are_enforced_on_their_own() {
 #[test]
 fn every_witness_cell_matters() {
     let mut rng = StdRng::seed_from_u64(2);
-    let (st, w) = load_claim(3);
-    let c = Checker::new(std::slice::from_ref(&st));
-    let tr = trace::generate(&[st], &[w]);
+    let (cl, w): (Vec<_>, Vec<_>) = [load_claim(&MLDSA65, 3), load_claim(&MLDSA87, 3)].into_iter().unzip();
+    let c = Checker::new(&cl);
+    let tr = trace::generate(&cl, &w);
     let base = c.balance(&tr);
     assert!(base.is_empty());
     let mut missed: HashMap<(String, usize), Vec<usize>> = HashMap::new();
@@ -224,7 +247,8 @@ fn every_witness_cell_matters() {
         for col in 0..wd {
             for _ in 0..rounds {
                 // Only rows that belong to the signature.
-                let used = if t == 1 { 11 * 64 } else { h };
+                // Transform tables: only rows that belong to a signature.
+                let used = match t { 1 => 11 * 64, 3 => 15 * 64, _ => h };
                 let r = rng.random_range(0..used);
                 let mut m2 = m.clone();
                 let old = m2.values[r * wd + col];
@@ -257,12 +281,12 @@ fn every_witness_cell_matters() {
 #[test]
 fn proof_is_bound_to_key_message_commitment_and_count() {
     let cfg = P.config();
-    let (cl, w) = load_claim(0);
+    let (cl, w) = load_claim(&MLDSA65, 0);
     let one = std::slice::from_ref(&cl);
     let data = setup(&P, &cfg, one);
     let proof = prove(&cfg, &data, one, &[w.clone()]);
     verify(&cfg, &data.common, one, &proof).unwrap();
-    let (pk, m, _) = rec(0);
+    let (pk, m, _) = rec(&MLDSA65, 0);
     let flip = |b: &[u8], at: usize| {
         let mut v = b.to_vec();
         v[at] ^= 1;
@@ -273,7 +297,7 @@ fn proof_is_bound_to_key_message_commitment_and_count() {
         (pk.to_vec(), flip(m, 0), w1.clone()),
         (flip(pk, 100), m.to_vec(), w1.clone()),
         (flip(pk, 0), m.to_vec(), w1.clone()),
-        (rec(1).0.to_vec(), m.to_vec(), w1.clone()),
+        (rec(&MLDSA65, 1).0.to_vec(), m.to_vec(), w1.clone()),
         (pk.to_vec(), m.to_vec(), flip(&w1, 0)),
         (pk.to_vec(), m.to_vec(), flip(&w1, 767)),
     ] {
@@ -285,17 +309,29 @@ fn proof_is_bound_to_key_message_commitment_and_count() {
     let data2 = setup(&P, &cfg, &two);
     assert!(verify(&cfg, &data2.common, &two, &proof).is_err());
     // Two signatures in the wrong order.
-    let (c1, w1) = load_claim(1);
-    let pr = prove(&cfg, &data2, &[cl.clone(), c1.clone()], &[w, w1]);
+    let (c1, w1) = load_claim(&MLDSA65, 1);
+    let pr = prove(&cfg, &data2, &[cl.clone(), c1.clone()], &[w.clone(), w1]);
     verify(&cfg, &data2.common, &[cl.clone(), c1.clone()], &pr).unwrap();
-    assert!(verify(&cfg, &data2.common, &[c1, cl], &pr).is_err());
+    assert!(verify(&cfg, &data2.common, &[c1, cl.clone()], &pr).is_err());
+    // Mixed parameter sets: order still matters, and a proof for one set says
+    // nothing about the other.
+    let (d, wd) = load_claim(&MLDSA87, 0);
+    let mixed = [cl.clone(), d.clone()];
+    let dm = setup(&P, &cfg, &mixed);
+    let pm = prove(&cfg, &dm, &mixed, &[w, wd]);
+    verify(&cfg, &dm.common, &mixed, &pm).unwrap();
+    assert!(verify(&cfg, &dm.common, &[d.clone(), cl.clone()], &pm).is_err());
+    let d87 = setup(&P, &cfg, std::slice::from_ref(&d));
+    assert!(verify(&cfg, &d87.common, std::slice::from_ref(&d), &proof).is_err());
 }
 
 /// Real proofs from a prover that holds one bad signature in a batch.
 #[test]
 fn one_bad_signature_spoils_the_batch() {
     let cfg = P.config();
-    let (sts, wits): (Vec<_>, Vec<_>) = (0..4).map(load_claim).unzip();
+    // Two of each parameter set.
+    let (sts, wits): (Vec<_>, Vec<_>) =
+        (0..4).map(|i| load_claim(&SCHEMES[i / 2], i)).unzip();
     let data = setup(&P, &cfg, &sts);
     verify(&cfg, &data.common, &sts, &prove(&cfg, &data, &sts, &wits)).unwrap();
     // Counts that are not powers of two leave unused rows.
@@ -306,6 +342,7 @@ fn one_bad_signature_spoils_the_batch() {
     for (i, f) in [
         (0usize, Box::new(|w: &mut Witness| w.z[2][7] -= 1) as Box<dyn Fn(&mut Witness)>),
         (1, Box::new(|w| w.h[3][9] ^= 1)),
+        (2, Box::new(|w| w.z[6][255] += 1)),
         (3, Box::new(|w| w.z[0][0] = 600_000)),
     ] {
         let mut bad = wits.clone();
@@ -328,7 +365,7 @@ fn one_bad_signature_spoils_the_batch() {
 #[test]
 fn damaged_proofs_are_refused() {
     let cfg = P.config();
-    let (cl, w) = load_claim(0);
+    let (cl, w) = load_claim(&MLDSA65, 0);
     let sts = [cl];
     let data = setup(&P, &cfg, &sts);
     let bytes = postcard::to_allocvec(&prove(&cfg, &data, &sts, &[w])).unwrap();

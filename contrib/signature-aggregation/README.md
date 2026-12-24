@@ -3,18 +3,20 @@
 Research code. It is not part of the node, nobody has reviewed it, and nothing
 may rely on it.
 
-It produces one STARK proof that a batch of real ML-DSA-65 signatures verifies
+It produces one STARK proof that a batch of real ML-DSA-65 and ML-DSA-87
+signatures verifies
 under given public keys and messages. It uses only hash functions and has no
 trusted setup. The proof system is Plonky3 0.8, unmodified; the constraints in
 `src/airs.rs` are ours.
 
 ## How a signature is replaced
 
-A signature is `(c_tilde, z, h)`, 3,309 bytes. It is replaced by the 768-byte
-commitment `w1` that verification computes anyway, plus one proof for the whole
+A signature is `(c_tilde, z, h)`: 3,309 bytes for ML-DSA-65, 4,627 for
+ML-DSA-87. It is replaced by the commitment `w1` (768 or 1,024 bytes) that verification computes anyway, plus one proof for the whole
 batch. From `w1` the verifier recomputes `c_tilde = H(mu || w1)` and the
 challenge `c` with ordinary hashing. The proof shows that the prover knows `z`
-with every coefficient in range and a hint `h` of weight at most 55 with
+with every coefficient in range and a hint `h` of weight at most omega (55 or
+75) with
 `UseHint(h, A z - c t1 2^d) = w1`. Such a pair exists exactly when a valid
 signature with that commitment exists, so nothing is lost, and no hash function
 has to be proven. Keys and messages stay public and stay in the block.
@@ -24,14 +26,15 @@ because of the hash table; for the block sizes allowed here this one is smaller.
 
 ## Run
 
-    cargo run --release --bin qsagg -- 64          # signatures
+    cargo run --release --bin qsagg -- 64          # ML-DSA-65 signatures
+    cargo run --release --bin qsagg -- 64+16       # plus 16 ML-DSA-87 signatures
     cargo run --release --bin qsagg -- 64 3 75 16  # blowup 2^3, queries, grinding bits
     cargo run --release --bin security             # security estimate
     cargo test --release
 
-`QSAGG_VECTORS` points to another vector file. `vectors.bin` holds 16 records of
-key (1952), message (32), signature (3309), made with the node's own ML-DSA code
-(`gen_vectors.c`). Larger batches repeat them.
+`vectors.bin` and `vectors87.bin` hold 16 records each of key, message (32
+bytes) and signature, made with the node's own ML-DSA code (`gen_vectors.c`,
+which builds either set). Larger batches repeat them.
 
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
@@ -45,8 +48,18 @@ key (1952), message (32), signature (3309), made with the node's own ML-DSA code
 With blowup 4 and 120 queries (also 128 bits by the same calculator), 700
 signatures need 6.8 GB and 12.6 s, and give 0.99 MB + 0.54 MB = 1.53 MB.
 
-About 700 is the most a 4,000,000-weight block holds. Checking includes
-expanding the keys. Checking plain signatures takes about 0.14 ms each, so 0.1 s
+Both parameter sets in one batch, blowup 8:
+
+| Signatures (65 + 87) | Proof + commitments | Plain signatures | Proving | Memory |
+|---|---|---|---|---|
+| 256 + 32 | 1.13 MB | 1.00 MB | 9.6 s | 5.3 GB |
+| 600 + 60 | 1.46 MB | 2.26 MB | 24 s | 12.8 GB |
+
+A second parameter set costs about 0.3 MB of extra proof, because it has its
+own tables.
+
+About 700 is the most a 4,000,000-weight block holds. Checking does not include
+expanding the keys from their bytes, about 0.25 ms per key. Checking plain signatures takes about 0.14 ms each, so 0.1 s
 for 700: the proof saves space, not time.
 
 "128-bit settings" is the estimate of the library's own security calculator
@@ -58,7 +71,7 @@ with the published bounds it implements, not mistakes in our constraints.
 * It only saves space above roughly 240 signatures in a block.
 * Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
   depending on the size and memory trade-off chosen.
-* Only ML-DSA-65. No ML-DSA-87 and no SLH-DSA.
+* No SLH-DSA, so not the recovery keys or the second key of a vault.
 * No connection to blocks, transactions, relay or the C++ node.
 
 ## Evidence so far

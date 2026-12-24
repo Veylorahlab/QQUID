@@ -30,23 +30,50 @@ fn put_bits(row: &mut [F], v: i64, at: u32) {
     }
 }
 
+/// Traces in the order of `QAir::all`.
 pub fn generate(claims: &[Claim], wits: &[Witness]) -> Vec<RowMajorMatrix<F>> {
-    let n = claims.len();
-    assert_eq!(n, wits.len());
-    let zt = zetas();
+    assert_eq!(claims.len(), wits.len());
     let mut ct = Counts {
         r12: vec![0; 4096],
         r16: vec![0; 65536],
     };
-    let ntt_h = (n * POLYS * NTT_ROWS).next_power_of_two();
-    let mut sigt = F::zero_vec((n * 256).next_power_of_two() * sig::WIDTH);
+    let mut out = Vec::new();
+    for s in SCHEMES {
+        let (cl, ws): (Vec<&Claim>, Vec<&Witness>) =
+            claims.iter().zip(wits).filter(|(c, _)| c.st.s == s).unzip();
+        if !cl.is_empty() {
+            let (a, b) = generate_scheme(&s, &cl, &ws, &mut ct);
+            out.push(a);
+            out.push(b);
+        }
+    }
+    let col = |v: &[u64]| RowMajorMatrix::new(v.iter().map(|&x| F::from_u64(x)).collect(), 1);
+    out.push(col(&ct.r12));
+    out.push(col(&ct.r16));
+    out
+}
+
+fn generate_scheme(
+    sc: &Scheme,
+    claims: &[&Claim],
+    wits: &[&Witness],
+    ct: &mut Counts,
+) -> (RowMajorMatrix<F>, RowMajorMatrix<F>) {
+    let n = claims.len();
+    let zt = zetas();
+    let lay = SigLayout::new(sc);
+    let width = lay.width();
+    let polys = polys(sc);
+    let zb = sc.z_bound();
+    let ntt_h = (n * polys * NTT_ROWS).next_power_of_two();
+    let mut sigt = F::zero_vec((n * 256).next_power_of_two() * width);
     let mut nttt = F::zero_vec(ntt_h * nt::WIDTH);
 
     for (s, (cl, w)) in claims.iter().zip(wits).enumerate() {
         let wv = compute_w(&cl.st, w, &cl.c);
 
         // Transform inputs, as the constraint system represents them.
-        let mut inputs: Vec<Poly> = Vec::with_capacity(POLYS);
+        let mut inputs: Vec<Poly> = Vec::with_capacity(polys);
         for p in &w.z {
             inputs.push(p.map(|x| (x + Q as i64) as u64));
         }
@@ -56,30 +83,29 @@ pub fn generate(claims: &[Claim], wits: &[Witness]) -> Vec<RowMajorMatrix<F>> {
                 (r1 * ALPHA + r0 + Q as i64) as u64
             }));
         }
-        let mut outs = Vec::with_capacity(POLYS);
+        let mut outs = Vec::with_capacity(polys);
         for (pi, p) in inputs.iter().enumerate() {
-            let at = (s * POLYS + pi) * NTT_ROWS * nt::WIDTH;
-            outs.push(fill_ntt(&mut nttt[at..][..NTT_ROWS * nt::WIDTH], p, &zt, &mut ct));
+            let at = (s * polys + pi) * NTT_ROWS * nt::WIDTH;
+            outs.push(fill_ntt(&mut nttt[at..][..NTT_ROWS * nt::WIDTH], p, &zt, ct));
         }
 
         let mut hc = 0u64;
         for j in 0..N {
-            use sig::*;
-            let row = &mut sigt[(s * 256 + j) * WIDTH..][..WIDTH];
-            for i in 0..L {
-                let v = &mut row[Z + i * ZW..][..ZW];
-                let z = w.z[i][j] + Z_BOUND;
-                let z2 = z + (1 << 20) - 1 - 2 * Z_BOUND;
+            let row = &mut sigt[(s * 256 + j) * width..][..width];
+            for i in 0..sc.l {
+                let v = &mut row[lay.z(i)..][..ZW];
+                let z = w.z[i][j] + zb;
+                let z2 = z + (1 << 20) - 1 - 2 * zb;
                 v[0] = u(z & 0xffff);
                 put_bits(&mut v[1..5], z, 16);
                 v[5] = u(z2 & 0xffff);
                 put_bits(&mut v[6..10], z2, 16);
                 bump(&mut ct.r16, z & 0xffff);
                 bump(&mut ct.r16, z2 & 0xffff);
-                row[ZH + i] = F::from_u64(outs[i][j]);
+                row[lay.zh(i)] = F::from_u64(outs[i][j]);
             }
-            for i in 0..K {
-                let v = &mut row[W + i * WW..][..WW];
+            for i in 0..sc.k {
+                let v = &mut row[lay.w(i)..][..WW];
                 let (r1, r0) = decompose(wv[i][j]);
                 let pos = (r0 > 0) as i64;
                 let sv = if pos == 1 { r0 - 1 } else { -r0 };
@@ -99,30 +125,24 @@ pub fn generate(claims: &[Claim], wits: &[Witness]) -> Vec<RowMajorMatrix<F>> {
                 v[W_E] = u(e);
                 v[W_H] = u(h);
                 v[W_HD] = u(h * (2 * pos - 1));
-                row[WH + i] = F::from_u64(outs[L + i][j]);
+                row[lay.wh(i)] = F::from_u64(outs[sc.l + i][j]);
 
-                let mut acc = -(cl.u_hat[i][j] as i64) - outs[L + i][j] as i64;
-                for l in 0..L {
+                let mut acc = -(cl.u_hat[i][j] as i64) - outs[sc.l + i][j] as i64;
+                for l in 0..sc.l {
                     acc += (cl.st.a_hat[i][l][j] * outs[l][j]) as i64;
                 }
                 let kap = acc.div_euclid(Q as i64) + KAPPA_OFF as i64;
-                row[KAP + 2 * i] = u(kap & 0xffff);
-                row[KAP + 2 * i + 1] = u(kap >> 16);
+                row[lay.kap(i)] = u(kap & 0xffff);
+                row[lay.kap(i) + 1] = u(kap >> 16);
                 bump(&mut ct.r16, kap & 0xffff);
                 bump(&mut ct.r16, kap >> 16);
             }
-            row[HC] = F::from_u64(hc);
+            row[lay.hc()] = F::from_u64(hc);
         }
-        bump(&mut ct.r12, OMEGA as i64 - hc as i64);
+        bump(&mut ct.r12, sc.omega as i64 - hc as i64);
     }
 
-    let col = |v: &[u64]| RowMajorMatrix::new(v.iter().map(|&x| F::from_u64(x)).collect(), 1);
-    vec![
-        RowMajorMatrix::new(sigt, sig::WIDTH),
-        RowMajorMatrix::new(nttt, nt::WIDTH),
-        col(&ct.r12),
-        col(&ct.r16),
-    ]
+    (RowMajorMatrix::new(sigt, width), RowMajorMatrix::new(nttt, nt::WIDTH))
 }
 
 /// Fills one transform and returns its (unreduced) outputs.

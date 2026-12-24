@@ -1,4 +1,4 @@
-//! Prototype: one STARK proof that a batch of ML-DSA-65 signatures verifies.
+//! Prototype: one STARK proof that a batch of ML-DSA signatures verifies.
 //!
 //! Research code. It has not been reviewed and must not guard anything.
 
@@ -71,7 +71,7 @@ impl Params {
         let mmcs = ValMmcs::new(FieldHash::new(hash), Compress::new(hash), 0);
         let fri = self.fri(ChallengeMmcs::new(mmcs.clone()));
         let pcs = Pcs::new(Radix2DitParallel::default(), mmcs, fri);
-        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-1".to_vec(), Keccak256Hash {}))
+        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-2".to_vec(), Keccak256Hash {}))
     }
 }
 
@@ -81,7 +81,9 @@ pub fn claims_digest(claims: &[Claim]) -> Vec<Val> {
     let count = (claims.len() as u64).to_le_bytes();
     let mut parts: Vec<&[u8]> = vec![b"quidpay-sigagg-claims", &count];
     let w1: Vec<_> = claims.iter().map(Claim::w1_bytes).collect();
-    for (c, w1) in claims.iter().zip(&w1) {
+    let tags: Vec<[u8; 1]> = claims.iter().map(|c| [c.st.s.k as u8]).collect();
+    for ((c, w1), tag) in claims.iter().zip(&w1).zip(&tags) {
+        parts.push(tag);
         parts.push(&c.st.pk);
         parts.push(&c.st.mu);
         parts.push(w1);
