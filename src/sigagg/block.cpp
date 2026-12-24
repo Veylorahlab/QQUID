@@ -283,7 +283,7 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
 }
 
 bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
-                     CBlock& proved, std::string& error)
+                     CBlock& proved, std::string& error, Profile profile)
 {
     BlockSignatures sigs;
     if (!CollectBlockSignatures(block, undo, flags, sigs, error)) return false;
@@ -293,7 +293,7 @@ bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int f
     }
     std::vector<unsigned char> proof, claims_bytes;
     std::vector<Claim> claims;
-    if (!Prove(sigs.mldsa, proof, claims_bytes) || !DecodeClaims(claims_bytes, claims)) {
+    if (!Prove(sigs.mldsa, proof, claims_bytes, profile) || !DecodeClaims(claims_bytes, claims)) {
         error = "proving failed";
         return false;
     }

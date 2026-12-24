@@ -28,8 +28,8 @@ fn main() {
         None => (counts.parse().unwrap(), 0),
     };
     let p = Params {
-        log_blowup: arg(2, 3),
-        queries: arg(3, 75),
+        log_blowup: arg(2, 2),
+        queries: arg(3, 120),
         query_pow: arg(4, 16),
         log_arity: arg(5, 3),
         log_final: arg(6, 0),

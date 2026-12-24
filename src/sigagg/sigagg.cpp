@@ -24,7 +24,8 @@ std::vector<unsigned char> TakeBuffer(uint8_t* ptr, size_t len)
 
 bool Prove(const std::vector<SignedMessage>& sigs,
            std::vector<unsigned char>& proof,
-           std::vector<unsigned char>& claims)
+           std::vector<unsigned char>& claims,
+           Profile profile)
 {
     std::vector<unsigned char> in;
     for (const auto& s : sigs) {
@@ -36,7 +37,7 @@ bool Prove(const std::vector<SignedMessage>& sigs,
     }
     uint8_t *p{nullptr}, *c{nullptr};
     size_t pl{0}, cl{0};
-    if (qsagg_prove(in.data(), in.size(), &p, &pl, &c, &cl) != 1) return false;
+    if (qsagg_prove(in.data(), in.size(), static_cast<int>(profile), &p, &pl, &c, &cl) != 1) return false;
     proof = TakeBuffer(p, pl);
     claims = TakeBuffer(c, cl);
     return true;

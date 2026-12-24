@@ -29,7 +29,7 @@ fn load(s: &Scheme, i: usize) -> (Statement, Witness) {
     (Statement::new(pk, m).unwrap(), Witness::decode(s, sig).unwrap())
 }
 
-const P: Params = Params { log_blowup: 3, queries: 75, query_pow: 16, log_arity: 3, log_final: 0 };
+const P: Params = Params { log_blowup: 2, queries: 120, query_pow: 16, log_arity: 3, log_final: 0 };
 
 /// Evaluates every constraint and every bus directly, without a proof.
 /// Returns the first table or bus that objects.
@@ -423,15 +423,39 @@ fn decomposition_is_unique_for_every_residue() {
 /// The C entry point: the valid case, and garbage of every shape.
 #[test]
 fn c_interface_refuses_garbage() {
-    use qsagg::ffi::{NETWORK_PARAMS, encode_claims, parse_claims, verify_bytes};
+    use qsagg::ffi::{NETWORK_PARAMS, PROFILES, encode_claims, parse_claims, proof_bytes, prove_bytes, verify_bytes};
     let cfg = NETWORK_PARAMS.config();
     let (cl, w): (Vec<_>, Vec<_>) = (0..2).map(|i| load_claim(&SCHEMES[i], i)).unzip();
     let msgs: Vec<&[u8]> = (0..2).map(|i| rec(&SCHEMES[i], i).1).collect();
     let claims = encode_claims(&cl, &msgs);
     assert_eq!(parse_claims(&claims).unwrap().len(), 2);
     let data = setup(&NETWORK_PARAMS, &cfg, &cl);
-    let proof = postcard::to_allocvec(&prove(&cfg, &data, &cl, &w)).unwrap();
+    let raw = prove(&cfg, &data, &cl, &w);
+    let proof = proof_bytes(1, &raw).unwrap();
     assert!(verify_bytes(&proof, &claims));
+    // The settings byte is bound: the same proof under the other settings, or
+    // under an unknown number, is refused.
+    for id in [0u8, 2, 255] {
+        assert!(!verify_bytes(&proof_bytes(id, &raw).unwrap(), &claims));
+    }
+    assert!(!verify_bytes(&postcard::to_allocvec(&raw).unwrap(), &claims));
+    // Both settings prove and check through the byte interface.
+    for id in 0..PROFILES.len() as u8 {
+        let mut input = Vec::new();
+        for i in 0..2 {
+            let (pk, msg, sig) = rec(&SCHEMES[i], i);
+            input.push(SCHEMES[i].name.parse::<u8>().unwrap());
+            input.extend_from_slice(pk);
+            input.extend_from_slice(&(msg.len() as u32).to_le_bytes());
+            input.extend_from_slice(msg);
+            input.extend_from_slice(sig);
+        }
+        let (p, c) = prove_bytes(&input, id).unwrap();
+        assert_eq!(p[0], id);
+        assert_eq!(c, claims);
+        assert!(verify_bytes(&p, &c));
+    }
+    assert!(prove_bytes(&[65], 2).is_none());
     let mut rng = StdRng::seed_from_u64(4);
     for _ in 0..200 {
         let mut c = claims.clone();

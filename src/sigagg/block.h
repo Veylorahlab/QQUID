@@ -56,7 +56,7 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
 //! coinbase output, and updates the witness commitment and merkle root. The
 //! proof of work must be redone afterwards. undo holds the spent outputs.
 bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
-                     CBlock& proved, std::string& error);
+                     CBlock& proved, std::string& error, Profile profile = Profile::LOW_MEMORY);
 
 } // namespace sigagg
 

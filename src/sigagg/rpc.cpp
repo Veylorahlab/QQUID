@@ -182,6 +182,7 @@ RPCHelpMan makeprovedblock()
         "and its hash in a coinbase output. On regtest it also redoes the proof of work.\n",
         {
             {"block", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The block with full signatures"},
+            {"compact", RPCArg::Type::BOOL, RPCArg::Default{false}, "Make a smaller proof using about twice the memory"},
         },
         RPCResult{RPCResult::Type::OBJ, "", "", {
             {RPCResult::Type::STR_HEX, "block", "The proved block"},
@@ -228,7 +229,8 @@ RPCHelpMan makeprovedblock()
             CBlock proved;
             std::string error;
             const auto t0{std::chrono::steady_clock::now()};
-            if (!sigagg::MakeProvedBlock(block, undo, flags, proved, error)) {
+            const auto profile{!request.params[1].isNull() && request.params[1].get_bool() ? sigagg::Profile::COMPACT : sigagg::Profile::LOW_MEMORY};
+            if (!sigagg::MakeProvedBlock(block, undo, flags, proved, error, profile)) {
                 throw JSONRPCError(RPC_MISC_ERROR, error);
             }
             const double secs{std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()};

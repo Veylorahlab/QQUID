@@ -9,9 +9,18 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use crate::mldsa::{Claim, MLDSA65, MLDSA87, Statement};
 use crate::{Params, Proof};
 
-/// Settings the network would fix by rule. Prototype values.
-pub const NETWORK_PARAMS: Params =
-    Params { log_blowup: 3, queries: 75, query_pow: 16, log_arity: 3, log_final: 0 };
+/// Settings the network would allow, by number. Both reach 128 bits by the
+/// library's proven estimate (`src/bin/security.rs`).
+/// 0: compact proofs, about twice the prover memory.
+/// 1: low memory, proofs about 30% larger, faster to make.
+pub const PROFILES: [Params; 2] = [
+    Params { log_blowup: 3, queries: 75, query_pow: 16, log_arity: 3, log_final: 0 },
+    Params { log_blowup: 2, queries: 120, query_pow: 16, log_arity: 3, log_final: 0 },
+];
+
+/// The settings a prover uses unless told otherwise.
+pub const DEFAULT_PROFILE: u8 = 1;
+pub const NETWORK_PARAMS: Params = PROFILES[DEFAULT_PROFILE as usize];
 
 /// Parses the claim list. `None` on any malformed input.
 pub fn parse_claims(mut b: &[u8]) -> Option<Vec<Claim>> {
@@ -53,9 +62,11 @@ pub fn encode_claims(claims: &[Claim], msgs: &[&[u8]]) -> Vec<u8> {
 pub fn verify_bytes(proof: &[u8], claims: &[u8]) -> bool {
     catch_unwind(AssertUnwindSafe(|| {
         let Some(claims) = parse_claims(claims) else { return false };
+        let Some((&id, proof)) = proof.split_first() else { return false };
+        let Some(params) = PROFILES.get(id as usize) else { return false };
         let Ok(proof) = postcard::from_bytes::<Proof>(proof) else { return false };
-        let cfg = NETWORK_PARAMS.config();
-        let data = crate::setup(&NETWORK_PARAMS, &cfg, &claims);
+        let cfg = params.config();
+        let data = crate::setup(params, &cfg, &claims);
         crate::verify(&cfg, &data.common, &claims, &proof).is_ok()
     }))
     .unwrap_or(false)
@@ -85,7 +96,8 @@ pub unsafe extern "C" fn qsagg_verify(
 /// key, 4-byte little-endian message length, message, signature. Returns the
 /// proof and the claims, or `None` if the input is malformed. A signature that
 /// does not verify still gives a proof, which the checker then refuses.
-pub fn prove_bytes(input: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+pub fn prove_bytes(input: &[u8], profile: u8) -> Option<(Vec<u8>, Vec<u8>)> {
+    let params = PROFILES.get(profile as usize)?;
     use crate::mldsa::{Witness, commitment};
     let mut b = input;
     let (mut claims, mut wits, mut msgs) = (Vec::new(), Vec::new(), Vec::new());
@@ -112,10 +124,17 @@ pub fn prove_bytes(input: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
     if claims.is_empty() {
         return None;
     }
-    let cfg = NETWORK_PARAMS.config();
-    let data = crate::setup(&NETWORK_PARAMS, &cfg, &claims);
+    let cfg = params.config();
+    let data = crate::setup(params, &cfg, &claims);
     let proof = crate::prove(&cfg, &data, &claims, &wits);
-    Some((postcard::to_allocvec(&proof).ok()?, encode_claims(&claims, &msgs)))
+    Some((proof_bytes(profile, &proof)?, encode_claims(&claims, &msgs)))
+}
+
+/// A proof as bytes: the settings number, then the serialised proof.
+pub fn proof_bytes(profile: u8, proof: &Proof) -> Option<Vec<u8>> {
+    let mut v = vec![profile];
+    v.extend(postcard::to_allocvec(proof).ok()?);
+    Some(v)
 }
 
 fn leak(v: Vec<u8>, out: *mut *mut u8, len: *mut usize) {
@@ -135,16 +154,17 @@ fn leak(v: Vec<u8>, out: *mut *mut u8, len: *mut usize) {
 pub unsafe extern "C" fn qsagg_prove(
     input: *const u8,
     input_len: usize,
+    profile: i32,
     proof: *mut *mut u8,
     proof_len: *mut usize,
     claims: *mut *mut u8,
     claims_len: *mut usize,
 ) -> i32 {
-    if input.is_null() || input_len == 0 {
+    if input.is_null() || input_len == 0 || !(0..PROFILES.len() as i32).contains(&profile) {
         return 0;
     }
     let data = unsafe { std::slice::from_raw_parts(input, input_len) };
-    match catch_unwind(|| prove_bytes(data)).ok().flatten() {
+    match catch_unwind(|| prove_bytes(data, profile as u8)).ok().flatten() {
         Some((p, c)) => {
             leak(p, proof, proof_len);
             leak(c, claims, claims_len);

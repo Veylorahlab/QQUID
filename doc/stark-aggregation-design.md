@@ -142,6 +142,11 @@ to fork, so this costs nothing in compatibility):
   weight went from 34,939 to 850,468, so a proof only pays for itself in
   blocks with a few hundred ML-DSA signatures.
 
+Prover memory: the network accepts proofs made with either of two
+128-bit settings, named by the proof's first byte. The low-memory setting
+(the default) needs 6.8 GB for a full 4,000,000-weight block instead of
+11.8 GB, proves in 14 s instead of 22 s, and its proof is about 30% larger.
+
 What this needs before it could go on mainnet: the proof library in every
 build (today only `-DWITH_SIGAGG=ON` builds can check proved blocks; others
 reject them, which would split the network), parallel script checks for

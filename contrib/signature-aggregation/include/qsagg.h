@@ -12,8 +12,12 @@ extern "C" {
 /* 1 if the proof is valid for the claims, else 0. */
 int qsagg_verify(const uint8_t *proof, size_t proof_len, const uint8_t *claims, size_t claims_len);
 
+/* Proof settings: 0 compact proofs (more memory), 1 low memory (larger proofs). */
+#define QSAGG_PROFILE_COMPACT 0
+#define QSAGG_PROFILE_LOW_MEMORY 1
+
 /* 1 on success, filling proof and claims (free each with qsagg_free); 0 on malformed input. */
-int qsagg_prove(const uint8_t *input, size_t input_len, uint8_t **proof, size_t *proof_len,
+int qsagg_prove(const uint8_t *input, size_t input_len, int profile, uint8_t **proof, size_t *proof_len,
                 uint8_t **claims, size_t *claims_len);
 
 void qsagg_free(uint8_t *ptr, size_t len);

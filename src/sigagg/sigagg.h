@@ -23,11 +23,16 @@ struct SignedMessage {
     std::vector<unsigned char> sig;
 };
 
+//! Proof settings, both 128-bit: compact proofs need about twice the memory
+//! (about 12 GB for 700 ML-DSA-65 signatures against 7 GB).
+enum class Profile : int { COMPACT = 0, LOW_MEMORY = 1 };
+
 //! One proof for all signatures, plus the claims (keys, messages and
 //! commitments) it must be checked against. False on malformed input.
 bool Prove(const std::vector<SignedMessage>& sigs,
            std::vector<unsigned char>& proof,
-           std::vector<unsigned char>& claims);
+           std::vector<unsigned char>& claims,
+           Profile profile = Profile::LOW_MEMORY);
 
 //! True only if the proof is valid for the claims.
 bool Verify(std::span<const unsigned char> proof, std::span<const unsigned char> claims);

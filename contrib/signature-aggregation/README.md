@@ -38,7 +38,8 @@ which builds either set). Larger batches repeat them.
 
 ## C interface
 
-The library also builds as `libqsagg.a` with one function the node can call:
+The library also builds as `libqsagg.a` with functions the node can call
+(`include/qsagg.h`), including:
 
     int qsagg_verify(const uint8_t *proof, size_t proof_len,
                      const uint8_t *claims, size_t claims_len);
@@ -73,7 +74,8 @@ The same option adds two hidden research RPCs to `quidpayd`:
   `test/functional/feature_sigagg_proved_block.py` makes one, sends it to a
   second node over the network, and checks that a changed proof, a missing
   commitment, short forms without a proof, two commitments and a changed
-  short form are refused.
+  short form are refused. `makeprovedblock <block> true` uses the compact
+  setting; the test mines one block of each kind.
 
 `test/functional/feature_sigagg_block.py` mines a block with ML-DSA-65
 spends and vault spends (ML-DSA-87 plus SLH-DSA) and checks that the proof is
@@ -84,7 +86,8 @@ to check. The block was 47,107 bytes, its stripped form 32,318 bytes. A
 changed commitment, a changed key tag, a full block in place of the
 stripped one and a damaged proof are refused. It skips on a node built
 without the option. The proof does not cover the block's witness
-commitment; see "Found limitation" in doc/stark-aggregation-design.md.
+commitment; see "Found limitation" in doc/stark-aggregation-design.md, and
+proved blocks below for the fix.
 
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
@@ -95,8 +98,21 @@ commitment; see "Found limitation" in doc/stark-aggregation-design.md.
 | 256 | 602 kB | 799 kB | 847 kB | 9.2 s | 0.13 s | 4.8 GB |
 | 700 | 655 kB | 1.19 MB | 2.32 MB | 22 s | 0.45 s | 11.8 GB |
 
-With blowup 4 and 120 queries (also 128 bits by the same calculator), 700
-signatures need 6.8 GB and 12.6 s, and give 0.99 MB + 0.54 MB = 1.53 MB.
+That is the compact setting (number 0). The low-memory setting (number 1,
+blowup 4, 120 queries, also 128 bits by the same calculator) is now the
+default for provers; the checker accepts both, and the first byte of a proof
+says which one it uses:
+
+| Signatures | Proof | Proof + commitments | Plain signatures | Proving | Checking | Memory |
+|---|---|---|---|---|---|---|
+| 64 | 816 kB | 866 kB | 212 kB | 1.6 s | 0.03 s | 0.7 GB |
+| 256 | 912 kB | 1.11 MB | 847 kB | 5.7 s | 0.06 s | 2.7 GB |
+| 700 | 982 kB | 1.52 MB | 2.32 MB | 14 s | 0.30 s | 6.8 GB |
+| 1024 | 1.01 MB | 1.80 MB | 3.39 MB | 20 s | 0.30 s | 11.0 GB |
+
+So a full 4,000,000-weight block needs 6.8 GB instead of 11.8 GB, proves
+faster, and its proof is about 30% larger. Compact proofs still pay off above
+about 240 signatures, low-memory ones above about 400.
 
 Both parameter sets in one batch, blowup 8:
 
@@ -118,9 +134,11 @@ with the published bounds it implements, not mistakes in our constraints.
 
 ## What does not work yet
 
-* It only saves space above roughly 240 signatures in a block.
-* Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
-  depending on the size and memory trade-off chosen.
+* It only saves space above roughly 240 (compact) or 400 (low-memory)
+  signatures in a block.
+* Proving a full block needs 6.8 GB (low-memory) or 11.8 GB (compact) and
+  14 to 22 s here. Blocks above 4,000,000 weight need more: 11 GB for 1,024
+  signatures with the low-memory setting.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
 * Proved blocks relay as ordinary blocks; there is no pruning of old
   signatures and no automatic proving in the block template yet.
