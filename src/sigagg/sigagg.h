@@ -1,0 +1,37 @@
+// Copyright (c) 2026 The Quidpay developers
+// Distributed under the MIT software license, see the accompanying
+// file COPYING or http://www.opensource.org/licenses/mit-license.php.
+
+#ifndef QUIDPAY_SIGAGG_SIGAGG_H
+#define QUIDPAY_SIGAGG_SIGAGG_H
+
+#include <cstdint>
+#include <span>
+#include <vector>
+
+//! Research interface to the signature aggregation prototype in
+//! contrib/signature-aggregation. Built only with -DWITH_SIGAGG=ON and not
+//! used by validation.
+namespace sigagg {
+
+enum class Scheme : uint8_t { MLDSA65 = 65, MLDSA87 = 87 };
+
+struct SignedMessage {
+    Scheme scheme;
+    std::vector<unsigned char> pubkey;
+    std::vector<unsigned char> msg;
+    std::vector<unsigned char> sig;
+};
+
+//! One proof for all signatures, plus the claims (keys, messages and
+//! commitments) it must be checked against. False on malformed input.
+bool Prove(const std::vector<SignedMessage>& sigs,
+           std::vector<unsigned char>& proof,
+           std::vector<unsigned char>& claims);
+
+//! True only if the proof is valid for the claims.
+bool Verify(std::span<const unsigned char> proof, std::span<const unsigned char> claims);
+
+} // namespace sigagg
+
+#endif // QUIDPAY_SIGAGG_SIGAGG_H

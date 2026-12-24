@@ -175,6 +175,7 @@ endif()
 
 option(BUILD_BENCH "Build bench_quidpay executable." OFF)
 option(BUILD_FUZZ_BINARY "Build fuzz binary." OFF)
+option(WITH_SIGAGG "Build the signature aggregation research prototype and its test (needs cargo)." OFF)
 option(BUILD_FOR_FUZZING "Build for fuzzing. Enabling this will disable all other targets and override BUILD_FUZZ_BINARY." OFF)
 
 option(INSTALL_MAN "Install man pages." ON)

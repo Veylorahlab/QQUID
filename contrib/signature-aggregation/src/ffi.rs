@@ -80,3 +80,87 @@ pub unsafe extern "C" fn qsagg_verify(
     }
     verify_bytes(slice(proof, proof_len), slice(claims, claims_len)) as i32
 }
+
+/// Makes a proof. Input per signature, in block order: scheme byte, public
+/// key, 4-byte little-endian message length, message, signature. Returns the
+/// proof and the claims, or `None` if the input is malformed. A signature that
+/// does not verify still gives a proof, which the checker then refuses.
+pub fn prove_bytes(input: &[u8]) -> Option<(Vec<u8>, Vec<u8>)> {
+    use crate::mldsa::{Witness, commitment};
+    let mut b = input;
+    let (mut claims, mut wits, mut msgs) = (Vec::new(), Vec::new(), Vec::new());
+    while !b.is_empty() {
+        let s = match b[0] {
+            65 => MLDSA65,
+            87 => MLDSA87,
+            _ => return None,
+        };
+        b = &b[1..];
+        let pk = b.get(..s.pk_bytes())?;
+        b = &b[s.pk_bytes()..];
+        let len = u32::from_le_bytes(b.get(..4)?.try_into().ok()?) as usize;
+        b = &b[4..];
+        let msg = b.get(..len)?;
+        b = &b[len..];
+        let w = Witness::decode(&s, b.get(..s.sig_bytes())?)?;
+        b = &b[s.sig_bytes()..];
+        let st = Statement::new(pk, msg)?;
+        claims.push(Claim::new(st.clone(), &commitment(&st, &w))?);
+        wits.push(w);
+        msgs.push(msg);
+    }
+    if claims.is_empty() {
+        return None;
+    }
+    let cfg = NETWORK_PARAMS.config();
+    let data = crate::setup(&NETWORK_PARAMS, &cfg, &claims);
+    let proof = crate::prove(&cfg, &data, &claims, &wits);
+    Some((postcard::to_allocvec(&proof).ok()?, encode_claims(&claims, &msgs)))
+}
+
+fn leak(v: Vec<u8>, out: *mut *mut u8, len: *mut usize) {
+    let b = v.into_boxed_slice();
+    unsafe {
+        *len = b.len();
+        *out = Box::into_raw(b) as *mut u8;
+    }
+}
+
+/// Returns 1 and fills the four outputs on success; free them with
+/// `qsagg_free`. Returns 0 on malformed input.
+///
+/// # Safety
+/// `input` must be valid for reads of `input_len`; outputs must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qsagg_prove(
+    input: *const u8,
+    input_len: usize,
+    proof: *mut *mut u8,
+    proof_len: *mut usize,
+    claims: *mut *mut u8,
+    claims_len: *mut usize,
+) -> i32 {
+    if input.is_null() || input_len == 0 {
+        return 0;
+    }
+    let data = unsafe { std::slice::from_raw_parts(input, input_len) };
+    match catch_unwind(|| prove_bytes(data)).ok().flatten() {
+        Some((p, c)) => {
+            leak(p, proof, proof_len);
+            leak(c, claims, claims_len);
+            1
+        }
+        None => 0,
+    }
+}
+
+/// Frees a buffer returned by `qsagg_prove`.
+///
+/// # Safety
+/// `ptr` and `len` must come from one output of `qsagg_prove`, freed once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qsagg_free(ptr: *mut u8, len: usize) {
+    if !ptr.is_null() {
+        drop(unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(ptr, len)) });
+    }
+}

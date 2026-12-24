@@ -1,0 +1,25 @@
+/* C interface of the signature aggregation prototype. Research code. */
+#ifndef QSAGG_H
+#define QSAGG_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* 1 if the proof is valid for the claims, else 0. */
+int qsagg_verify(const uint8_t *proof, size_t proof_len, const uint8_t *claims, size_t claims_len);
+
+/* 1 on success, filling proof and claims (free each with qsagg_free); 0 on malformed input. */
+int qsagg_prove(const uint8_t *input, size_t input_len, uint8_t **proof, size_t *proof_len,
+                uint8_t **claims, size_t *claims_len);
+
+void qsagg_free(uint8_t *ptr, size_t len);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

@@ -50,6 +50,12 @@ message, commitment. `examples/c_check.c` calls it from C:
     cargo build --release && cargo run --release --example write_fixture
     gcc examples/c_check.c target/release/libqsagg.a -lpthread -ldl -lm && ./a.out
 
+From the node: configure with `-DWITH_SIGAGG=ON` and build `test_sigagg`. It
+signs with the node's own ML-DSA code (3 ML-DSA-65 and 3 ML-DSA-87), proves and
+checks through `src/sigagg/`, and checks that changed commitments, messages,
+proofs and a forged signature are refused. `qsagg_prove` makes proofs for it.
+The option is off by default and nothing in validation uses it.
+
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
 | Signatures | Proof | Proof + commitments | Plain signatures | Proving | Checking | Memory |
