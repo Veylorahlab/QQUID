@@ -11,7 +11,7 @@ Ashar Iqbal, Independent Blockchain Security Auditor.
 | Rule | Quidpay | Base code |
 | --- | --- | --- |
 | Supply cap | None. Permanent tail emission (see below). `MAX_MONEY` is 200,000,000 QPAY, a per-amount sanity bound only | 21,000,000 cap |
-| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever. Rises in equal steps over the first 1,440 blocks (see Fair launch) | Quarters until zero, 262,800 blocks |
+| Block reward | 40 QPAY, quartering three times on a doubling interval starting at 512,500 blocks, then 0.625 QPAY forever. The full reward applies from block 1 | Quarters until zero, 262,800 blocks |
 | Block time | 60 seconds | 60 seconds |
 | Premine | None. The genesis output is `OP_RETURN` with value 0 | None |
 | Proof of work | yespower 1.0 (N=2048, r=8), personalization `Quidpay-yespower-v1` | yespower 1.0, no personalization |
@@ -19,13 +19,13 @@ Ashar Iqbal, Independent Blockchain Security Auditor.
 | Launch | No block before the launch time; block 1 starts at about 1,200,000 hashes (see Fair launch) | Minimum difficulty from genesis |
 | Merged mining (AuxPoW, scrypt) | Permanently disabled on mainnet and testnet | Planned |
 | Post-quantum rule era | Active from genesis (`nPQRulesStartHeight = 0`) | Tied to AuxPoW activation |
-| Signature schemes | ML-DSA-65/87, **SLH-DSA-SHAKE-128s** (Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted) | Falcon-512 only until AuxPoW |
+| Signature schemes | ML-DSA-65/87, **SLH-DSA-SHAKE-128s/192s/256s** (Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted) | Falcon-512 only until AuxPoW |
 | Default wallet signature | ML-DSA-65 (FIPS 204, category 3); ML-DSA-87 (category 5) by choice | Falcon-512 |
 | Default address type | `bech32pq` (witness v1, SHA-512 script hash) | `bech32` (HASH160) |
-| P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) | ML-KEM-512 |
+| P2P encryption (v2 transport) | ML-KEM-1024 (FIPS 203, category 5) and X25519 together | ML-KEM-512 |
 | Stealth addresses | No (removed before launch, see below) | No |
 | Max block weight | Adaptive: 4,000,000 penalty-free at launch, hard ceiling 16,000,000 (see below) | 6,000,000 fixed |
-| Max standard witness item | 8,192 bytes | 5,000 bytes |
+| Max witness item | 8,192 bytes; exactly 16,225 or 29,793 bytes for an SLH-DSA-192s or -256s signature in a `bech32pq` spend | 5,000 bytes |
 | scriptSig rules | Push-only, minimal pushes, clean stack: consensus from genesis | Relay policy only |
 
 ## Emission schedule
@@ -146,13 +146,13 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
 (behind ML-DSA) are weakened.
 
 - Implementation: `src/pq/slh-dsa/` is pq-code-package/slhdsa-c, copied
-  unchanged (see `VERSION.md` there). `src/pq/slhdsa128s.{h,c}` wraps it.
+  unchanged (see `VERSION.md` there). `src/pq/slhdsa.{h,c}` wraps it.
 - Signing is hedged (fresh randomness per signature). Keys are derived
   deterministically from the PQHD seed like every other scheme.
 - Sizes: public key 32 bytes, signature 7,856 bytes. A one-input payment is
   about 2,150 vbytes. Signing takes about 1 second per input; verifying about 1 ms.
 - Key generation takes about 0.1 s, so SLH-DSA descriptors keep a 50-key
-  lookahead instead of 1,000 (5 keys until the first address is used).
+  lookahead instead of 1,000 (20 keys until the first address is used).
 - Use it: `setpqhdpolicy slh-dsa-128s slh-dsa-128s`, then `getnewaddress`.
 - Slow spends: a wallet spending 50 SLH-DSA coins needs close to a minute to
   sign. Every SLH-DSA spend is noted in the wallet log. `sendtoaddress` and
@@ -162,6 +162,44 @@ only on the SHAKE256 hash function, so it is designed to hold up even if lattice
   slowest of all the schemes. The signature check cost limit (see "Signature
   check cost limit" below) covers it like every other scheme.
 - Tested against the FIPS 205 Python reference (`src/test/slhdsa_tests.cpp`).
+
+### SLH-DSA-192s and SLH-DSA-256s
+
+Two larger parameter sets are accepted from block 0, for holders who want a
+hash-based signature at NIST category 3 or 5.
+
+| | 128s | 192s | 256s |
+| --- | --- | --- | --- |
+| Scheme prefix | `0x0C` | `0x0D` | `0x0E` |
+| NIST category | 1 | 3 | 5 |
+| Public key | 32 bytes | 48 bytes | 64 bytes |
+| Signature | 7,856 bytes | 16,224 bytes | 29,792 bytes |
+| Making a key (test machine) | about 0.14 s | about 0.4 s | about 0.15 s |
+| Signing (test machine) | about 1 s | about 3 s | about 2 s |
+| Verifying (test machine) | about 1 ms | about 2.4 ms | about 2.3 ms |
+| Weight of one check | 4,000 | 8,000 | 8,000 |
+
+- **Element limit.** Script elements may be 8,192 bytes at most. Consensus makes
+  one exception (`CheckWitnessElementSizes` in `src/script/interpreter.cpp`): in
+  the witness of a `bech32pq` (witness v1) input, an item may be exactly 16,225
+  or 29,793 bytes, a signature with its hash type byte. There can be no more
+  such items than there are public keys of that scheme in the script and on the
+  stack. Every other script keeps the 8,192-byte limit, and so does a
+  `bech32pq` script without such a key.
+- **Only in `bech32pq` addresses.** In an older address type the signature would
+  be over the limit and the coins could never be spent. The wallet, the
+  descriptor parser and `createmultisig` therefore refuse these keys there.
+- **Multisig.** An SLH-DSA key is short but slow to check, and the signature
+  check limit counts that. A multisig with too many SLH-DSA keys for its number
+  of signatures (for example 1-of-4 or 2-of-6 with 128s or 192s keys) could not always be spent, so `createmultisig` and descriptors refuse it.
+- **Ask for one:** `getnewaddress "" "bech32pq" "slh-dsa-192s"` or
+  `"slh-dsa-256s"`, or pick it on the Receive tab.
+- **Backups.** The wallet makes these keys when the first address of the type is
+  asked for, not when it is created. After restoring a backup from before that,
+  ask for one address of the type and run `rescanblockchain`.
+- Tests: `slhdsa_tests` (known answers, checked with a second implementation of
+  FIPS 205), `pq_large_signature_tests`, `wallet_slhdsa_large.py`,
+  `feature_pq_mainnet_rules.py`.
 
 ## Choosing a signature scheme per address
 
@@ -173,17 +211,18 @@ single address; this is a wallet choice only.
 | Everyday (default) | ML-DSA-65 | about 1,430 vB | everything, unless you choose otherwise |
 | Large amounts | ML-DSA-87 | about 1,920 vB | larger sums; the largest lattice security margin, higher fees |
 | Long-term savings | SLH-DSA-SHAKE-128s | about 2,090 vB | coins that rarely move; hash-based, slower to sign |
+| Long-term savings, higher strength | SLH-DSA-SHAKE-192s, SLH-DSA-SHAKE-256s | about 4,200 vB, about 7,600 vB | the same, at NIST category 3 or 5 |
 
 - Command line: `getnewaddress "" "bech32pq" "ml-dsa-87"` or
   `"slh-dsa-128s"`; `getrawchangeaddress "bech32pq" "ml-dsa-87"`. Leave the
   scheme out for the default. `setpqhdpolicy` changes the default of a wallet.
-- Graphical wallet: the Receive tab has a list with the three choices above
+- Graphical wallet: the Receive tab has a list with the choices above
   and a one-line explanation of each.
 - Fees: the wallet sizes each input from its own scheme before signing, so the
   fee follows the real size. One transaction can spend coins of different
   schemes together.
 - Keys: every scheme is derived from the same wallet seed, on its own path.
-- **Backups.** Every wallet holds receive and change keys for all three
+- **Backups.** Every wallet holds receive and change keys for the first three
   choices from the moment it is created, so a backup made at any time restores
   the coins of all three, with no extra step. A wallet made by an earlier
   version gets the missing ones added the next time it is opened. Only an
@@ -191,8 +230,9 @@ single address; this is a wallet choice only.
   run `rescanblockchain`.
 - Cost: opening a wallet takes a little longer (about 4 seconds instead of
   about 2.5 on a small test machine). An SLH-DSA choice that has never been
-  used keeps only 5 addresses ready instead of 50, because these keys are slow
-  to make; it grows to 50 once the first address is handed out.
+  used keeps 20 addresses ready instead of 50, because these keys are slow
+  to make; it grows to 50 once the first address is handed out. The keys are
+  made on all processor cores.
 
 `test/functional/wallet_scheme_choice.py` covers all of the above.
 
@@ -221,30 +261,65 @@ the other family holds.
 `test/functional/wallet_vault.py` covers creating, receiving, spending, and
 the refusal of a spend with either signature missing, damaged or duplicated.
 
-### Addresses with a recovery key
+### Recovery keys
 
-`getnewrecoveryaddress` returns a `bech32pq` address whose script is a 1-of-2:
-an ML-DSA-65 key for normal use and an SLH-DSA key as a recovery path, both
-from the wallet's seed. The wallet spends with the ML-DSA-65 key, so a spend
-costs about the same as from an everyday address (the script is 35 bytes
-longer). If lattice signatures are switched off by an emergency upgrade (see
-[quantum-emergency-plan.md](quantum-emergency-plan.md)), the coins can still be
-moved with the SLH-DSA key.
+On mainnet and testnet every new ML-DSA address of the wallet, for receiving and
+for change, has two keys from the wallet's seed: the ML-DSA key and an SLH-DSA
+key as a recovery path. The script is a 1-of-2. The wallet signs with the ML-DSA
+key, so a spend costs about the same as with one key (the script is 36 bytes
+longer, about 9 virtual bytes). If lattice signatures are switched off by an
+emergency upgrade (see [quantum-emergency-plan.md](quantum-emergency-plan.md)),
+the coins can still be moved with the SLH-DSA key.
 
-- It uses the existing script rules; there is no new consensus rule.
-- Trade-off: until such an upgrade, either key can spend. Once both public
+- There is nothing to switch on. `getnewaddress` and the Receive tab give such
+  addresses, and `getnewrecoveryaddress` asks for the ML-DSA-65 kind by name.
+  SLH-DSA addresses need no recovery key, and vault addresses already have both
+  kinds of key.
+- It uses the existing script rules; there is no new consensus rule. The wallet
+  behaviour is `fPQRecoveryKeys` in the chain parameters (regtest:
+  `-pqrecoverykeys`, off by default). The descriptor is
+  `wsh512(multi(1,pqhd(SEED)/10007h/COINh/Sh/Sh/Ch/*h,pqhd(SEED)/10007h/COINh/12h/Sh/Ch/*h))`
+  with S = 10 for ML-DSA-65 or 11 for ML-DSA-87, and C = 1 for change. No key
+  is in two kinds of script.
+- **Trade-off.** Until such an upgrade, either key can spend. Once both public
   keys are on the chain (after the first spend from the address), a break of
-  either scheme is enough to take coins that are sent to the same address
-  again. Do not reuse these addresses.
-- The recovery keys are separate from the vault keys (their own account
-  number in the key path), so no key is shared between the two scripts.
-- This is opt-in: the command above, or "With recovery key" on the Receive
-  tab of the graphical wallet. Everyday addresses from `getnewaddress` do not
-  carry a recovery key yet.
-- The same backup and unlock notes as for vault addresses apply.
+  either scheme is enough to take coins sent to the same address again. Do not
+  reuse addresses. The wallet warns when an address was used before.
+- **Using the recovery key today.** The wallet has no button for it. A release
+  that switches lattice signatures off has to make the wallet sign with the
+  recovery key. That such a spend is valid already is tested.
+- **Key pool.** SLH-DSA keys are slow to make, so a new wallet keeps 20 addresses
+  of each kind ready, and 50 from the second address on (`-keypool` can only
+  lower this). It is also how many unpaid addresses in a row a restore from an
+  old backup steps over. A locked wallet cannot make more keys: it hands out the
+  addresses that are ready, then needs its passphrase.
+- `dumpprivkey` does not work for these addresses, because they have two keys.
+  Back up the wallet file or the seed instead.
+- Wallets made before version 1.1.0 keep the addresses they have. Make a new
+  wallet to get recovery keys.
 
-`test/functional/wallet_recovery_address.py` covers it, including a spend made
-with the SLH-DSA key alone.
+`test/functional/wallet_recovery_default.py` and `wallet_recovery_address.py`
+cover it, including a spend made with the SLH-DSA key alone.
+
+### Warning about used addresses
+
+The wallet says so when an address was used before: when you pay an address you
+have paid already, or when one of your own addresses has received a payment or
+has been spent from. The warning is in the send window and the payment request
+window of the graphical wallet, in `getaddressinfo`, `send` and `sendall`, and in
+`sendtoaddress` and `sendmany` with `verbose=true`. The wallet knows only its own
+transactions, so no warning does not prove that somebody else's address is new.
+`test/functional/wallet_address_reuse.py` tests it.
+
+### As few inputs as possible
+
+Every input carries a signature of 3 kB or more, so the number of inputs decides
+the size and the fee. The wallet pays with the fewest coins that cover the amount
+(largest coins first, compared with the inherited methods). `-fewestinputs=0`
+gives the inherited choice back, which may spend more coins now to save fees
+later. The other side of it is that small coins stay in the wallet; use `sendall`
+to join them when fees are low. `test/functional/wallet_fewest_inputs.py` and
+`coinselector_tests` test it.
 
 ### Room for later address types
 
@@ -321,14 +396,14 @@ Ashar Iqbal, Independent Blockchain Security Auditor, covered these areas
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Spending signatures | Designed to resist known quantum attacks; independently audited | No ECDSA, Schnorr or secp256k1 code exists. Every spend uses a NIST post-quantum scheme. |
+| Spending signatures | Designed to resist known quantum attacks; independently audited | No ECDSA, Schnorr or secp256k1 code exists, and no elliptic-curve signature is ever valid. (X25519 is used as the second half of node encryption, never for coins.) Every spend uses a NIST post-quantum scheme. |
 | Default scheme | Designed to resist known quantum attacks | New wallets use ML-DSA-65 (category 3). ML-DSA-87 (category 5) is offered for large amounts and SLH-DSA for savings. |
-| Backup if lattices fall | Designed to resist known quantum attacks; independently audited | SLH-DSA (hash-based) is available from block 0. Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
+| Backup if lattices fall | Designed to resist known quantum attacks; SLH-DSA-128s independently audited | SLH-DSA (hash-based) is available from block 0, and every everyday address of the wallet has an SLH-DSA recovery key (192s, 256s and the recovery keys were added after the audit). Move funds to SLH-DSA addresses if lattice schemes are ever weakened. |
 | Falcon-512 legacy signing bug | Not accepted on Quidpay; independently audited | The pre-2019 "legacy" Falcon-512 mode is never accepted on Quidpay: strict verification applies from genesis. |
 | Schemes not accepted | Not accepted on Quidpay | Falcon-512 and ML-DSA-44 (NIST categories 1 and 2), and Falcon-1024 (its signing uses floating-point arithmetic, which is hard to make constant-time), are refused by consensus on mainnet and testnet from block 0: a signature for such a key fails the script (`SCRIPT_VERIFY_PQ_STRONG_SCHEMES`, set by `fPQStrongSchemesOnly`). The wallet does not create or offer them. Coins sent to such a key by other software cannot be spent. Regtest keeps every scheme for tests. |
 | Addresses (hashes) | Default type: designed to resist known quantum attacks; independently audited | Default `bech32pq` addresses use SHA-512 script hashes. Older `bech32`/legacy types (160-bit HASH160) are weaker against quantum collision search. On mainnet and testnet the wallet does not issue them, even when asked by name, and change always goes to `bech32pq` (`fPQAddressesOnly`). They remain valid at consensus, so other software can still create them. |
-| Public-key exposure / address reuse | Designed to resist known quantum attacks; independently audited | Post-quantum signatures are designed to stay secure when the public key is visible, so reusing an address does not expose the key to any known attack. An address that has never been spent from keeps its key behind the hash, which is one more layer if a scheme is ever weakened, so the wallet uses a fresh address per payment. See [quantum-emergency-plan.md](quantum-emergency-plan.md). |
-| P2P encryption | Designed to resist known quantum attacks | v2 transport uses ML-KEM-1024. On mainnet and testnet a node accepts and makes encrypted connections only (`-v2only`, on by default): a peer that speaks the plain v1 transport is dropped at its first message, and outbound connections never fall back to v1. Regtest has it off for the inherited tests (`p2p_v2_only.py` tests it). The key exchange is ML-KEM-1024 alone, not a hybrid with a classical curve; peers are not authenticated (same as Bitcoin). |
+| Public-key exposure / address reuse | Designed to resist known quantum attacks; independently audited | Post-quantum signatures are designed to stay secure when the public key is visible, so reusing an address does not expose the key to any known attack. An address that has never been spent from keeps its key behind the hash, which is one more layer if a scheme is ever weakened, so the wallet uses a fresh address per payment and warns when an address was used before (the warning was added after the audit). See [quantum-emergency-plan.md](quantum-emergency-plan.md). |
+| P2P encryption | Designed to resist known quantum attacks | v2 transport uses ML-KEM-1024 and X25519 together. On mainnet and testnet a node accepts and makes encrypted connections only (`-v2only`, on by default): a peer that speaks the plain v1 transport is dropped at its first message, and outbound connections never fall back to v1. Regtest has it off for the inherited tests (`p2p_v2_only.py` tests it). The two shared secrets are hashed together with everything both sides sent (`src/pq/hybrid_kem.h`), so an attacker has to break both to read a recording. Peers are not authenticated (same as Bitcoin), so an active attacker between two nodes is not stopped. Added after the audit of version 1.0.0. |
 | Wallet encryption | Designed to resist known quantum attacks; independently audited | AES-256 with a SHA-512 based key derivation. Grover's algorithm reduces AES-256 to about 128-bit strength, which is the accepted post-quantum target. |
 | Block and transaction hashes | Designed to resist known quantum attacks; independently audited | SHA-256d (256-bit). Quantum collision search is still about 2^85 operations or more. |
 | Mining | Not a risk | Grover could in theory speed up mining quadratically, but quantum hardware is far slower than CPUs at this. It does not let anyone forge or steal coins. |
@@ -502,5 +577,5 @@ watching the network, not by code alone.
 - DNS seeds and fixed seeds (before launch); minimum chain work and assumed-valid block (first release after launch).
 - Run the full functional test suite and fix fallout from the changed defaults.
 - `contrib/devtools/check_pq_vendor.py` expects every PQ component in the frozen
-  PQClean archive; ML-KEM-1024 and SLH-DSA were fetched separately and need
-  manifest support.
+  PQClean archive; SLH-DSA and X25519 were fetched separately and need
+  manifest support. Their origin is in the `VERSION.md` files next to them.

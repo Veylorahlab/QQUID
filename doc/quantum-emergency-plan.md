@@ -64,13 +64,14 @@ taking effect at a block height named in the announcement.
    only through the hash-based recovery key of their address, if the address
    was made with one.
 
-Status of the recovery key: an address with a second, hash-based (SLH-DSA)
-recovery key is made with `getnewrecoveryaddress`, and a vault address
-(`getnewvaultaddress`) already needs an SLH-DSA signature for every spend.
-Everyday addresses from `getnewaddress` do not carry a recovery key yet. Coins
-in such addresses that have not moved by the cut-off would be frozen, which is
-why step 3 needs wide agreement among node operators and miners before it is
-adopted.
+Every ML-DSA address the wallet makes on mainnet has such a recovery key, and a
+vault address (`getnewvaultaddress`) already needs an SLH-DSA signature for every
+spend. Coins at an ML-DSA address without a recovery key (made by other software,
+or by a wallet from before version 1.1.0) that have not moved by the cut-off
+would be frozen, which is why step 3 needs wide agreement among node operators
+and miners before it is adopted. The emergency release also has to make the
+wallet sign with the recovery key; the current release signs with the ML-DSA key
+only.
 
 ## If lattice schemes are weakened
 
@@ -127,14 +128,16 @@ Receive tab choose "Long-term savings (SLH-DSA)".
 - If many people move at once, blocks fill up. The block size limit grows with
   demand, but fees will rise while the rush lasts.
 - SLH-DSA-SHAKE-128s is NIST category 1. It is the lowest of the standard
-  levels, chosen for its smaller signatures. Stronger hash-based levels are
-  planned as a network upgrade.
+  levels, chosen for its smaller signatures. For category 3 or 5 use
+  `"slh-dsa-192s"` or `"slh-dsa-256s"` in step 2. Their signatures are about two
+  and four times as large, and so are the fees.
 
 ### Node connections
 
 - Connections between nodes are encrypted with ML-KEM-1024, which is also a
-  lattice scheme. If lattices are weakened, recorded traffic could be read
-  later. That affects the privacy of node traffic, not the ownership of coins,
+  lattice scheme, and X25519 together. If lattices are weakened, X25519 still
+  protects recorded traffic against anyone without a large quantum computer.
+  Traffic that is read affects the privacy of node traffic, not the ownership of coins,
   because every block and transaction is public anyway.
 
 ## If the hash-based scheme is weakened

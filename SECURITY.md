@@ -52,6 +52,6 @@ This policy covers the Quidpay node software (`quidpayd`, `quidpay-qt`,
 
 - Post-quantum signature schemes (Falcon-512/1024, ML-DSA-44/65/87)
 - PQHD wallet key derivation
-- ML-KEM-1024 P2P transport encryption
+- Hybrid ML-KEM-1024 and X25519 P2P transport encryption
 - Consensus and validation logic
 - RPC interface

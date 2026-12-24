@@ -73,7 +73,7 @@ no such legacy.
 
 ### 3.1 Signature schemes
 
-Quidpay accepts three signature schemes. Each public key carries a one-byte
+Quidpay accepts five signature schemes. Each public key carries a one-byte
 prefix that names its scheme.
 
 | Scheme | Standard | Basis | NIST category | Public key | Signature |
@@ -81,6 +81,8 @@ prefix that names its scheme.
 | **ML-DSA-65** (default) | FIPS 204 | Module lattices | 3 | 1,952 bytes | 3,309 bytes |
 | ML-DSA-87 (large amounts) | FIPS 204 | Module lattices | 5 | 2,592 bytes | 4,627 bytes |
 | **SLH-DSA-SHAKE-128s** (backup) | FIPS 205 | Hash functions only | 1 | 32 bytes | 7,856 bytes |
+| SLH-DSA-SHAKE-192s | FIPS 205 | Hash functions only | 3 | 48 bytes | 16,224 bytes |
+| SLH-DSA-SHAKE-256s | FIPS 205 | Hash functions only | 5 | 64 bytes | 29,792 bytes |
 
 New wallets sign with **ML-DSA-65** for everyday use. **ML-DSA-87**, the
 highest NIST security category, can be chosen for large amounts.
@@ -89,9 +91,11 @@ Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted on Quidpay.
 **SLH-DSA** depends only on the security of the SHAKE256 hash function. If a
 future result weakens lattice problems, the basis of ML-DSA,
 holders can move their savings to SLH-DSA addresses, which would be
-unaffected. SLH-DSA signatures are large and slow to make (about one second
-per input), so it is meant for long-term savings rather than everyday
-payments.
+unaffected. SLH-DSA signatures are large and slow to make (one to three
+seconds per input), so it is meant for long-term savings rather than everyday
+payments. Every ML-DSA address the wallet makes also has an SLH-DSA
+**recovery key**, so that coins can still be moved if lattice signatures are ever
+switched off.
 
 Quidpay applies strict signature verification from genesis. A legacy Falcon-512
 signing mode that the parent code base once allowed is never accepted.
@@ -110,15 +114,16 @@ operations, so these identifiers are not the weak point.
 
 Post-quantum signatures stay secure when the public key is visible, so reusing
 an address does not put the key at risk. The wallet still uses a new address
-for each payment, because reuse links payments together on a public ledger.
+for each payment, because reuse links payments together on a public ledger, and
+warns when an address was used before.
 
 ### 3.3 Encrypted peer-to-peer transport
 
 Nodes connect with an encrypted, authenticated-encryption transport whose key
-exchange uses **ML-KEM-1024** (FIPS 203, category 5). Recorded traffic cannot be
-decrypted later with a quantum computer. As in other peer-to-peer currencies,
-peers are not authenticated by identity, and plain unencrypted connections are
-still allowed for compatibility.
+exchange uses **ML-KEM-1024** (FIPS 203, category 5) and **X25519** together. An
+attacker has to break both to read recorded traffic. As in other peer-to-peer
+currencies, peers are not authenticated by identity. On the main network a node
+makes and accepts encrypted connections only.
 
 ### 3.4 Wallet encryption
 
@@ -254,8 +259,6 @@ node policy, not consensus.
 * **A set launch time.** No block after the genesis block is valid with a
   timestamp before the published launch time, so mining opens for everyone at
   the same moment.
-* **Slow start.** The reward rises in equal steps over the first 1,440 blocks
-  (about one day), so being first by a few minutes is worth very little.
 * **A real starting difficulty.** Block 1 needs about 1.2 million hashes,
   roughly a minute of work for one high-end desktop processor, instead of
   starting almost free. Difficulty can still fall if fewer miners turn up.
@@ -312,7 +315,7 @@ The points below are what users, exchanges and reviewers should know.
 
 ## 10. Conclusion
 
-Quidpay starts where other coins will eventually have to go: no elliptic curves,
+Quidpay starts where other coins will eventually have to go: no elliptic-curve signatures,
 NIST post-quantum signatures from the first block, a hash-based fallback, and
 post-quantum encrypted networking. It keeps what made early proof-of-work coins
 fair, CPU mining and no premine, and adds a permanent tail so that miners are

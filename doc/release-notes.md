@@ -15,7 +15,8 @@ its addresses keep working. Coins mined with 1.0.0 are not carried over.
 
 Quidpay is a CPU-mined, peer-to-peer currency designed to resist known quantum
 attacks from its first block. It is a public ledger, not a privacy coin. The
-independent audit is complete.
+independent audit covered version 1.0.0; the changes since then are to be
+reviewed before launch.
 
 ### Launch
 
@@ -48,7 +49,10 @@ independent audit is complete.
 - Default `bech32pq` addresses commit to a SHA-512 script hash.
 - Change always goes to a `bech32pq` address when that is the wallet's default
   type, whatever address type the recipient uses.
-- Peer-to-peer connections are encrypted with ML-KEM-1024. On mainnet a node
+- SLH-DSA-192s and SLH-DSA-256s are available too, for `bech32pq` addresses.
+  Their signatures are 16 KB and 30 KB.
+- Peer-to-peer connections are encrypted with ML-KEM-1024 and X25519 together,
+  so that both have to be broken to read them. On mainnet a node
   accepts and makes encrypted connections only; there is no fallback to the
   unencrypted v1 transport (`-v2only`, on by default).
 - Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted
@@ -58,13 +62,17 @@ independent audit is complete.
   the older address types, even when one is asked for by name.
 - Vault addresses (`getnewvaultaddress`): a spend needs both an ML-DSA-87
   signature and an SLH-DSA signature. Meant for long-term savings.
-- Addresses with a recovery key (`getnewrecoveryaddress`): spent with an
-  ML-DSA-65 key in normal use, with an SLH-DSA key as a second way to spend.
+- Every new ML-DSA address, for receiving and for change, has an SLH-DSA
+  recovery key as a second way to spend. Normal spends use the ML-DSA key.
+- The wallet warns when an address was used before.
+- The wallet pays with as few coins as possible, which keeps transactions small
+  (`-fewestinputs`, on by default).
 - Witness versions 2 to 16 are reserved for later upgrades, with 64-byte
   programs allowed, so new signature types can be added without a hard fork.
 - [quantum-emergency-plan.md](quantum-emergency-plan.md) says what to do if a
   signature scheme is ever weakened.
-- No ECDSA, Schnorr or secp256k1 code is present.
+- No ECDSA, Schnorr or secp256k1 code is present. X25519 is used in node
+  encryption only.
 
 ### Blocks
 
