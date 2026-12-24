@@ -1,9 +1,9 @@
 # Block-level signature aggregation with STARK proofs: design
 
-**Status: design only.** No aggregation code exists in this repository. The
-one thing that is built and tested is the upgrade path this design relies on
-(see "What is in the code today"). Nothing here should be described as a
-working feature.
+**Status: prototype outside the node.** A research prover and checker for
+ML-DSA-65 and ML-DSA-87 is in `contrib/signature-aggregation` (see "Prototype
+results"). It is not connected to the node, has not been reviewed, and must not
+be described as a working feature.
 
 ## The aim
 
@@ -42,6 +42,34 @@ What this means for Quidpay: blocks come every 60 seconds and are mined on
 ordinary processors. With today's published tools a full block cannot be
 proved inside one block interval on any single machine, and not at all on the
 processors Quidpay miners use.
+
+## Prototype results (December 2026)
+
+Measured on 4 virtual cores at 2.6 GHz, with the proof system's own estimate of
+128-bit security (Plonky3 0.8, Goldilocks field, Keccak commitments):
+
+| Signatures | Proof + commitments | Plain signatures | Proving | Checking | Memory |
+|---|---|---|---|---|---|
+| 64 ML-DSA-65 | 579 kB | 212 kB | 2.3 s | 0.04 s | 1.2 GB |
+| 700 ML-DSA-65 | 1.19 MB | 2.32 MB | 22 s | 0.45 s | 11.8 GB |
+| 600 ML-DSA-65 + 60 ML-DSA-87 | 1.46 MB | 2.26 MB | 24 s | 0.3 s | 12.8 GB |
+
+How it works: each ML-DSA signature is replaced by its commitment `w1` (768 or
+1,024 bytes), which verification computes anyway. Nodes recompute the
+challenge from `w1` with ordinary hashing; the proof shows that a short `z` and
+a light hint exist that lead to that `w1`. No hash function is proven, which is
+why the proof is small. Proving the hashing as well gave 2.6 MB proofs.
+
+What this changes in the plan below: proving a full block on one ordinary
+machine takes tens of seconds, not hours, so Stage A is practical. The saving
+only appears above roughly 240 signatures per proof, and memory use is high.
+
+**Working assumption, open to change: SLH-DSA signatures stay as normal
+signatures.** Only ML-DSA signatures go into the proof. SLH-DSA is used by
+vault spends and recovery spends, which are rare, and proving it would take
+about 2,000 hash steps per signature, making the proof bigger than the
+signatures it replaces. A block may carry plain signatures of any scheme next
+to the proof, so SLH-DSA can be added later without changing the format.
 
 ## Design rules
 
@@ -96,28 +124,24 @@ the unsolved engineering part.
 ## The statement to be proved
 
 For each input covered: given the transaction's signature hash, the public
-key and the signature, the scheme's verification returns "valid", for
-ML-DSA-65, ML-DSA-87 and SLH-DSA-SHAKE-128s as in FIPS 204 and FIPS 205. The
+key and the commitment `w1`, a signature exists that the scheme's verification
+accepts with that commitment, for ML-DSA-65 and ML-DSA-87 as in FIPS 204.
+Under the working assumption above, SLH-DSA signatures are not covered and stay
+in the witness. The
 signature hash itself is computed outside the proof from the transaction and
 is a public input, so the proof covers signature checking only, not script
 rules, amounts or double-spend checks. Nodes still do those themselves.
 
-Both schemes spend most of their work in SHAKE256. ML-DSA also needs
-arithmetic modulo 8,380,417 and its hint and norm checks. The circuit must be
-written and reviewed for exactly these functions; a general virtual machine
-is acceptable for a first measurement only.
+The proof covers the arithmetic modulo 8,380,417, the transforms, and the
+hint and norm checks. The hashing stays outside the proof.
 
 ## Work plan
 
 Each step ends with something that can be measured or reviewed, and the next
 step starts only when it passes.
 
-1. **Measure.** Build a prototype prover outside the node for one ML-DSA-65
-   and one SLH-DSA-SHAKE-128s verification in an existing STARK virtual
-   machine. Record proving time on a processor and on a graphics card, proof
-   size and checking time. Decision point: if a block's worth of signatures
-   cannot be proved in a time that makes Stage A useful, stop and publish the
-   numbers.
+1. **Measure.** Done for ML-DSA-65 and ML-DSA-87 with a purpose-built
+   circuit (see "Prototype results"). SLH-DSA not measured.
 2. **Specify.** Write the exact proof statement, public inputs, proof system
    and parameters (hash function, field, security level in bits) as a
    standalone document for outside review.
@@ -158,4 +182,5 @@ step starts only when it passes.
   hash like today's addresses. That is the hook Stage B uses, and it means
   Stage B needs no change to the launch rules. The test
   `pq_upgrade_path_tests` checks it against the mainnet rule set.
-- Nothing else. There is no prover, no proof checker, no proof relay.
+- A research prover and checker in `contrib/signature-aggregation`, outside
+  the node build. There is no proof checker in the node and no proof relay.
