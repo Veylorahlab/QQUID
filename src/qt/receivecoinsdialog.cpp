@@ -65,6 +65,10 @@ void PopulateSchemeCombo(QComboBox* combo, const pq::SchemeInfo* default_scheme 
         QObject::tr("The largest security margin of the lattice signatures. Higher fees."));
     add(QObject::tr("Long-term savings (SLH-DSA)"), static_cast<int>(pq::kSLHDSA128SInfo.prefix),
         QObject::tr("Hash-based signatures. Larger and slower to sign; meant for coins you rarely move."));
+    add(QObject::tr("Vault: both must sign (ML-DSA-87 + SLH-DSA)"), static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_VAULT),
+        QObject::tr("Spending needs two signatures of different kinds. For savings: the coins stay protected if one kind of signature is ever broken. Larger fees, slower to sign."));
+    add(QObject::tr("With recovery key (ML-DSA-65 + SLH-DSA)"), static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_RECOVERY),
+        QObject::tr("Spent like an everyday address. A second, hash-based key can move the coins if lattice signatures are ever switched off. Do not reuse these addresses."));
     // The remaining schemes, by name.
     for (const auto* scheme : kSchemeOptions) {
         if (scheme == &pq::kMLDSA87Info || scheme == &pq::kMLDSA65Info || scheme == &pq::kSLHDSA128SInfo) continue;

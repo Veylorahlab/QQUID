@@ -51,7 +51,7 @@ class WalletRecoveryAddressTest(BitcoinTestFramework):
         desc = next(d["desc"] for d in wallet.listdescriptors()["descriptors"] if d["active"] and d["desc"].startswith("wsh512(") and not d["internal"])
         seed = desc[len("wsh512(pk(pqhd("):].split(")")[0]
         coin = desc.split("/")[2]
-        expected = f"wsh512(multi(1,pqhd({seed})/10007h/{coin}/{ML_DSA_65}h/0h/0h/*h,pqhd({seed})/10007h/{coin}/{SLH_DSA_128S}h/0h/0h/*h))"
+        expected = f"wsh512(multi(1,pqhd({seed})/10007h/{coin}/{ML_DSA_65}h/1h/0h/*h,pqhd({seed})/10007h/{coin}/{SLH_DSA_128S}h/1h/0h/*h))"
         expected = node.getdescriptorinfo(expected)["descriptor"]
         address = wallet.getnewrecoveryaddress("with recovery")
         assert expected in [d["desc"] for d in wallet.listdescriptors()["descriptors"]]
@@ -63,8 +63,16 @@ class WalletRecoveryAddressTest(BitcoinTestFramework):
         # An ML-DSA-65 key (scheme byte 0a) and an SLH-DSA key (scheme byte 0c).
         assert info["desc"].startswith("wsh512(multi(1,0a") and ",0c" in info["desc"], info["desc"][:60]
         # Not the vault script, and not an everyday address.
-        assert address != wallet.getnewvaultaddress()
+        vault_address = wallet.getnewvaultaddress()
+        assert address != vault_address
         assert address != everyday
+        # The vault and the recovery address share no key. If they did, the
+        # wallet could sign a normal spend with the SLH-DSA key instead.
+        def keys(addr):
+            return set(wallet.getaddressinfo(addr)["desc"].split("#")[0].rstrip(")").split(",")[1:])
+        assert_equal(len(keys(address)), 2)
+        assert_equal(len(keys(vault_address)), 2)
+        assert_equal(keys(address) & keys(vault_address), set())
 
         self.log.info("A normal spend carries one ML-DSA-65 signature")
         wallet.sendtoaddress(address, 10)

@@ -213,8 +213,8 @@ the other family holds.
 - Backups: a backup of the wallet file made after the first vault address
   restores vault coins. A wallet restored from an older backup or from the
   seed alone must call `getnewvaultaddress` once and then `rescanblockchain`.
-- Limits: this is a command-line feature for now; the graphical wallet does
-  not offer it yet. Vault coins count in the wallet's balance, and an ordinary
+- Graphical wallet: the Receive tab offers "Vault: both must sign".
+- Limits: vault coins count in the wallet's balance, and an ordinary
   send may select them like any other coin. Use a separate wallet for savings
   if they must never be spent by an everyday payment.
 
@@ -236,8 +236,11 @@ moved with the SLH-DSA key.
   keys are on the chain (after the first spend from the address), a break of
   either scheme is enough to take coins that are sent to the same address
   again. Do not reuse these addresses.
-- This is opt-in and command-line only for now. Everyday addresses from
-  `getnewaddress` do not carry a recovery key yet.
+- The recovery keys are separate from the vault keys (their own account
+  number in the key path), so no key is shared between the two scripts.
+- This is opt-in: the command above, or "With recovery key" on the Receive
+  tab of the graphical wallet. Everyday addresses from `getnewaddress` do not
+  carry a recovery key yet.
 - The same backup and unlock notes as for vault addresses apply.
 
 `test/functional/wallet_recovery_address.py` covers it, including a spend made

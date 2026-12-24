@@ -245,65 +245,14 @@ RPCHelpMan getnewaddress()
     };
 }
 
-/** Hand out the next address of a two-key bech32pq script made from the
- *  wallet's own seed: wsh512(multi(threshold, first_scheme key, second_scheme
- *  key)). The descriptor is added to the wallet the first time. */
-static UniValue NewTwoKeyAddress(CWallet& wallet, const std::string& label, int threshold, uint8_t first_scheme, uint8_t second_scheme) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet)
+static UniValue NewTwoKeyAddress(CWallet& wallet, const std::string& label, uint8_t choice) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet)
 {
-    if (!wallet.IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || wallet.IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) ||
-        wallet.IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
-        throw JSONRPCError(RPC_WALLET_ERROR, "This address type needs a wallet that holds its own seed");
+    if (wallet.IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) && !wallet.IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) &&
+        !wallet.IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
+        EnsureWalletIsUnlocked(wallet);
     }
-    const auto policy{wallet.GetPQHDPolicy()};
-    if (!policy || policy->default_seed_id.IsNull() || !wallet.HavePQHDSeed(policy->default_seed_id)) {
-        throw JSONRPCError(RPC_WALLET_ERROR, "This wallet has no seed to derive the address from");
-    }
-    const Consensus::Params& consensus{Params().GetConsensus()};
-    const int target_height{wallet.GetTargetHeightForOutputs()};
-    for (const uint8_t scheme : {first_scheme, second_scheme}) {
-        if (!pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(scheme), consensus, target_height)) {
-            throw JSONRPCError(RPC_WALLET_ERROR, "This address type is not available at this height");
-        }
-    }
-    EnsureWalletIsUnlocked(wallet);
-
-    // Two keys of the wallet's own seed, on the generic purpose path, so
-    // they are shared with no single-key address.
-    const std::string seed{policy->default_seed_id.ToString()};
-    const uint32_t coin{Params().PQHDCoinType()};
-    const std::string descriptor{strprintf("wsh512(multi(%d,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h))",
-                                           threshold,
-                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{first_scheme},
-                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{second_scheme})};
-    FlatSigningProvider keys;
-    std::string error;
-    auto parsed{Parse(descriptor, keys, error, /*require_checksum=*/false)};
-    if (parsed.size() != 1) {
-        throw JSONRPCError(RPC_WALLET_ERROR, strprintf("Could not build the descriptor: %s", error));
-    }
-    WalletDescriptor w_desc(std::move(parsed.at(0)), GetTime(), 0, wallet.m_keypool_size, 0);
-
-    DescriptorScriptPubKeyMan* manager{wallet.GetDescriptorScriptPubKeyMan(w_desc)};
-    if (!manager) {
-        const bool committed{RunWithinTxn(wallet.GetDatabase(), "two-key descriptor", [&](WalletBatch& batch) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet) {
-            auto added{wallet.AddWalletDescriptor(w_desc, keys, /*label=*/"", /*internal=*/false, &batch)};
-            if (!added) {
-                error = util::ErrorString(added).original;
-                return false;
-            }
-            manager = &added->get();
-            return true;
-        })};
-        if (!committed || !manager) {
-            throw JSONRPCError(RPC_WALLET_ERROR, strprintf("Could not add the descriptor: %s", error));
-        }
-    }
-
-    const auto dest{manager->GetNewDestination(OutputType::BECH32PQ)};
-    if (!dest) {
-        throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, util::ErrorString(dest).original);
-    }
-    wallet.SetAddressBook(*dest, label, AddressPurpose::RECEIVE);
+    const auto dest{wallet.GetNewTwoKeyDestination(choice, label)};
+    if (!dest) throw JSONRPCError(RPC_WALLET_ERROR, util::ErrorString(dest).original);
     return EncodeDestination(*dest);
 }
 
@@ -336,7 +285,7 @@ RPCHelpMan getnewvaultaddress()
     pwallet->BlockUntilSyncedToCurrentChain();
     LOCK(pwallet->cs_wallet);
     const std::string label{LabelFromValue(request.params[0])};
-    return NewTwoKeyAddress(*pwallet, label, /*threshold=*/2, pq::kSchemePrefixMLDSA87, pq::kSchemePrefixSLHDSA128S);
+    return NewTwoKeyAddress(*pwallet, label, CWallet::ADDRESS_CHOICE_VAULT);
 },
     };
 }
@@ -372,7 +321,7 @@ RPCHelpMan getnewrecoveryaddress()
     pwallet->BlockUntilSyncedToCurrentChain();
     LOCK(pwallet->cs_wallet);
     const std::string label{LabelFromValue(request.params[0])};
-    return NewTwoKeyAddress(*pwallet, label, /*threshold=*/1, pq::kSchemePrefixMLDSA65, pq::kSchemePrefixSLHDSA128S);
+    return NewTwoKeyAddress(*pwallet, label, CWallet::ADDRESS_CHOICE_RECOVERY);
 },
     };
 }

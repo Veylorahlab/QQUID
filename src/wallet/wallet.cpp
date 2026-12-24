@@ -3273,11 +3273,84 @@ static std::optional<bilingual_str> OldAddressTypeError(OutputType type, const C
                      FormatOutputType(type), FormatOutputType(OutputType::BECH32PQ));
 }
 
+util::Result<CTxDestination> CWallet::GetNewTwoKeyDestination(uint8_t choice, const std::string& label)
+{
+    AssertLockHeld(cs_wallet);
+    const bool vault{choice == ADDRESS_CHOICE_VAULT};
+    if (!vault && choice != ADDRESS_CHOICE_RECOVERY) return util::Error{_("Unknown address choice.")};
+    // Vault: 2-of-2 of ML-DSA-87 and SLH-DSA. Recovery: 1-of-2 of ML-DSA-65
+    // and SLH-DSA. Each kind has its own account number, so that no key is
+    // shared between two kinds of script.
+    const int threshold{vault ? 2 : 1};
+    const uint8_t first_scheme{vault ? pq::kSchemePrefixMLDSA87 : pq::kSchemePrefixMLDSA65};
+    const uint8_t second_scheme{pq::kSchemePrefixSLHDSA128S};
+    const uint32_t account{vault ? 0U : 1U};
+
+    if (!IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) ||
+        IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
+        return util::Error{_("This address type needs a wallet that holds its own seed.")};
+    }
+    const auto policy{GetPQHDPolicy()};
+    if (!policy || policy->default_seed_id.IsNull() || !HavePQHDSeed(policy->default_seed_id)) {
+        return util::Error{_("This wallet has no seed to derive the address from.")};
+    }
+    const Consensus::Params& consensus{Params().GetConsensus()};
+    const int target_height{GetTargetHeightForOutputs()};
+    for (const uint8_t scheme : {first_scheme, second_scheme}) {
+        if (!pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(scheme), consensus, target_height)) {
+            return util::Error{_("This address type is not available at this height.")};
+        }
+    }
+    if (IsLocked()) {
+        return util::Error{_("Unlock the wallet to create this kind of address.")};
+    }
+
+    const std::string seed{policy->default_seed_id.ToString()};
+    const uint32_t coin{Params().PQHDCoinType()};
+    const std::string descriptor{strprintf("wsh512(multi(%d,pqhd(%s)/%uh/%uh/%uh/%uh/0h/*h,pqhd(%s)/%uh/%uh/%uh/%uh/0h/*h))",
+                                           threshold,
+                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{first_scheme}, account,
+                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{second_scheme}, account)};
+    FlatSigningProvider keys;
+    std::string error;
+    auto parsed{Parse(descriptor, keys, error, /*require_checksum=*/false)};
+    if (parsed.size() != 1) {
+        return util::Error{Untranslated(strprintf("Could not build the descriptor: %s", error))};
+    }
+    WalletDescriptor w_desc(std::move(parsed.at(0)), GetTime(), 0, m_keypool_size, 0);
+
+    DescriptorScriptPubKeyMan* manager{GetDescriptorScriptPubKeyMan(w_desc)};
+    if (!manager) {
+        const bool committed{RunWithinTxn(GetDatabase(), "two-key descriptor", [&](WalletBatch& batch) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet) {
+            auto added{AddWalletDescriptor(w_desc, keys, /*label=*/"", /*internal=*/false, &batch)};
+            if (!added) {
+                error = util::ErrorString(added).original;
+                return false;
+            }
+            manager = &added->get();
+            return true;
+        })};
+        if (!committed || !manager) {
+            return util::Error{Untranslated(strprintf("Could not add the descriptor: %s", error))};
+        }
+    }
+
+    auto dest{manager->GetNewDestination(OutputType::BECH32PQ)};
+    if (dest) SetAddressBook(*dest, label, AddressPurpose::RECEIVE);
+    return dest;
+}
+
 util::Result<CTxDestination> CWallet::GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override)
 {
     LOCK(cs_wallet);
     if (auto old_type_error = OldAddressTypeError(type, Params().GetConsensus())) {
         return util::Error{*old_type_error};
+    }
+    if (scheme_override && (*scheme_override == ADDRESS_CHOICE_VAULT || *scheme_override == ADDRESS_CHOICE_RECOVERY)) {
+        if (type != OutputType::BECH32PQ) {
+            return util::Error{_("Vault and recovery addresses are bech32pq addresses.")};
+        }
+        return GetNewTwoKeyDestination(*scheme_override, label);
     }
     auto spk_man = GetScriptPubKeyMan(type, /*internal=*/false, scheme_override);
     if (!spk_man) {

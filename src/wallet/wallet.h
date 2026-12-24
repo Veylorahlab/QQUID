@@ -929,6 +929,15 @@ public:
 
     util::Result<CTxDestination> GetNewDestination(const OutputType type, const std::string label);
     util::Result<CTxDestination> GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override);
+    //! Address choices that are not a single signature scheme. They are
+    //! passed where a scheme override is accepted and are not scheme prefixes.
+    //! Vault: both an ML-DSA-87 key and an SLH-DSA key must sign.
+    static constexpr uint8_t ADDRESS_CHOICE_VAULT{0xE0};
+    //! Recovery: an ML-DSA-65 key signs; an SLH-DSA key is a second way to spend.
+    static constexpr uint8_t ADDRESS_CHOICE_RECOVERY{0xE1};
+    //! Next address of the wallet's vault or recovery descriptor, which is
+    //! added to the wallet on first use. The wallet must be unlocked.
+    util::Result<CTxDestination> GetNewTwoKeyDestination(uint8_t choice, const std::string& label) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     util::Result<CTxDestination> GetNewChangeDestination(const OutputType type);
     util::Result<CTxDestination> GetNewChangeDestination(const OutputType type, std::optional<uint8_t> scheme_override);
 
