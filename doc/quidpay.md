@@ -176,7 +176,7 @@ hash-based signature at NIST category 3 or 5.
 | Signature | 7,856 bytes | 16,224 bytes | 29,792 bytes |
 | Making a key (test machine) | about 0.14 s | about 0.4 s | about 0.15 s |
 | Signing (test machine) | about 1 s | about 3 s | about 2 s |
-| Verifying (test machine) | about 1 ms | about 2.4 ms | about 2.3 ms |
+| Verifying (test machine) | 1 to 2 ms | 2 to 3 ms | 2.3 to 4 ms |
 | Weight of one check | 4,000 | 8,000 | 8,000 |
 
 - **Element limit.** Script elements may be 8,192 bytes at most. Consensus makes

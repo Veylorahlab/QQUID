@@ -35,10 +35,13 @@ working.
 | ML-DSA-87 | 0.26 to 0.47 ms |
 | SLH-DSA-SHAKE-128s | 0.70 to 1.29 ms |
 
-SLH-DSA-192s and -256s checks were measured on another machine, where a 128s
-check took 1.05 ms: 2.35 ms and 2.31 ms, about 2.2 times as long. Their weight is
-twice as high, so a hostile block of them takes about 1.1 times as long as one of
-128s checks. The block figures below were not measured again for them.
+SLH-DSA-192s and -256s checks were measured on another shared machine, with
+ranges as wide as this over repeated runs: 1.05 to 2.1 ms for 128s, 1.9 to 2.9 ms
+for 192s and 2.3 to 4.0 ms for 256s. A steadier comparison is the number of hash
+calls in one check, on average about 2,080, 3,000 and 4,400: 1.4 times as many
+for 192s as for 128s, and 2.1 times as many for 256s. The weight of 8,000 is twice
+that of 128s, so a hostile block of either set takes about as long as one of 128s
+checks. The block figures below were not measured again for them.
 
 ## Ordinary spends: every signature different
 

@@ -213,8 +213,8 @@ enum class SigVersion
  * bounded per byte of block space for every scheme.
  */
 static constexpr int64_t SLHDSA_CHECK_WEIGHT{4000};
-//! Checking an SLH-DSA-192s or -256s signature takes a little over twice as
-//! long as checking a -128s signature.
+//! An SLH-DSA-256s check runs about twice as many hashes as a -128s check, and a
+//! -192s check about 1.4 times as many. Both use the higher weight.
 static constexpr int64_t SLHDSA_LARGE_CHECK_WEIGHT{8000};
 static constexpr int64_t SIG_CHECK_BUDGET_OFFSET{8000};
 
