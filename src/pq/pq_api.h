@@ -747,6 +747,15 @@ inline bool VerifyPrefixed64(std::span<const unsigned char> msg64,
                                           std::vector<uint8_t>& pk_out,
                                           SecureKeyBytes& sk_out);
 
+/**
+ * The first half (PK.seed) of the SLH-DSA public key that KeyGenFromLeafMaterial
+ * makes from this leaf material. It is copied from the key generation seed, so
+ * this takes microseconds where the second half (PK.root) takes 100 ms or more.
+ * A match shows that a stored public key belongs to this seed and path; it does
+ * not show that PK.root is intact. Empty for other schemes.
+ */
+[[nodiscard]] std::vector<uint8_t> SLHDSAPubKeySeedFromLeafMaterial(const pqhd::LeafMaterialV1& leaf_material);
+
 } // namespace pq
 
 #endif // QUIDPAY_PQ_PQ_API_H

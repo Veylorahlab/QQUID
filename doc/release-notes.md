@@ -63,7 +63,8 @@ reviewed before launch.
 - Vault addresses (`getnewvaultaddress`): a spend needs both an ML-DSA-87
   signature and an SLH-DSA signature. Meant for long-term savings.
 - Every new ML-DSA address, for receiving and for change, has an SLH-DSA
-  recovery key as a second way to spend. Normal spends use the ML-DSA key.
+  recovery key as a second way to spend. Normal spends use the ML-DSA key. The
+  option `-spendwithrecoverykeys` makes the wallet use the recovery keys.
 - The wallet warns when an address was used before.
 - The wallet pays with as few coins as possible, which keeps transactions small
   (`-fewestinputs`, on by default).

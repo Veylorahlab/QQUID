@@ -197,7 +197,7 @@ UniValue SendMoney(CWallet& wallet, const CCoinControl &coin_control, std::vecto
     std::vector<CTxDestination> destinations;
     for (const auto& recipient : recipients) destinations.push_back(recipient.dest);
     std::vector<bilingual_str> warning_list;
-    if (verbose) warning_list = AddressReuseWarnings(wallet, destinations);
+    if (verbose) warning_list = WITH_LOCK(wallet.cs_wallet, return AddressReuseWarnings(wallet, destinations));
 
     // Shuffle recipient list
     std::shuffle(recipients.begin(), recipients.end(), FastRandomContext());

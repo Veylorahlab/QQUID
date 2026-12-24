@@ -2190,6 +2190,54 @@ BOOST_AUTO_TEST_CASE(pqhd_cache_seed_mismatch_rejected_without_rewrite)
     }
 }
 
+BOOST_AUTO_TEST_CASE(slhdsa_cache_checked_on_load_and_before_use)
+{
+    // Making an SLH-DSA key again takes a tenth of a second, so loading compares
+    // only the half of each public key that is copied from the seed. The other
+    // half is compared before an address is handed out.
+    const auto slhdsa{static_cast<uint8_t>(pq::SchemeId::SLHDSA_128S)};
+    const auto path = m_args.GetDataDirBase() / "cache-slhdsa";
+    std::shared_ptr<CWallet> wallet{Open(path)};
+    WITH_LOCK(wallet->cs_wallet, wallet->SetWalletFlag(WALLET_FLAG_DESCRIPTORS));
+    WITH_LOCK(wallet->cs_wallet, wallet->SetupDescriptorScriptPubKeyMans());
+    WITH_LOCK(wallet->cs_wallet, BOOST_REQUIRE(wallet->SetPQHDPolicy(slhdsa, slhdsa)));
+    auto* manager = dynamic_cast<DescriptorScriptPubKeyMan*>(wallet->GetScriptPubKeyMan(OutputType::BECH32, false));
+    BOOST_REQUIRE(manager);
+    BOOST_REQUIRE(WITH_LOCK(wallet->cs_wallet, return manager->TopUp(2)));
+    const auto descriptor = WITH_LOCK(manager->cs_desc_man, return manager->GetWalletDescriptor());
+    CPubKey key;
+    BOOST_REQUIRE(descriptor.cache.GetCachedDerivedPubKey(0, 0, key));
+    BOOST_REQUIRE_EQUAL(key[0], slhdsa);
+
+    const auto reload_with_changed_byte = [&](size_t position) {
+        std::vector<uint8_t> bytes(key.begin(), key.end());
+        bytes.at(position) ^= 1;
+        DescriptorCache changed;
+        changed.CacheDerivedPubKey(0, 0, CPubKey{bytes});
+        BOOST_REQUIRE(WalletBatch(wallet->GetDatabase()).WriteDescriptorCacheItems(descriptor.id, changed));
+        wallet.reset();
+        wallet = std::make_unique<CWallet>(m_node.chain.get(), "", std::make_unique<FailingDatabase>(path));
+        wallet->m_keypool_size = 1;
+        return wallet->LoadWallet();
+    };
+    // First half (after the scheme byte): refused on load.
+    BOOST_CHECK(reload_with_changed_byte(1) == DBErrors::CORRUPT);
+    // Second half: the wallet loads, but the address is not handed out.
+    BOOST_REQUIRE(reload_with_changed_byte(key.size() - 1) == DBErrors::LOAD_OK);
+    manager = dynamic_cast<DescriptorScriptPubKeyMan*>(wallet->GetScriptPubKeyMan(OutputType::BECH32, false));
+    BOOST_REQUIRE(manager);
+    BOOST_CHECK(manager->IsCacheUsable());
+    BOOST_CHECK(!WITH_LOCK(wallet->cs_wallet, return manager->GetNewDestination(OutputType::BECH32)));
+    BOOST_CHECK(!manager->IsCacheUsable());
+
+    BOOST_REQUIRE(WalletBatch(wallet->GetDatabase()).WriteDescriptorCacheItems(descriptor.id, descriptor.cache));
+    wallet.reset();
+    wallet = Open(path);
+    manager = dynamic_cast<DescriptorScriptPubKeyMan*>(wallet->GetScriptPubKeyMan(OutputType::BECH32, false));
+    BOOST_REQUIRE(manager);
+    BOOST_CHECK(WITH_LOCK(wallet->cs_wallet, return manager->GetNewDestination(OutputType::BECH32)));
+}
+
 BOOST_AUTO_TEST_CASE(pqhd_locked_reload_issues_cached_addresses_durably)
 {
     const auto path = m_args.GetDataDirBase() / "cache-locked-issuance";

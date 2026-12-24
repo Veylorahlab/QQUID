@@ -103,6 +103,7 @@ BASE_SCRIPTS = [
     'wallet_vault.py',
     'wallet_recovery_address.py',
     'wallet_recovery_default.py',
+    'wallet_recovery_spend.py',
     'wallet_address_reuse.py',
     'wallet_fewest_inputs.py',
     'wallet_slhdsa_large.py',

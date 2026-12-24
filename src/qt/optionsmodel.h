@@ -70,6 +70,7 @@ public:
         DatabaseCache,          // int
         ExternalSignerPath,     // QString
         SpendZeroConfChange,    // bool
+        SpendWithRecoveryKeys,  // bool
         Listen,                 // bool
         Server,                 // bool
         EnablePSBTControls,     // bool

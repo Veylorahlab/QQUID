@@ -41,6 +41,7 @@ void DummyWalletInit::AddWalletOptions(ArgsManager& argsman) const
         "-mintxfee=<amt>",
         "-paytxfee=<amt>",
         "-signer=<cmd>",
+        "-spendwithrecoverykeys",
         "-spendzeroconfchange",
         "-txconfirmtarget=<n>",
         "-wallet=<path>",

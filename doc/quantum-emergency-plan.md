@@ -59,19 +59,25 @@ taking effect at a block height named in the announcement.
    the steps below. The window is fixed in the announcement and is not
    shortened afterwards. It is long enough for every coin to move even if
    blocks are full; the announcement shows the calculation.
-3. **The cut-off.** From the cut-off height, signatures of the weakened scheme
-   are no longer accepted. Coins still in the weakened type can then be moved
-   only through the hash-based recovery key of their address, if the address
-   was made with one.
+3. **The cut-off.** From the cut-off height, a signature of the weakened scheme
+   is no longer enough: a spend also needs a valid hash-based signature. Coins
+   still in the weakened type can then be moved only through the hash-based
+   recovery key of their address, if the address was made with one. Vault
+   addresses keep working, because every spend from one has a hash-based
+   signature too. The rule must not simply refuse signatures of the weakened
+   scheme, because a vault spend needs both kinds and would be blocked.
 
 Every ML-DSA address the wallet makes on mainnet has such a recovery key, and a
 vault address (`getnewvaultaddress`) already needs an SLH-DSA signature for every
 spend. Coins at an ML-DSA address without a recovery key (made by other software,
 or by a wallet from before version 1.1.0) that have not moved by the cut-off
 would be frozen, which is why step 3 needs wide agreement among node operators
-and miners before it is adopted. The emergency release also has to make the
-wallet sign with the recovery key; the current release signs with the ML-DSA key
-only.
+and miners before it is adopted.
+
+The wallet can sign with the recovery keys already: start it with
+`-spendwithrecoverykeys`, or tick "Emergency: spend with the recovery keys" in the
+options of the desktop wallet and restart. New addresses and change are then
+SLH-DSA addresses.
 
 ## If lattice schemes are weakened
 

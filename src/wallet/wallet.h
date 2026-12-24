@@ -123,6 +123,8 @@ static const CAmount DEFAULT_CONSOLIDATE_FEERATE{10000}; // 10 sat/vbyte
  * A value > 0 means to do partial spend avoidance if the fee difference against a regular coin selection instance is in the range [0..value].
  */
 static const CAmount DEFAULT_MAX_AVOIDPARTIALSPEND_FEE = 0;
+//! -spendwithrecoverykeys default
+static const bool DEFAULT_SPEND_WITH_RECOVERY_KEYS{false};
 //! -fewestinputs default
 static constexpr bool DEFAULT_FEWEST_INPUTS{true};
 //! discourage APS fee higher than this amount
@@ -889,6 +891,11 @@ public:
     CAmount m_max_aps_fee{DEFAULT_MAX_AVOIDPARTIALSPEND_FEE}; //!< note: this is absolute fee, not fee rate
     /** Quidpay: pay with as few inputs as possible (-fewestinputs). */
     bool m_fewest_inputs{DEFAULT_FEWEST_INPUTS};
+    /** Quidpay: spend with the SLH-DSA recovery keys, for when lattice
+     *  signatures are weakened or switched off (-spendwithrecoverykeys).
+     *  New receive and change addresses then use SLH-DSA too. */
+    bool m_spend_with_recovery_keys{DEFAULT_SPEND_WITH_RECOVERY_KEYS};
+    bool SpendWithRecoveryKeys() const override { return m_spend_with_recovery_keys; }
     OutputType m_default_address_type{DEFAULT_ADDRESS_TYPE};
     /**
      * Default output type for change outputs. When unset, automatically choose type
@@ -1115,6 +1122,9 @@ public:
     //! Get the ScriptPubKeyMan for the given OutputType and internal/external chain.
     ScriptPubKeyMan* GetScriptPubKeyMan(const OutputType& type, bool internal) const;
     ScriptPubKeyMan* GetScriptPubKeyMan(const OutputType& type, bool internal, std::optional<uint8_t> scheme_override) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
+
+    /** The scheme for new addresses while spending with recovery keys, if not chosen by the caller. */
+    std::optional<uint8_t> RecoveryModeScheme(OutputType type) const;
 
     //! Read the next cached internal script without deriving, reserving or saving an address.
     std::optional<CScript> GetChangeScriptForPreview(OutputType type, std::optional<uint8_t> scheme_override) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);

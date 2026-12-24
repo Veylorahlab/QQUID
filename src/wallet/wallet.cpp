@@ -3947,6 +3947,7 @@ std::shared_ptr<CWallet> CWallet::Create(WalletContext& context, const std::stri
         walletInstance->m_min_fee = CFeeRate{min_tx_fee.value()};
     }
 
+    walletInstance->m_spend_with_recovery_keys = args.GetBoolArg("-spendwithrecoverykeys", DEFAULT_SPEND_WITH_RECOVERY_KEYS);
     walletInstance->m_fewest_inputs = args.GetBoolArg("-fewestinputs", DEFAULT_FEWEST_INPUTS);
 
     if (const auto arg{args.GetArg("-maxapsfee")}) {
@@ -4671,10 +4672,18 @@ ScriptPubKeyMan* CWallet::GetScriptPubKeyMan(const OutputType& type, bool intern
     return it->second;
 }
 
+std::optional<uint8_t> CWallet::RecoveryModeScheme(OutputType type) const
+{
+    // Coins moved with a recovery key must not go back to an ML-DSA address.
+    if (!m_spend_with_recovery_keys || type != OutputType::BECH32PQ) return std::nullopt;
+    return pq::kSLHDSA128SInfo.prefix;
+}
+
 std::optional<CScript> CWallet::GetChangeScriptForPreview(OutputType type, std::optional<uint8_t> scheme_override) const
 {
     AssertLockHeld(cs_wallet);
     if (OutputTypePolicyError(type, Params().GetConsensus(), GetTargetHeightForOutputs())) return {};
+    if (!scheme_override && m_pqhd_policy) scheme_override = RecoveryModeScheme(type);
     ScriptPubKeyMan* manager = scheme_override ? nullptr : GetScriptPubKeyMan(type, /*internal=*/true);
     if (!manager) {
         if (!m_pqhd_policy) return {};
@@ -4699,6 +4708,7 @@ ScriptPubKeyMan* CWallet::GetScriptPubKeyMan(const OutputType& type, bool intern
     AssertLockHeld(cs_wallet);
     const int target_height = GetTargetHeightForOutputs();
 
+    if (!scheme_override && m_pqhd_policy) scheme_override = RecoveryModeScheme(type);
     if (!scheme_override) {
         // Respect explicit active imports. If this output type has no binding
         // (for example, it just became eligible after activation), use policy

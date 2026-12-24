@@ -175,4 +175,23 @@ bool KeyGenFromLeafMaterial(uint32_t pqhd_version,
                           sk_out);
 }
 
+std::vector<uint8_t> SLHDSAPubKeySeedFromLeafMaterial(const pqhd::LeafMaterialV1& leaf_material)
+{
+    if (!IsSLHDSA(leaf_material.scheme_id)) return {};
+    // The keypair seed is SK.seed || SK.prf || PK.seed, n bytes each, and the
+    // public key is PK.seed || PK.root. SLH-DSA key generation never needs a
+    // second attempt, so the seed is at the start of the stream.
+    const size_t n{SchemeFromId(leaf_material.scheme_id)->pubkey_bytes / 2};
+    std::vector<uint8_t> out;
+    out.reserve(n);
+    for (uint32_t block_index = 0; out.size() < n; ++block_index) {
+        const pqhd::KeygenStreamBlock64 block{pqhd::DeriveKeygenStreamBlock(leaf_material.stream_key.Span(), block_index)};
+        for (size_t i = 0; i < KEYGEN_STREAM_BLOCK_SIZE; ++i) {
+            const size_t pos{block_index * KEYGEN_STREAM_BLOCK_SIZE + i};
+            if (pos >= 2 * n && pos < 3 * n) out.push_back(block.Span()[i]);
+        }
+    }
+    return out;
+}
+
 } // namespace pq

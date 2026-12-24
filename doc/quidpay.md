@@ -285,9 +285,15 @@ the coins can still be moved with the SLH-DSA key.
   keys are on the chain (after the first spend from the address), a break of
   either scheme is enough to take coins sent to the same address again. Do not
   reuse addresses. The wallet warns when an address was used before.
-- **Using the recovery key today.** The wallet has no button for it. A release
-  that switches lattice signatures off has to make the wallet sign with the
-  recovery key. That such a spend is valid already is tested.
+- **Spending with the recovery key.** Start the node with
+  `-spendwithrecoverykeys`, or tick "Emergency: spend with the recovery keys" in
+  the options of the graphical wallet and restart. The wallet then signs for
+  these addresses with the SLH-DSA key only, counts the larger signature in the
+  fee, and gives SLH-DSA addresses for receiving and for change unless another
+  type is asked for by name. It is off by default, because each coin takes about
+  a second to sign and costs about twice the fee. `getwalletinfo` shows it as
+  `spend_with_recovery_keys`. Addresses without a recovery key are signed for as
+  before. `test/functional/wallet_recovery_spend.py` tests it.
 - **Key pool.** SLH-DSA keys are slow to make, so a new wallet keeps 20 addresses
   of each kind ready, and 50 from the second address on (`-keypool` can only
   lower this). It is also how many unpaid addresses in a row a restore from an
