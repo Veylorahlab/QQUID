@@ -379,7 +379,7 @@ static RPCHelpMan setpqhdpolicy()
         RPCExamples{
             HelpExampleCli("setpqhdpolicy", "\"falcon-512\" \"falcon-512\"")
             + HelpExampleCli("setpqhdpolicy", "\"ml-dsa-65\" \"ml-dsa-65\"")
-            + HelpExampleRpc("setpqhdpolicy", "\"falcon-1024\", \"falcon-1024\"")
+            + HelpExampleRpc("setpqhdpolicy", "\"ml-dsa-87\", \"ml-dsa-87\"")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
 {
@@ -994,6 +994,8 @@ RPCHelpMan getaddressinfo();
 RPCHelpMan dumpprivkey();
 RPCHelpMan getnewaddress();
 RPCHelpMan getauxblock();
+RPCHelpMan getnewrecoveryaddress();
+RPCHelpMan getnewvaultaddress();
 RPCHelpMan getrawchangeaddress();
 RPCHelpMan setlabel();
 RPCHelpMan listaddressgroupings();
@@ -1074,6 +1076,8 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
         {"wallet", &gethdkeys},
         {"wallet", &getauxblock},
         {"wallet", &getnewaddress},
+        {"wallet", &getnewrecoveryaddress},
+        {"wallet", &getnewvaultaddress},
         {"wallet", &getrawchangeaddress},
         {"wallet", &getreceivedbyaddress},
         {"wallet", &getreceivedbylabel},

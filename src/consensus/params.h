@@ -170,6 +170,10 @@ struct Params {
     /** Quidpay: only the stronger signature schemes may be used for new keys.
      *  Falcon-512 and ML-DSA-44 (NIST categories 1 and 2) are left out. */
     bool fPQStrongSchemesOnly{false};
+    /** Quidpay: wallets on this network issue only bech32pq addresses, for
+     *  receiving and for change. Wallet behaviour, not a consensus rule: the
+     *  older address types stay valid to pay to and to spend from. */
+    bool fPQAddressesOnly{false};
     /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
      *  rises in equal steps up to the full subsidy. 0 means no slow start. */
     int nSubsidySlowStartBlocks{0};

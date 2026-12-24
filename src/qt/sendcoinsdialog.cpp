@@ -84,6 +84,8 @@ void PopulateChangeSchemeCombo(QComboBox* combo, std::optional<uint8_t> default_
     combo->clear();
     combo->addItem(WalletDefaultSchemeLabel(default_scheme), QVariant());
     for (const auto* scheme : kSchemeOptions) {
+        // Schemes this network does not accept are not offered.
+        if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(scheme->prefix)) continue;
         combo->addItem(QString::fromLatin1(scheme->name), static_cast<int>(scheme->prefix));
     }
     combo->setCurrentIndex(0);

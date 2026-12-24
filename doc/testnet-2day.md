@@ -1,7 +1,7 @@
 # Two-day public testnet
 
 A rehearsal of the mainnet launch on the Quidpay testnet. Testnet has the same
-launch rules as mainnet (launch time, slow start, starting difficulty, short
+launch rules as mainnet (launch time, starting difficulty, short
 early averaging window, per-block difficulty adjustment). Two things differ on
 purpose: block 1 needs about 2,048 hashes instead of about 1,200,000, because
 few machines will mine it, and addresses start with `tqp1` instead of `qp1`.
@@ -170,8 +170,7 @@ is named.
           quidpay-cli getchaintxstats 60
 
       `window_interval` divided by 60 should be near 60.
-- [ ] **Slow start.** The reward of block N is `40 * N / 1440` for the first
-      1,440 blocks, then 40. For block 100 this must print 277777777:
+- [ ] **Full reward from block 1.** For block 100 this must print 4000000000:
 
           quidpay-cli getblockstats 100 '["subsidy"]'
 

@@ -2331,9 +2331,9 @@ std::optional<uint64_t> ParsePQSchemeName(std::string_view input)
 uint8_t CWallet::DefaultSchemeForNewPolicy() const
 {
     if (m_default_scheme_override) return *m_default_scheme_override;
-    // ML-DSA-87 is only unavailable before the PQ rule era, which exists only on
-    // regtest with -auxpowactivationheight.
-    return pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_87, Params().GetConsensus(), GetTargetHeightForOutputs())
+    // The default scheme is only unavailable before the PQ rule era, which
+    // exists only on regtest with -auxpowactivationheight.
+    return pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(pq::kDefaultWalletSchemePrefix), Params().GetConsensus(), GetTargetHeightForOutputs())
         ? pq::kDefaultWalletSchemePrefix
         : pq::kSchemePrefixFalcon512;
 }
@@ -2892,6 +2892,12 @@ SigningResult CWallet::SignMessage(const std::string& message, const PKHash& pkh
 
 OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& change_type, const std::vector<CRecipient>& vecSend) const
 {
+    // Quidpay: on networks that issue only bech32pq addresses, change goes
+    // there whatever was asked for.
+    if (Params().GetConsensus().fPQAddressesOnly) {
+        return OutputType::BECH32PQ;
+    }
+
     // If -changetype is specified, always use that change type.
     if (change_type) {
         return *change_type;
@@ -3258,9 +3264,21 @@ static std::optional<bilingual_str> OutputTypePolicyError(OutputType type,
                      FormatOutputType(type), params.nPQRulesStartHeight);
 }
 
+/** Networks that set fPQAddressesOnly issue no address behind a 160-bit or
+ *  256-bit hash, even when one is asked for by name. */
+static std::optional<bilingual_str> OldAddressTypeError(OutputType type, const Consensus::Params& params)
+{
+    if (!params.fPQAddressesOnly || type == OutputType::BECH32PQ) return std::nullopt;
+    return strprintf(_("%s addresses are not available on this network. Use the default address type (%s)."),
+                     FormatOutputType(type), FormatOutputType(OutputType::BECH32PQ));
+}
+
 util::Result<CTxDestination> CWallet::GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override)
 {
     LOCK(cs_wallet);
+    if (auto old_type_error = OldAddressTypeError(type, Params().GetConsensus())) {
+        return util::Error{*old_type_error};
+    }
     auto spk_man = GetScriptPubKeyMan(type, /*internal=*/false, scheme_override);
     if (!spk_man) {
         if (auto type_error = OutputTypePolicyError(type, Params().GetConsensus(), GetTargetHeightForOutputs())) {
@@ -3288,6 +3306,9 @@ util::Result<CTxDestination> CWallet::GetNewChangeDestination(const OutputType t
 util::Result<CTxDestination> CWallet::GetNewChangeDestination(const OutputType type, std::optional<uint8_t> scheme_override)
 {
     LOCK(cs_wallet);
+    if (auto old_type_error = OldAddressTypeError(type, Params().GetConsensus())) {
+        return util::Error{*old_type_error};
+    }
 
     ReserveDestination reservedest(this, type, scheme_override);
     auto op_dest = reservedest.GetReservedDestination(true);

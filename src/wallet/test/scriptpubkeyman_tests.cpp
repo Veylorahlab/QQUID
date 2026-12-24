@@ -417,9 +417,9 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseFamilyPaths, ActivePQWalletTest
             LOCK(manager->cs_desc_man);
             const auto info = manager->GetWalletDescriptor().descriptor->GetPQHDKeyPathInfo();
             BOOST_REQUIRE(info);
-            // The scheme element follows the wallet's default scheme (ML-DSA-87).
+            // The scheme element follows the wallet's default scheme (ML-DSA-65).
             const uint32_t scheme{internal ? policy->default_change_scheme : policy->default_receive_scheme};
-            BOOST_CHECK_EQUAL(scheme, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+            BOOST_CHECK_EQUAL(scheme, pq::kDefaultWalletSchemePrefix);
             const std::vector<uint32_t> expected_path{
                 0x80000000U | purpose, 0x80000001U, 0x80000000U | scheme, 0x80000000U, 0x80000000U | uint32_t{internal}};
             BOOST_CHECK_EQUAL_COLLECTIONS(info->path.begin(), info->path.end(), expected_path.begin(), expected_path.end());
@@ -537,13 +537,13 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     // The wallet also holds receive and change descriptors for the other
     // offered schemes. Unused SLH-DSA descriptors keep a short lookahead.
     const auto active{wallet.GetActiveScriptPubKeyMans()};
-    size_t ml_dsa_65{0}, slh_dsa{0};
+    size_t other_ml_dsa{0}, slh_dsa{0};
     for (auto* manager : wallet.GetAllScriptPubKeyMans()) {
         if (active.contains(manager)) continue;
-        if (manager->GetKeyPoolSize() == DEFAULT_KEYPOOL_SIZE) ++ml_dsa_65;
+        if (manager->GetKeyPoolSize() == DEFAULT_KEYPOOL_SIZE) ++other_ml_dsa;
         if (manager->GetKeyPoolSize() == SLHDSA_UNUSED_KEYPOOL_SIZE) ++slh_dsa;
     }
-    BOOST_CHECK_EQUAL(ml_dsa_65, 2U);
+    BOOST_CHECK_EQUAL(other_ml_dsa, 2U);
     BOOST_CHECK_EQUAL(slh_dsa, 2U);
     BOOST_CHECK_EQUAL(wallet.GetAllScriptPubKeyMans().size(), active.size() + 4);
 
@@ -555,7 +555,7 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     LOCK(desc_spk_man->cs_desc_man);
     const std::optional<uint8_t> scheme_prefix = desc_spk_man->GetWalletDescriptor().descriptor->GetPQHDSchemePrefix();
     BOOST_REQUIRE(scheme_prefix);
-    BOOST_CHECK_EQUAL(*scheme_prefix, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    BOOST_CHECK_EQUAL(*scheme_prefix, pq::kDefaultWalletSchemePrefix);
 }
 
 BOOST_AUTO_TEST_CASE(PQHDSeedRemovalBlockedForMixedDescriptorPaths)

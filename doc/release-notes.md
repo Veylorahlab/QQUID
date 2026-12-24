@@ -23,8 +23,7 @@ independent audit is complete.
   launch time.
 - No premine. The genesis block pays nobody, and every coin is mined in public
   from block 1.
-- Slow start: the block reward rises in equal steps over the first 1,440
-  blocks, from 0.02777777 QPAY at block 1 to the full 40 QPAY at block 1,440.
+- The block reward is the full 40 QPAY from block 1. There is no slow start.
 - Block 1 starts at a raised difficulty, and the first 1,440 blocks retarget
   over a shorter window.
 
@@ -43,15 +42,28 @@ independent audit is complete.
 ### Cryptography
 
 - Every spend is signed with a NIST post-quantum scheme. New wallets use
-  ML-DSA-87 by default. SLH-DSA (hash-based) and Falcon-1024 are available from
-  block 0, and the wallet lets you choose the scheme for each address.
+  ML-DSA-65 by default. ML-DSA-87 (larger security margin) and SLH-DSA
+  (hash-based) are available from block 0, and the wallet lets you choose the
+  scheme for each address.
 - Default `bech32pq` addresses commit to a SHA-512 script hash.
 - Change always goes to a `bech32pq` address when that is the wallet's default
   type, whatever address type the recipient uses.
-- Encrypted peer-to-peer connections use ML-KEM-1024.
-- Falcon-512 and ML-DSA-44, the two weakest parameter sets, are not accepted
+- Peer-to-peer connections are encrypted with ML-KEM-1024. On mainnet a node
+  accepts and makes encrypted connections only; there is no fallback to the
+  unencrypted v1 transport (`-v2only`, on by default).
+- Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted
   on mainnet. The wallet does not create or offer them, and the network
   rejects signatures for such keys from block 0.
+- On mainnet the wallet issues only `bech32pq` addresses. It refuses to create
+  the older address types, even when one is asked for by name.
+- Vault addresses (`getnewvaultaddress`): a spend needs both an ML-DSA-87
+  signature and an SLH-DSA signature. Meant for long-term savings.
+- Addresses with a recovery key (`getnewrecoveryaddress`): spent with an
+  ML-DSA-65 key in normal use, with an SLH-DSA key as a second way to spend.
+- Witness versions 2 to 16 are reserved for later upgrades, with 64-byte
+  programs allowed, so new signature types can be added without a hard fork.
+- [quantum-emergency-plan.md](quantum-emergency-plan.md) says what to do if a
+  signature scheme is ever weakened.
 - No ECDSA, Schnorr or secp256k1 code is present.
 
 ### Blocks

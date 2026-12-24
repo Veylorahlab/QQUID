@@ -126,39 +126,20 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
     BOOST_CHECK_EQUAL(sum, expected_total);
 }
 
-// Fair launch slow start: the subsidy of heights 1..1440 rises in equal steps
-// to the full 40 QPAY. Later heights, including every stage boundary, pay
-// exactly what they paid without it.
+// Mainnet and testnet pay the full 40 QPAY from block 1. The slow start rule
+// stays in the code as a regtest option, and is checked at the end.
 BOOST_AUTO_TEST_CASE(slow_start_subsidy_test)
 {
     for (const auto chain : {ChainType::MAIN, ChainType::TESTNET}) {
         const auto chain_params = CreateChainParams(*m_node.args, chain);
         const Consensus::Params& consensus{chain_params->GetConsensus()};
-        BOOST_CHECK_EQUAL(consensus.nSubsidySlowStartBlocks, 1440);
+        BOOST_CHECK_EQUAL(consensus.nSubsidySlowStartBlocks, 0);
 
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1, consensus), 40 * COIN / 1440); // 0.02777777 QPAY
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1, consensus), 2'777'777);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(2, consensus), 5'555'555);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(720, consensus), 20 * COIN);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1439, consensus), 40 * COIN * 1439 / 1440);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1439, consensus), 3'997'222'222);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1440, consensus), 40 * COIN);
-        BOOST_CHECK_EQUAL(GetBlockSubsidy(1441, consensus), 40 * COIN);
-
-        CAmount first_day{0};
-        CAmount previous{0};
         for (int height = 1; height <= 1440; ++height) {
-            const CAmount subsidy{GetBlockSubsidy(height, consensus)};
-            BOOST_CHECK(subsidy > previous); // strictly rising
-            BOOST_CHECK(subsidy <= 40 * COIN);
-            previous = subsidy;
-            first_day += subsidy;
+            BOOST_CHECK_EQUAL(GetBlockSubsidy(height, consensus), 40 * COIN);
         }
-        // First 1,440 blocks: 28,819.99999360 QPAY, against 57,600 without the slow start.
-        BOOST_CHECK_EQUAL(first_day, 2'881'999'999'360);
-        BOOST_CHECK_EQUAL(40 * COIN * 1440, 57'600 * COIN);
 
-        // The stage boundaries are not shifted.
+        // The stage boundaries.
         BOOST_CHECK_EQUAL(GetBlockSubsidy(512'499, consensus), 40 * COIN);
         BOOST_CHECK_EQUAL(GetBlockSubsidy(512'500, consensus), 10 * COIN);
         BOOST_CHECK_EQUAL(GetBlockSubsidy(1'537'499, consensus), 10 * COIN);
@@ -179,6 +160,15 @@ BOOST_AUTO_TEST_CASE(slow_start_subsidy_test)
     BOOST_CHECK_EQUAL(GetBlockSubsidy(19, odd), 40 * COIN * 19 / 100);
     BOOST_CHECK_EQUAL(GetBlockSubsidy(20, odd), 10 * COIN * 20 / 100);
     BOOST_CHECK_EQUAL(GetBlockSubsidy(100, odd), 5 * COIN / 2);
+
+    // The rule itself: equal steps up to the full subsidy.
+    Consensus::Params day{regtest->GetConsensus()};
+    day.nSubsidyHalvingInterval = 512'500;
+    day.nSubsidySlowStartBlocks = 1440;
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1, day), 2'777'777);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(720, day), 20 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1439, day), 3'997'222'222);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1440, day), 40 * COIN);
 }
 
 BOOST_AUTO_TEST_CASE(tail_emission_test)
@@ -554,7 +544,7 @@ BOOST_AUTO_TEST_CASE(launch_time_parameters)
     const auto main_params{CreateChainParams(*m_node.args, ChainType::MAIN)};
     const auto test_params{CreateChainParams(*m_node.args, ChainType::TESTNET)};
     const auto regtest_params{CreateChainParams(*m_node.args, ChainType::REGTEST)};
-    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 1'798'462'800);
+    BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 4'102'444'800);
     BOOST_CHECK_GT(main_params->GetConsensus().nLaunchTime, main_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_LE(main_params->GetConsensus().nLaunchTime, std::numeric_limits<uint32_t>::max());
     // Testnet has its own placeholder; regtest has no rule unless asked.

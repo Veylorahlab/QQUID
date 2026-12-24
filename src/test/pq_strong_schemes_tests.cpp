@@ -24,7 +24,7 @@
 #include <vector>
 
 // Quidpay: networks that set fPQStrongSchemesOnly accept no signature for a
-// Falcon-512 or ML-DSA-44 key (SCRIPT_VERIFY_PQ_STRONG_SCHEMES).
+// Falcon-512, Falcon-1024 or ML-DSA-44 key (SCRIPT_VERIFY_PQ_STRONG_SCHEMES).
 
 namespace {
 constexpr unsigned int BASE_FLAGS{SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_PQ_STRICT};
@@ -37,7 +37,8 @@ constexpr std::array ALL_SCHEMES{
 
 bool IsWeak(pq::SchemeId scheme)
 {
-    return scheme == pq::SchemeId::FALCON_512 || scheme == pq::SchemeId::MLDSA_44;
+    return scheme == pq::SchemeId::FALCON_512 || scheme == pq::SchemeId::FALCON_1024 ||
+           scheme == pq::SchemeId::MLDSA_44;
 }
 
 CKey MakeKey(pq::SchemeId scheme, uint8_t salt)
@@ -92,8 +93,8 @@ Result Spend(const CScript& witness_script, const std::vector<CKey>& signers, un
 
 BOOST_FIXTURE_TEST_SUITE(pq_strong_schemes_tests, BasicTestingSetup)
 
-// Without the flag every scheme spends. With it, Falcon-512 and ML-DSA-44 keys
-// fail the script and the four stronger schemes still spend.
+// Without the flag every scheme spends. With it, Falcon-512, Falcon-1024 and
+// ML-DSA-44 keys fail the script and the other three schemes still spend.
 BOOST_AUTO_TEST_CASE(single_key_spend)
 {
     for (const pq::SchemeId scheme : ALL_SCHEMES) {
@@ -118,7 +119,7 @@ BOOST_AUTO_TEST_CASE(single_key_spend)
 BOOST_AUTO_TEST_CASE(multisig_with_weak_key)
 {
     const CKey strong_key{MakeKey(pq::SchemeId::MLDSA_87, 2)};
-    for (const pq::SchemeId weak : {pq::SchemeId::FALCON_512, pq::SchemeId::MLDSA_44}) {
+    for (const pq::SchemeId weak : {pq::SchemeId::FALCON_512, pq::SchemeId::FALCON_1024, pq::SchemeId::MLDSA_44}) {
         const CKey weak_key{MakeKey(weak, 3)};
         // 1-of-2, weak key first: the weak key's signature satisfies it.
         const CScript script{CScript() << OP_1 << ToByteVector(weak_key.GetPubKey()) << ToByteVector(strong_key.GetPubKey()) << OP_2 << OP_CHECKMULTISIG};
@@ -163,6 +164,9 @@ BOOST_AUTO_TEST_CASE(network_parameters)
     BOOST_CHECK(main_params->GetConsensus().fPQStrongSchemesOnly);
     BOOST_CHECK(test_params->GetConsensus().fPQStrongSchemesOnly);
     BOOST_CHECK(!regtest_params->GetConsensus().fPQStrongSchemesOnly);
+    BOOST_CHECK(main_params->GetConsensus().fPQAddressesOnly);
+    BOOST_CHECK(test_params->GetConsensus().fPQAddressesOnly);
+    BOOST_CHECK(!regtest_params->GetConsensus().fPQAddressesOnly);
 
     for (const pq::SchemeId scheme : ALL_SCHEMES) {
         BOOST_CHECK_EQUAL(pq::IsSchemeAllowedAtHeight(scheme, main_params->GetConsensus(), 1), !IsWeak(scheme));

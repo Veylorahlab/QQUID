@@ -22,6 +22,7 @@
 #include <node/caches.h>
 #include <node/chainstatemanager_args.h>
 #ifdef ENABLE_WALLET
+#include <chainparams.h>
 #include <pq/pq_scheme.h>
 #endif
 #include <util/strencodings.h>
@@ -57,6 +58,8 @@ void PopulatePQSchemeCombo(QComboBox* combo)
 {
     combo->clear();
     for (const pq::SchemeInfo* info : GetPQSchemeInfos()) {
+        // Schemes this network does not accept are not offered.
+        if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(info->prefix)) continue;
         combo->addItem(QString::fromLatin1(info->name), static_cast<int>(info->prefix));
     }
 }

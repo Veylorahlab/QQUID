@@ -286,7 +286,9 @@ static constexpr unsigned int NONMALLEABLE_SCRIPT_FLAGS{SCRIPT_VERIFY_SIGPUSHONL
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
     if (height < params.nPQRulesStartHeight) return 0;
-    return AUXPOW_SCRIPT_FLAGS | (params.fPQStrongSchemesOnly ? SCRIPT_VERIFY_PQ_STRONG_SCHEMES : 0);
+    unsigned int flags{AUXPOW_SCRIPT_FLAGS};
+    if (params.fPQStrongSchemesOnly) flags |= SCRIPT_VERIFY_PQ_STRONG_SCHEMES;
+    return flags;
 }
 
 static unsigned int GetScriptSigRuleFlags(int height, const Consensus::Params& params)

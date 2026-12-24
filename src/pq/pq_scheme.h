@@ -28,9 +28,10 @@ constexpr uint8_t kSchemePrefixMLDSA87 = 0x0B;
 constexpr uint8_t kSchemePrefixSLHDSA128S = 0x0C;
 
 
-//! Quidpay: scheme used for new wallet keys. ML-DSA-87 is the strongest NIST
-//! FIPS 204 parameter set (security category 5).
-constexpr uint8_t kDefaultWalletSchemePrefix = kSchemePrefixMLDSA87;
+//! Quidpay: scheme used for new wallet keys. ML-DSA-65 (NIST FIPS 204,
+//! security category 3) is the everyday default; ML-DSA-87 (category 5) and
+//! SLH-DSA can be chosen per address or as the wallet's policy.
+constexpr uint8_t kDefaultWalletSchemePrefix = kSchemePrefixMLDSA65;
 
 constexpr uint8_t kSchemePrefixExperimentalMin = 0xF0;
 constexpr uint8_t kSchemePrefixExperimentalMax = 0xFF;
@@ -195,12 +196,15 @@ constexpr const SchemeInfo* SchemeFromPrefix(uint8_t prefix)
     }
 }
 
-/** Falcon-512 and ML-DSA-44 are NIST categories 1 and 2. Networks that set
- *  fPQStrongSchemesOnly accept neither. Unknown prefixes are not "weak": they
- *  fail signature checks as before. */
+/** Networks that set fPQStrongSchemesOnly accept ML-DSA-65, ML-DSA-87 and
+ *  SLH-DSA only. Falcon-512 and ML-DSA-44 are NIST categories 1 and 2. Falcon
+ *  (both sizes) signs with floating-point arithmetic, which is hard to make
+ *  constant-time on every processor, so Falcon-1024 is left out as well.
+ *  Unknown prefixes are not "weak": they fail signature checks as before. */
 constexpr bool IsStrongSchemePrefix(uint8_t prefix)
 {
-    return prefix != kSchemePrefixFalcon512 && prefix != kSchemePrefixMLDSA44;
+    return prefix != kSchemePrefixFalcon512 && prefix != kSchemePrefixFalcon1024 &&
+           prefix != kSchemePrefixMLDSA44;
 }
 
 constexpr const SchemeInfo* SchemeFromId(SchemeId id)

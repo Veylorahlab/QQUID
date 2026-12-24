@@ -1117,6 +1117,8 @@ public:
         bool m_i2p_accept_incoming;
         bool whitelist_forcerelay = DEFAULT_WHITELISTFORCERELAY;
         bool whitelist_relay = DEFAULT_WHITELISTRELAY;
+        //! Refuse unencrypted (v1) connections in both directions.
+        bool m_v2_only{false};
     };
 
     void Init(const Options& connOptions) EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex, !m_total_bytes_sent_mutex)
@@ -1154,6 +1156,7 @@ public:
         m_onion_binds = connOptions.onion_binds;
         whitelist_forcerelay = connOptions.whitelist_forcerelay;
         whitelist_relay = connOptions.whitelist_relay;
+        m_v2_only = connOptions.m_v2_only;
     }
 
     CConnman(uint64_t seed0, uint64_t seed1, AddrMan& addrman, const NetGroupManager& netgroupman,
@@ -1258,6 +1261,9 @@ public:
     bool RemoveAddedNode(const std::string& node) EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
     bool AddedNodesContain(const CAddress& addr) const EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
     std::vector<AddedNodeInfo> GetAddedNodeInfo(bool include_connected) const EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
+
+    /** Whether this node refuses unencrypted (v1) connections. */
+    bool V2Only() const { return m_v2_only; }
 
     /**
      * Attempts to open a connection. Currently only used from tests.
@@ -1641,6 +1647,9 @@ private:
      * and manual peers with default permissions.
      */
     bool whitelist_relay;
+
+    /** Refuse unencrypted (v1) connections in both directions. */
+    bool m_v2_only{false};
 
     /**
      * Mutex protecting m_i2p_sam_sessions.

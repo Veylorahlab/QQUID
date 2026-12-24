@@ -94,7 +94,7 @@ no such legacy.</p>
 <ol>
 <li><strong>Post-quantum from block 0.</strong> No elliptic-curve signature is ever valid.</li>
 <li><strong>Use standards, not novelties.</strong> Only NIST-standardised schemes (FIPS 203,
-   204 and 205, and Falcon, selected for FIPS 206).</li>
+   204 and 205).</li>
 <li><strong>A backup that does not share the same assumption.</strong> Offer a hash-based
    scheme next to the lattice-based ones, in case lattice problems are weakened.</li>
 <li><strong>Open to anyone with a CPU.</strong> A memory-hard proof of work, no merged
@@ -107,7 +107,7 @@ no such legacy.</p>
 </ol>
 <h2 id="3-cryptography">3. Cryptography</h2>
 <h3 id="31-signature-schemes">3.1 Signature schemes</h3>
-<p>Quidpay accepts six signature schemes. Each public key carries a one-byte
+<p>Quidpay accepts three signature schemes. Each public key carries a one-byte
 prefix that names its scheme.</p>
 <table>
 <thead>
@@ -122,15 +122,7 @@ prefix that names its scheme.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>ML-DSA-87</strong> (default)</td>
-<td>FIPS 204</td>
-<td>Module lattices</td>
-<td>5</td>
-<td>2,592 bytes</td>
-<td>4,627 bytes</td>
-</tr>
-<tr>
-<td>ML-DSA-65</td>
+<td><strong>ML-DSA-65</strong> (default)</td>
 <td>FIPS 204</td>
 <td>Module lattices</td>
 <td>3</td>
@@ -138,12 +130,12 @@ prefix that names its scheme.</p>
 <td>3,309 bytes</td>
 </tr>
 <tr>
-<td>Falcon-1024</td>
-<td>FIPS 206 (draft)</td>
-<td>NTRU lattices</td>
+<td>ML-DSA-87 (large amounts)</td>
+<td>FIPS 204</td>
+<td>Module lattices</td>
 <td>5</td>
-<td>1,793 bytes</td>
-<td>about 1,280 bytes</td>
+<td>2,592 bytes</td>
+<td>4,627 bytes</td>
 </tr>
 <tr>
 <td><strong>SLH-DSA-SHAKE-128s</strong> (backup)</td>
@@ -155,10 +147,11 @@ prefix that names its scheme.</p>
 </tr>
 </tbody>
 </table>
-<p>New wallets sign with <strong>ML-DSA-87</strong>, the highest NIST security category.
-The weaker parameter sets Falcon-512 and ML-DSA-44 are not accepted on Quidpay.</p>
+<p>New wallets sign with <strong>ML-DSA-65</strong> for everyday use. <strong>ML-DSA-87</strong>, the
+highest NIST security category, can be chosen for large amounts.
+Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted on Quidpay.</p>
 <p><strong>SLH-DSA</strong> depends only on the security of the SHAKE256 hash function. If a
-future result weakens lattice problems, the basis of both ML-DSA and Falcon,
+future result weakens lattice problems, the basis of ML-DSA,
 holders can move their savings to SLH-DSA addresses, which would be
 unaffected. SLH-DSA signatures are large and slow to make (about one second
 per input), so it is meant for long-term savings rather than everyday
@@ -331,8 +324,8 @@ on fee markets, and it also replaces coins lost over time through forgotten
 keys. Monero adopted a tail emission for the same reasons.</p>
 <h3 id="54-units-and-fees">5.4 Units and fees</h3>
 <p>The smallest unit is the <strong>quidlet</strong>: 1 QPAY = 100,000,000 quidlets. The
-default minimum relay fee is 1 quidlet per virtual byte. A typical ML-DSA-87
-payment is about 2,000 virtual bytes, so it costs about 0.00002 QPAY at the
+default minimum relay fee is 1 quidlet per virtual byte. A typical ML-DSA-65
+payment is about 1,500 virtual bytes, so it costs about 0.000015 QPAY at the
 minimum rate. The higher floor, compared with older coins, makes it expensive to
 fill blocks with large post-quantum transactions for free. Fee settings are
 node policy, not consensus.</p>
@@ -395,7 +388,7 @@ node policy, not consensus.</p>
 was carried out by Ashar Iqbal, Independent Blockchain Security Auditor.
 The points below are what users, exchanges and reviewers should know.</p>
 <ul>
-<li><strong>Assumptions.</strong> ML-DSA and Falcon rest on the hardness of lattice problems.
+<li><strong>Assumptions.</strong> ML-DSA rests on the hardness of lattice problems.
   These are the most studied post-quantum assumptions, but they are younger than
   the classical ones. SLH-DSA exists as a backup that rests only on hash
   functions.</li>

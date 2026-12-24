@@ -743,7 +743,7 @@ bool IsSegWitOutput(const SigningProvider& provider, const CScript& script)
             CScript subscript;
             if (provider.GetCScript(CScriptID{h160}, subscript)) {
                 if (subscript.IsWitnessProgram(version, program)) {
-                    return version != 1 || program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE;
+                    return program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE;
                 }
             }
         }

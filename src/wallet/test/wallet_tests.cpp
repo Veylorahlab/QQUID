@@ -241,7 +241,7 @@ BOOST_FIXTURE_TEST_CASE(reload_wallet_preserves_descriptor_lookup_for_historical
         const auto policy = wallet->GetPQHDPolicy();
         BOOST_REQUIRE(policy);
         expected_scheme_prefix = policy->default_receive_scheme;
-        dest = *Assert(wallet->GetNewDestination(OutputType::BECH32, "reload-probe"));
+        dest = *Assert(wallet->GetNewDestination(OutputType::BECH32PQ, "reload-probe"));
     }
 
     auto database_copy = DuplicateMockDatabase(wallet->GetDatabase());

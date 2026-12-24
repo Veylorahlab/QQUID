@@ -4,8 +4,11 @@
 
 #include <quidpay-build-config.h> // IWYU pragma: keep
 
+#include <chainparams.h>
 #include <core_io.h>
 #include <key_io.h>
+#include <pq/pq_scheme.h>
+#include <pq/pqhd_params.h>
 #include <rpc/util.h>
 #include <script/descriptor.h>
 #include <script/script.h>
@@ -16,6 +19,7 @@
 #include <wallet/rpc/util.h>
 #include <wallet/scriptpubkeyman.h>
 #include <wallet/wallet.h>
+#include <wallet/walletdb.h>
 
 #include <univalue.h>
 
@@ -237,6 +241,138 @@ RPCHelpMan getnewaddress()
     }
 
     return EncodeDestination(*op_dest);
+},
+    };
+}
+
+/** Hand out the next address of a two-key bech32pq script made from the
+ *  wallet's own seed: wsh512(multi(threshold, first_scheme key, second_scheme
+ *  key)). The descriptor is added to the wallet the first time. */
+static UniValue NewTwoKeyAddress(CWallet& wallet, const std::string& label, int threshold, uint8_t first_scheme, uint8_t second_scheme) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet)
+{
+    if (!wallet.IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || wallet.IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) ||
+        wallet.IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
+        throw JSONRPCError(RPC_WALLET_ERROR, "This address type needs a wallet that holds its own seed");
+    }
+    const auto policy{wallet.GetPQHDPolicy()};
+    if (!policy || policy->default_seed_id.IsNull() || !wallet.HavePQHDSeed(policy->default_seed_id)) {
+        throw JSONRPCError(RPC_WALLET_ERROR, "This wallet has no seed to derive the address from");
+    }
+    const Consensus::Params& consensus{Params().GetConsensus()};
+    const int target_height{wallet.GetTargetHeightForOutputs()};
+    for (const uint8_t scheme : {first_scheme, second_scheme}) {
+        if (!pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(scheme), consensus, target_height)) {
+            throw JSONRPCError(RPC_WALLET_ERROR, "This address type is not available at this height");
+        }
+    }
+    EnsureWalletIsUnlocked(wallet);
+
+    // Two keys of the wallet's own seed, on the generic purpose path, so
+    // they are shared with no single-key address.
+    const std::string seed{policy->default_seed_id.ToString()};
+    const uint32_t coin{Params().PQHDCoinType()};
+    const std::string descriptor{strprintf("wsh512(multi(%d,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h))",
+                                           threshold,
+                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{first_scheme},
+                                           seed, pqhd::PURPOSE_GENERIC, coin, unsigned{second_scheme})};
+    FlatSigningProvider keys;
+    std::string error;
+    auto parsed{Parse(descriptor, keys, error, /*require_checksum=*/false)};
+    if (parsed.size() != 1) {
+        throw JSONRPCError(RPC_WALLET_ERROR, strprintf("Could not build the descriptor: %s", error));
+    }
+    WalletDescriptor w_desc(std::move(parsed.at(0)), GetTime(), 0, wallet.m_keypool_size, 0);
+
+    DescriptorScriptPubKeyMan* manager{wallet.GetDescriptorScriptPubKeyMan(w_desc)};
+    if (!manager) {
+        const bool committed{RunWithinTxn(wallet.GetDatabase(), "two-key descriptor", [&](WalletBatch& batch) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet) {
+            auto added{wallet.AddWalletDescriptor(w_desc, keys, /*label=*/"", /*internal=*/false, &batch)};
+            if (!added) {
+                error = util::ErrorString(added).original;
+                return false;
+            }
+            manager = &added->get();
+            return true;
+        })};
+        if (!committed || !manager) {
+            throw JSONRPCError(RPC_WALLET_ERROR, strprintf("Could not add the descriptor: %s", error));
+        }
+    }
+
+    const auto dest{manager->GetNewDestination(OutputType::BECH32PQ)};
+    if (!dest) {
+        throw JSONRPCError(RPC_WALLET_KEYPOOL_RAN_OUT, util::ErrorString(dest).original);
+    }
+    wallet.SetAddressBook(*dest, label, AddressPurpose::RECEIVE);
+    return EncodeDestination(*dest);
+}
+
+RPCHelpMan getnewvaultaddress()
+{
+    return RPCHelpMan{
+        "getnewvaultaddress",
+        "Returns a new \"both must sign\" vault address for long-term savings.\n"
+        "Spending from a vault address needs two signatures over the same transaction: one with an\n"
+        "ML-DSA-87 key and one with an SLH-DSA key, both derived from this wallet's seed. The coins stay\n"
+        "protected if one of the two signature families is broken, as long as the other holds.\n"
+        "Spends are larger (about 12,500 bytes of signatures per input) and take about a second to sign.\n"
+        "The wallet must be unlocked. A wallet restored from its seed alone must call this once and then\n"
+        "rescan (rescanblockchain) to find earlier vault payments.\n",
+        {
+            {"label", RPCArg::Type::STR, RPCArg::Default{""}, "The label name for the address to be linked to."},
+        },
+        RPCResult{
+            RPCResult::Type::STR, "address", "The new vault address"
+        },
+        RPCExamples{
+            HelpExampleCli("getnewvaultaddress", "")
+            + HelpExampleRpc("getnewvaultaddress", "")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    std::shared_ptr<CWallet> const pwallet = GetWalletForJSONRPCRequest(request);
+    if (!pwallet) return UniValue::VNULL;
+
+    pwallet->BlockUntilSyncedToCurrentChain();
+    LOCK(pwallet->cs_wallet);
+    const std::string label{LabelFromValue(request.params[0])};
+    return NewTwoKeyAddress(*pwallet, label, /*threshold=*/2, pq::kSchemePrefixMLDSA87, pq::kSchemePrefixSLHDSA128S);
+},
+    };
+}
+
+RPCHelpMan getnewrecoveryaddress()
+{
+    return RPCHelpMan{
+        "getnewrecoveryaddress",
+        "Returns a new address with a hash-based recovery key.\n"
+        "The address has two keys from this wallet's seed, and either one can spend: an ML-DSA-65 key for\n"
+        "normal use and an SLH-DSA key as a recovery path. The wallet spends with the ML-DSA-65 key. If\n"
+        "lattice signatures are ever switched off by a network upgrade, the coins can still be moved with\n"
+        "the SLH-DSA key.\n"
+        "Note: until such an upgrade, a break of either scheme is enough to spend from an address whose\n"
+        "keys have appeared on the chain, so do not reuse these addresses after spending from them.\n"
+        "The wallet must be unlocked. A wallet restored from its seed alone must call this once and then\n"
+        "rescan (rescanblockchain) to find earlier payments.\n",
+        {
+            {"label", RPCArg::Type::STR, RPCArg::Default{""}, "The label name for the address to be linked to."},
+        },
+        RPCResult{
+            RPCResult::Type::STR, "address", "The new address"
+        },
+        RPCExamples{
+            HelpExampleCli("getnewrecoveryaddress", "")
+            + HelpExampleRpc("getnewrecoveryaddress", "")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    std::shared_ptr<CWallet> const pwallet = GetWalletForJSONRPCRequest(request);
+    if (!pwallet) return UniValue::VNULL;
+
+    pwallet->BlockUntilSyncedToCurrentChain();
+    LOCK(pwallet->cs_wallet);
+    const std::string label{LabelFromValue(request.params[0])};
+    return NewTwoKeyAddress(*pwallet, label, /*threshold=*/1, pq::kSchemePrefixMLDSA65, pq::kSchemePrefixSLHDSA128S);
 },
     };
 }

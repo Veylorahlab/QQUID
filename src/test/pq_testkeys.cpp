@@ -66,6 +66,10 @@ bool ParseSchemeId(const std::string& in, pq::SchemeId& out)
         out = pq::SchemeId::MLDSA_87;
         return true;
     }
+    if (lower == "slh-dsa-128s" || lower == "slhdsa-128s" || lower == "12") {
+        out = pq::SchemeId::SLHDSA_128S;
+        return true;
+    }
     return false;
 }
 

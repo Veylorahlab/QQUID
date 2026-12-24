@@ -91,13 +91,16 @@ static constexpr char QUIDPAY_MAIN_GENESIS_TEXT[]{"Quidpay 28/Dec/2026 Fair laun
 static constexpr char QUIDPAY_TEST_GENESIS_TEXT[]{"Quidpay 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero"};
 // Fair launch. No block after genesis is valid with a timestamp before the
 // launch time.
-static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1798462800};
+// MAINNET LAUNCH TIME IS A PLACEHOLDER (2100-01-01 00:00:00 UTC): nothing can
+// be mined on mainnet with this build. Set the real time, and re-mine the
+// mainnet genesis block with the launch date in its text, in the release commit.
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{4102444800};
 // TESTNET LAUNCH TIME IS A PLACEHOLDER TOO (2100-01-01 00:00:00 UTC). Set
 // QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
 // testnet binaries from that commit, so testnet rehearses the mainnet launch.
 static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{4102444800};
-// The block subsidy rises in equal steps over the first day of blocks.
-static constexpr int QUIDPAY_SLOW_START_BLOCKS{1440};
+// Mainnet and testnet pay the full subsidy from block 1 (no slow start).
+static constexpr int QUIDPAY_SLOW_START_BLOCKS{0};
 // The first day of blocks is retargeted over a shorter window.
 static constexpr int QUIDPAY_EARLY_POW_BLOCKS{1440};
 static constexpr int64_t QUIDPAY_EARLY_POW_WINDOW{8};
@@ -180,6 +183,7 @@ public:
         consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
         consensus.nLaunchTime = QUIDPAY_MAIN_LAUNCH_TIME;
         consensus.fPQStrongSchemesOnly = true;
+        consensus.fPQAddressesOnly = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -278,6 +282,7 @@ public:
         consensus.nPowEarlyAveragingWindow = QUIDPAY_EARLY_POW_WINDOW;
         consensus.nLaunchTime = QUIDPAY_TEST_LAUNCH_TIME;
         consensus.fPQStrongSchemesOnly = true;
+        consensus.fPQAddressesOnly = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -353,6 +358,10 @@ public:
         // Fair launch rules are off by default; tests switch them on.
         consensus.nLaunchTime = opts.launch_time;
         consensus.nSubsidySlowStartBlocks = opts.subsidy_slow_start_blocks;
+        // The mainnet scheme and address rules are off by default so the
+        // inherited test suite can use every scheme and address type.
+        consensus.fPQStrongSchemesOnly = opts.pq_strong_schemes_only;
+        consensus.fPQAddressesOnly = opts.pq_addresses_only;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;

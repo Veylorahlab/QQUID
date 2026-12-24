@@ -1739,7 +1739,7 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
 static bool IsWitnessProgramForFlags(const CScript& script, unsigned int flags, bool is_p2sh, int& version, std::vector<unsigned char>& program)
 {
     if (!script.IsWitnessProgram(version, program)) return false;
-    return version != 1 || program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE ||
+    return program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE ||
            (!is_p2sh && (flags & SCRIPT_VERIFY_WITNESS_V1_512) != 0);
 }
 

@@ -450,13 +450,13 @@ def write_config(config_path, *, n, chain, extra_config="", disable_autoconnect=
         f.write("discover=0\n")
         f.write("dnsseed=0\n")
         f.write("fixedseeds=0\n")
-        # Quidpay defaults to 1 quidlet/vB relay fees, bech32pq addresses and ML-DSA-87. The
+        # Quidpay defaults to 1 quidlet/vB relay fees, bech32pq addresses and ML-DSA-65. The
         # inherited tests were written for 0.1 quidlet/vB and bech32 defaults,
         # so keep those here; tests that need Quidpay defaults set them explicitly.
         f.write("minrelaytxfee=0.000001\n")
         f.write("incrementalrelayfee=0.000001\n")
         f.write("addresstype=bech32\n")
-        # Inherited tests assume Falcon-512 wallets (Quidpay default: ML-DSA-87).
+        # Inherited tests assume Falcon-512 wallets (Quidpay default: ML-DSA-65).
         f.write("walletdefaultscheme=falcon512\n")
         f.write("listenonion=0\n")
         # Increase peertimeout to avoid disconnects while using mocktime.

@@ -1147,7 +1147,13 @@ BOOST_AUTO_TEST_CASE(generated_pqhd_seeds_survive_failures_and_reload)
     }
 }
 
-BOOST_FIXTURE_TEST_CASE(encrypted_creation_failure_retains_recoverable_file, TestingSetup)
+// Message signing below needs a key-hash address, which the wallet issues on
+// regtest only.
+struct RegtestWalletSetup : TestingSetup {
+    RegtestWalletSetup() : TestingSetup(ChainType::REGTEST) {}
+};
+
+BOOST_FIXTURE_TEST_CASE(encrypted_creation_failure_retains_recoverable_file, RegtestWalletSetup)
 {
     m_args.ForceSetArg("-keypool", "1");
     WalletContext context;

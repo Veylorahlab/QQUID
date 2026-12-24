@@ -121,7 +121,7 @@ BOOST_AUTO_TEST_CASE(psbt_fill_and_sign_pq_p2wpkh)
     m_wallet.SetupDescriptorScriptPubKeyMans();
 
     // Create a wallet-owned destination and a corresponding P2WPKH scriptPubKey.
-    const CTxDestination dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32, ""));
+    const CTxDestination dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32PQ, ""));
     const CScript script_pub_key = GetScriptForDestination(dest);
 
     // Spend a dummy UTXO paying to our wallet. Provide the input value via witness_utxo so
@@ -148,8 +148,8 @@ BOOST_AUTO_TEST_CASE(psbt_fill_default_omits_pqhd_origin_records)
     m_wallet.m_keypool_size = 4; // PSBT metadata/signing checks need only a few addresses.
     m_wallet.SetupDescriptorScriptPubKeyMans();
 
-    const CTxDestination input_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32, ""));
-    const CTxDestination output_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32, ""));
+    const CTxDestination input_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32PQ, ""));
+    const CTxDestination output_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32PQ, ""));
     const CScript input_script = GetScriptForDestination(input_dest);
     const CScript output_script = GetScriptForDestination(output_dest);
 
@@ -175,8 +175,8 @@ BOOST_AUTO_TEST_CASE(psbt_fill_emits_pqhd_origin_records)
     m_wallet.m_keypool_size = 4; // PSBT metadata/signing checks need only a few addresses.
     m_wallet.SetupDescriptorScriptPubKeyMans();
 
-    const CTxDestination input_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32, ""));
-    const CTxDestination output_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32, ""));
+    const CTxDestination input_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32PQ, ""));
+    const CTxDestination output_dest = *Assert(m_wallet.GetNewDestination(OutputType::BECH32PQ, ""));
     const CScript input_script = GetScriptForDestination(input_dest);
     const CScript output_script = GetScriptForDestination(output_dest);
 
@@ -208,16 +208,16 @@ BOOST_AUTO_TEST_CASE(psbt_fill_emits_pqhd_origin_records)
     BOOST_CHECK(pqhd::ValidateV1LeafPath(input_origin->path_hardened));
     BOOST_CHECK(pqhd::ValidateV1LeafPath(output_origin->path_hardened));
     // Both are default wpkh receive addresses.
-    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WPKH);
+    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WSH512);
     BOOST_CHECK_EQUAL(input_origin->path_hardened.at(1), 0x80000000U | Params().PQHDCoinType());
-    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WPKH);
+    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WSH512);
     BOOST_CHECK_EQUAL(output_origin->path_hardened.at(1), 0x80000000U | Params().PQHDCoinType());
 
-    // The wallet's default scheme for receive/change is ML-DSA-87.
-    BOOST_CHECK_EQUAL(input_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
-    BOOST_CHECK_EQUAL(output_origin->pubkey[0], static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
-    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
-    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(2), 0x80000000U | static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    // The wallet's default scheme for receive/change is ML-DSA-65.
+    BOOST_CHECK_EQUAL(input_origin->pubkey[0], pq::kDefaultWalletSchemePrefix);
+    BOOST_CHECK_EQUAL(output_origin->pubkey[0], pq::kDefaultWalletSchemePrefix);
+    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(2), 0x80000000U | pq::kDefaultWalletSchemePrefix);
+    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(2), 0x80000000U | pq::kDefaultWalletSchemePrefix);
 
     // Metadata emission is configurable and can be disabled for privacy-sensitive flows.
     PartiallySignedTransaction psbtx_no_origin{mtx};

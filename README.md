@@ -19,8 +19,8 @@ Ashar Iqbal, Independent Blockchain Security Auditor.
 
 | Layer | Algorithm | Standard |
 |---|---|---|
-| Default signatures | ML-DSA-87 | NIST FIPS 204 |
-| Other signatures | Falcon-1024, ML-DSA-65 | FIPS 204; FN-DSA (FIPS 206) in preparation |
+| Default signatures | ML-DSA-65 | NIST FIPS 204 |
+| Larger security margin | ML-DSA-87 | NIST FIPS 204 |
 | Hash-based backup signatures | SLH-DSA-SHAKE-128s | NIST FIPS 205 |
 | P2P transport encryption | ML-KEM-1024 | NIST FIPS 203 |
 | Default address scripts | SHA-512 witness script hash | NIST FIPS 180-4 |
