@@ -48,8 +48,11 @@ bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vec
 //! check cost limit is computed for full-size signatures. Block validation
 //! calls this for proved blocks (see sigagg/commitment.h); there the block's
 //! witness commitment covers the short forms as mined.
+//! With only_txs, checks just the transactions marked there (the others must
+//! be checked as usual by the caller); claims come from those, in order.
 bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned int flags,
-                        std::span<const unsigned char> proof, std::string& error);
+                        std::span<const unsigned char> proof, std::string& error,
+                        const std::vector<bool>* only_txs = nullptr);
 
 //! Miner side: turns a complete block with full signatures into a proved block.
 //! Strips it, puts the proof in the coinbase witness and its commitment in a

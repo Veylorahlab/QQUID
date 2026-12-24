@@ -219,8 +219,13 @@ bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vec
 }
 
 bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned int flags,
-                        std::span<const unsigned char> proof, std::string& error)
+                        std::span<const unsigned char> proof, std::string& error,
+                        const std::vector<bool>* only_txs)
 {
+    if (only_txs && only_txs->size() != stripped.vtx.size()) {
+        error = "transaction selection does not match the block";
+        return false;
+    }
     if (stripped.vtx.empty() || undo.vtxundo.size() + 1 != stripped.vtx.size()) {
         error = "undo data does not match the block";
         return false;
@@ -228,6 +233,7 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
     const bool allow_legacy = !(flags & SCRIPT_VERIFY_PQ_STRICT);
     std::vector<Claim> claims;
     for (size_t i = 1; i < stripped.vtx.size(); ++i) {
+        if (only_txs && !(*only_txs)[i]) continue;
         const CTransaction& tx = *stripped.vtx[i];
         std::vector<CTxOut> spent;
         if (!SpentOutputs(tx, undo.vtxundo[i - 1], spent)) {

@@ -2674,11 +2674,13 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     std::optional<CCheckQueueControl<CScriptCheck>> control;
     if (auto& queue = m_chainman.GetCheckQueue(); queue.HasThreads() && fScriptChecks) control.emplace(queue);
 
-    // A proved block may carry short forms in place of ML-DSA signatures; its
-    // scripts are checked after the loop, from the spent outputs in the undo
-    // data, together with the proof.
+    // A proved block may carry short forms in place of ML-DSA signatures. The
+    // scripts of transactions that may hold them are checked after the loop,
+    // from the spent outputs in the undo data, together with the proof.
     const int proof_commitment{sigagg::GetProofCommitmentIndex(*block.vtx[0])};
     const bool proved_block{proof_commitment >= 0};
+    std::vector<bool> proof_txs;
+    if (proved_block) proof_txs.reserve(block.vtx.size());
 
     std::vector<int> prevheights;
     CAmount nFees = 0;
@@ -2735,7 +2737,11 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
             break;
         }
 
-        if (!tx.IsCoinBase() && fScriptChecks && !proved_block)
+        // In a proved block, transactions that may hold short forms are
+        // checked after the loop, with the proof; the others as usual.
+        const bool deferred_to_proof{proved_block && !tx.IsCoinBase() && sigagg::MayHoldShortForms(tx)};
+        if (proved_block) proof_txs.push_back(deferred_to_proof);
+        if (!tx.IsCoinBase() && fScriptChecks && !deferred_to_proof)
         {
             bool fCacheResults = fJustCheck; /* Don't cache results if we're actually connecting blocks (still consult the cache, though) */
             bool tx_ok;
@@ -2788,7 +2794,7 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
 #ifdef ENABLE_SIGAGG
         std::string error;
         const auto& cb_witness{block.vtx[0]->vin[0].scriptWitness.stack};
-        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error)) {
+        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs)) {
             state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-proof", error);
         }
 #else

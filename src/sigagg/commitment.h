@@ -59,6 +59,20 @@ inline CScript ProofCommitmentScript(const uint256& proof_hash)
     return CScript() << OP_RETURN << data;
 }
 
+//! True if any witness item of tx has the size of a short form (commitment,
+//! 8-byte key tag and hash type byte, for ML-DSA-65 or ML-DSA-87). In a proved
+//! block only such transactions can hold short forms; the others are checked
+//! as in any block.
+inline bool MayHoldShortForms(const CTransaction& tx)
+{
+    for (const auto& in : tx.vin) {
+        for (const auto& item : in.scriptWitness.stack) {
+            if (item.size() == 768 + 9 || item.size() == 1024 + 9) return true;
+        }
+    }
+    return false;
+}
+
 inline bool ProofMatchesCommitment(const CScript& commitment, std::span<const unsigned char> proof)
 {
     const uint256 h{ProofHash(proof)};
