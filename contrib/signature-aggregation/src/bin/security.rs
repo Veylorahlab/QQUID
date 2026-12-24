@@ -11,9 +11,12 @@ use qsagg::{Params, Val, airs::QAir, mldsa::*, setup};
 fn main() {
     let v = std::fs::read("vectors.bin").unwrap();
     let st = Statement::new(&v[..PK_BYTES], &v[PK_BYTES..PK_BYTES + 32]).unwrap();
+    let w = Witness::decode(&v[PK_BYTES + 32..][..SIG_BYTES]).unwrap();
+    let w1 = commitment(&st, &w);
+    let st = Claim::new(st, &w1).unwrap();
     for (b, q, pow) in [(1, 180, 16), (1, 240, 20), (2, 120, 16), (3, 60, 16), (3, 75, 16), (3, 80, 20), (4, 45, 16), (4, 56, 16), (5, 46, 16)] {
         let p = Params { log_blowup: b, queries: q, query_pow: pow, log_arity: 3, log_final: 0 };
-        let data = setup(&p.config(), std::slice::from_ref(&st));
+        let data = setup(&p, &p.config(), std::slice::from_ref(&st));
         for log_n in [0usize, 10] {
             let airs = QAir::<Val>::all(std::slice::from_ref(&st));
             let (mut funcs, mut inter, mut height) = (0, 0, 0);

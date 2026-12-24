@@ -22,7 +22,7 @@ use p3_symmetric::{CompressionFunctionFromHasher, PaddingFreeSponge, Serializing
 use p3_uni_stark::StarkConfig;
 
 use airs::{DIGEST_LEN, QAir};
-use mldsa::{Statement, Witness};
+use mldsa::{Claim, Witness};
 
 pub type Val = Goldilocks;
 pub type Challenge = CubicTrinomialExtensionField<Val>;
@@ -71,46 +71,51 @@ impl Params {
         let mmcs = ValMmcs::new(FieldHash::new(hash), Compress::new(hash), 0);
         let fri = self.fri(ChallengeMmcs::new(mmcs.clone()));
         let pcs = Pcs::new(Radix2DitParallel::default(), mmcs, fri);
-        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-0".to_vec(), Keccak256Hash {}))
+        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-1".to_vec(), Keccak256Hash {}))
     }
 }
 
-/// Digest of all statements. It is a public value, so it enters the transcript
+/// Digest of all claims. It is a public value, so it enters the transcript
 /// before any challenge is drawn.
-pub fn statement_digest(sts: &[Statement]) -> Vec<Val> {
-    let count = (sts.len() as u64).to_le_bytes();
-    let mut parts: Vec<&[u8]> = vec![b"quidpay-sigagg-statement", &count];
-    for s in sts {
-        parts.push(&s.pk);
-        parts.push(&s.mu);
+pub fn claims_digest(claims: &[Claim]) -> Vec<Val> {
+    let count = (claims.len() as u64).to_le_bytes();
+    let mut parts: Vec<&[u8]> = vec![b"quidpay-sigagg-claims", &count];
+    let w1: Vec<_> = claims.iter().map(Claim::w1_bytes).collect();
+    for (c, w1) in claims.iter().zip(&w1) {
+        parts.push(&c.st.pk);
+        parts.push(&c.st.mu);
+        parts.push(w1);
     }
     let mut d = [0u8; 4 * DIGEST_LEN];
     mldsa::shake256(&parts, &mut d);
     d.chunks_exact(4).map(|c| Val::from_u32(u32::from_le_bytes(c.try_into().unwrap()))).collect()
 }
 
-fn public_values(sts: &[Statement], tables: usize) -> Vec<Vec<Val>> {
+fn public_values(claims: &[Claim], tables: usize) -> Vec<Vec<Val>> {
     let mut v = vec![vec![]; tables];
-    v[0] = statement_digest(sts);
+    v[0] = claims_digest(claims);
     v
 }
 
-/// Data that depends only on the number of signatures, not on the statements.
-pub fn setup(config: &Config, sts: &[Statement]) -> ProverData<Config> {
-    let airs = QAir::<Val>::all(sts);
+/// Data that depends only on the number of signatures, not on their content.
+pub fn setup(p: &Params, config: &Config, claims: &[Claim]) -> ProverData<Config> {
+    let airs = QAir::<Val>::all(claims);
     let degs: Vec<usize> = airs.iter().map(|a| a.height().trailing_zeros() as usize).collect();
-    ProverData::from_airs_and_degrees(config, &airs, &degs).expect("setup")
+    // Pack bus messages up to the degree the blowup allows: fewer columns.
+    let budget = vec![(1 << p.log_blowup) + 1; airs.len()];
+    ProverData::from_airs_and_degrees_with_lookup_budgets(config, &airs, &degs, &budget, p.log_blowup)
+        .expect("setup")
 }
 
 pub fn prove_traces(
     config: &Config,
     data: &ProverData<Config>,
-    sts: &[Statement],
+    claims: &[Claim],
     traces: &[RowMajorMatrix<Val>],
 ) -> Proof {
-    let airs = QAir::<Val>::all(sts);
+    let airs = QAir::<Val>::all(claims);
     let refs: Vec<_> = traces.iter().collect();
-    let pv = public_values(sts, airs.len());
+    let pv = public_values(claims, airs.len());
     let inst = StarkInstance::new_multiple(&airs, &refs, &pv);
     prove_batch(config, &inst, data).expect("prove")
 }
@@ -118,19 +123,19 @@ pub fn prove_traces(
 pub fn prove(
     config: &Config,
     data: &ProverData<Config>,
-    sts: &[Statement],
+    claims: &[Claim],
     wits: &[Witness],
 ) -> Proof {
-    prove_traces(config, data, sts, &trace::generate(sts, wits))
+    prove_traces(config, data, claims, &trace::generate(claims, wits))
 }
 
 pub fn verify(
     config: &Config,
     common: &CommonData<Config>,
-    sts: &[Statement],
+    claims: &[Claim],
     proof: &Proof,
 ) -> Result<(), String> {
-    let airs = QAir::<Val>::all(sts);
-    let pv = public_values(sts, airs.len());
+    let airs = QAir::<Val>::all(claims);
+    let pv = public_values(claims, airs.len());
     verify_batch(config, &airs, proof, &pv, common).map_err(|e| format!("{e:?}"))
 }

@@ -1,4 +1,4 @@
-use qsagg::{airs::QAir, mldsa::{Statement, Witness, PK_BYTES, SIG_BYTES}, *};
+use qsagg::{airs::QAir, mldsa::{Claim, PK_BYTES, SIG_BYTES, Statement, W1_BYTES, Witness, commitment}, *};
 use std::time::Instant;
 use p3_air::BaseAir;
 
@@ -9,13 +9,16 @@ fn main() {
     let path = std::env::var("QSAGG_VECTORS").unwrap_or_else(|_| "vectors.bin".into());
     let v = std::fs::read(path).expect("vectors");
     let recs: Vec<&[u8]> = v.chunks(PK_BYTES + 32 + SIG_BYTES).cycle().take(n).collect();
-    let t = Instant::now();
-    let sts: Vec<_> = recs.iter().map(|c| Statement::new(&c[..PK_BYTES], &c[PK_BYTES..PK_BYTES + 32]).unwrap()).collect();
-    let t_expand = t.elapsed();
+    let st = |c: &[u8]| Statement::new(&c[..PK_BYTES], &c[PK_BYTES..PK_BYTES + 32]).unwrap();
     let wits: Vec<_> = recs.iter().map(|c| Witness::decode(&c[PK_BYTES + 32..]).unwrap()).collect();
+    let w1: Vec<_> = recs.iter().zip(&wits).map(|(c, w)| commitment(&st(c), w)).collect();
+    // From here on `sts` holds only public data.
+    let t = Instant::now();
+    let sts: Vec<_> = recs.iter().zip(&w1).map(|(c, w)| Claim::new(st(c), w).unwrap()).collect();
+    let t_expand = t.elapsed();
     let cfg = p.config();
     let t = Instant::now();
-    let data = setup(&cfg, &sts);
+    let data = setup(&p, &cfg, &sts);
     let t_setup = t.elapsed();
     if std::env::var("SHOW").is_ok() {
         for (a, l) in QAir::<Val>::all(&sts).iter().zip(&data.common.lookups) {
@@ -33,7 +36,7 @@ fn main() {
     let t = Instant::now();
     let r = qsagg::verify(&cfg, &data.common, &sts, &proof);
     let t_ver = t.elapsed();
-    println!("n={n} {p:?}\n  verify: {r:?}\n  proof {} bytes ({} per signature, plain signatures {})\n  setup {t_setup:?} expand {t_expand:?} trace {t_trace:?} prove {t_prove:?} check {t_ver:?}", bytes.len(), bytes.len() / n, n * SIG_BYTES);
+    println!("n={n} {p:?}\n  verify: {r:?}\n  proof {} bytes + commitments {} = {} (plain signatures {})\n  setup {t_setup:?} expand {t_expand:?} trace {t_trace:?} prove {t_prove:?} check {t_ver:?}", bytes.len(), n * W1_BYTES, bytes.len() + n * W1_BYTES, n * SIG_BYTES);
     if let Ok(s) = std::fs::read_to_string("/proc/self/status") {
         s.lines().filter(|l| l.starts_with("VmHWM")).for_each(|l| println!("  {l}"));
     }

@@ -20,6 +20,7 @@ pub const Z_BOUND: i64 = GAMMA1 - BETA - 1;
 pub const PK_BYTES: usize = 1952;
 pub const SIG_BYTES: usize = 3309;
 pub const CTILDE: usize = 48;
+pub const W1_BYTES: usize = K * N / 2;
 
 pub type Poly = [u64; N];
 
@@ -148,6 +149,45 @@ fn get_bits(b: &[u8], pos: usize, n: usize) -> u64 {
     (0..n).fold(0, |a, i| a | (((b[(pos + i) / 8] >> ((pos + i) % 8)) & 1) as u64) << i)
 }
 
+/// A statement together with the public commitment that stands in for the
+/// signature, and everything the verifier derives from the two.
+#[derive(Clone)]
+pub struct Claim {
+    pub st: Statement,
+    pub w1: [Poly; K],
+    pub c: [i64; N],
+    /// `NTT(c) * NTT(t1 * 2^13)`.
+    pub u_hat: [Poly; K],
+}
+
+impl Claim {
+    /// `w1` is what goes into the block next to the key: 768 bytes.
+    pub fn new(st: Statement, w1: &[u8]) -> Option<Self> {
+        if w1.len() != W1_BYTES {
+            return None;
+        }
+        let mut c_tilde = [0u8; CTILDE];
+        shake256(&[&st.mu, w1], &mut c_tilde);
+        let c = sample_in_ball(&c_tilde);
+        let ch = ntt(&c.map(modq), &zetas());
+        let u_hat = core::array::from_fn(|r| core::array::from_fn(|j| ch[j] * st.t_hat[r][j] % Q));
+        let w1 = core::array::from_fn(|r| {
+            core::array::from_fn(|j| (w1[(r * N + j) / 2] >> (4 * (j % 2))) as u64 & 15)
+        });
+        Some(Self { st, w1, c, u_hat })
+    }
+
+    pub fn w1_bytes(&self) -> Vec<u8> {
+        self.w1.iter().flat_map(|p| p.chunks_exact(2).map(|c| (c[0] | c[1] << 4) as u8)).collect()
+    }
+}
+
+/// The commitment a signature leads to, whether or not the signature is valid.
+pub fn commitment(st: &Statement, w: &Witness) -> Vec<u8> {
+    let wv = compute_w(st, w, &sample_in_ball(&w.c_tilde));
+    encode_w1(&core::array::from_fn(|r| core::array::from_fn(|j| use_hint(w.h[r][j], wv[r][j]) as u8)))
+}
+
 /// A decoded signature. Fields are public so tests can corrupt them.
 #[derive(Clone)]
 pub struct Witness {
@@ -265,10 +305,7 @@ pub fn verify(st: &Statement, w: &Witness) -> bool {
     if w.h.iter().flatten().map(|&x| x as usize).sum::<usize>() > OMEGA {
         return false;
     }
-    let c = sample_in_ball(&w.c_tilde);
-    let wv = compute_w(st, w, &c);
-    let w1 = core::array::from_fn(|r| core::array::from_fn(|j| use_hint(w.h[r][j], wv[r][j]) as u8));
     let mut out = [0u8; CTILDE];
-    shake256(&[&st.mu, &encode_w1(&w1)], &mut out);
+    shake256(&[&st.mu, &commitment(st, w)], &mut out);
     out == w.c_tilde
 }
