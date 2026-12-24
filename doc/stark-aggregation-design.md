@@ -147,9 +147,11 @@ Prover memory: the network accepts proofs made with either of two
 (the default) needs 6.8 GB for a full 4,000,000-weight block instead of
 11.8 GB, proves in 14 s instead of 22 s, and its proof is about 30% larger.
 
-What this needs before it could go on mainnet: the proof library in every
-build (today only `-DWITH_SIGAGG=ON` builds can check proved blocks; others
-reject them, which would split the network), parallel script checks for
+What this needs before it could go on mainnet: the proof library is now
+built by default (Rust becomes a build requirement; a build configured
+without it rejects proved blocks, which would split the network, so release
+builds must keep it), but the GitHub builds for every platform have not run
+with it yet; parallel script checks for
 proved blocks (they run on one thread now), relay of proved blocks without
 falling back to full downloads in compact block relay, a rule for
 transactions of a disconnected proved block (their short forms cannot go

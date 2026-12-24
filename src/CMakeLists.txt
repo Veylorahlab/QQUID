@@ -305,8 +305,8 @@ target_link_libraries(quidpay_node
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
 )
 if(WITH_SIGAGG)
-  # Research only: hidden RPCs that prove and check the ML-DSA signatures of a
-  # stored block. Block validation does not use them.
+  # Proved blocks: block validation checks their aggregate proof, and hidden
+  # research RPCs prove, strip and check blocks.
   target_sources(quidpay_node PRIVATE sigagg/block.cpp sigagg/rpc.cpp)
   target_compile_definitions(quidpay_node PRIVATE ENABLE_SIGAGG)
   target_link_libraries(quidpay_node PRIVATE quidpay_sigagg)

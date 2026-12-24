@@ -22,12 +22,18 @@ p3-dft="0.8"
 p3-commit="0.8"
 p3-challenger="0.8"
 p3-symmetric="0.8"
-p3-maybe-rayon={version="0.8",features=["parallel"]}
+p3-maybe-rayon = "0.8"
 sha3 = "0.10"
 postcard = { version = "1.2.0", features = ["use-std"] }
 p3-security = "0.8"
 rand = "0.10.5"
 
+[features]
+# Several threads for proving. Off in sanitizer builds of the node, which
+# cannot see the threads' memory accesses.
+default = ["parallel"]
+parallel = ["p3-maybe-rayon/parallel"]
+
 [profile.release]
 opt-level = 3
-debug = 1
+debug = 0

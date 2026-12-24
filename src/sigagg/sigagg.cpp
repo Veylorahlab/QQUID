@@ -6,6 +6,16 @@
 
 #include <qsagg.h>
 
+#if defined(__has_feature)
+#if __has_feature(memory_sanitizer)
+#include <sanitizer/msan_interface.h>
+#define QSAGG_MSAN_UNPOISON(p, n) __msan_unpoison((p), (n))
+#endif
+#endif
+#ifndef QSAGG_MSAN_UNPOISON
+#define QSAGG_MSAN_UNPOISON(p, n) ((void)0)
+#endif
+
 namespace sigagg {
 
 namespace {
@@ -16,6 +26,8 @@ void PutLE32(std::vector<unsigned char>& out, uint32_t v)
 
 std::vector<unsigned char> TakeBuffer(uint8_t* ptr, size_t len)
 {
+    // Written by the library, which the memory sanitizer does not see.
+    QSAGG_MSAN_UNPOISON(ptr, len);
     std::vector<unsigned char> v(ptr, ptr + len);
     qsagg_free(ptr, len);
     return v;

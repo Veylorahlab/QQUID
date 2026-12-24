@@ -10,7 +10,9 @@
 #include <pq/pq_api.h>
 #include <util/translation.h>
 
-#include <cstdio>
+#include <tinyformat.h>
+
+#include <iostream>
 #include <cstdlib>
 #include <vector>
 
@@ -21,7 +23,7 @@ int g_failures{0};
 
 void Check(bool ok, const char* what)
 {
-    std::printf("%s: %s\n", ok ? "ok" : "FAILED", what);
+    std::cout << (ok ? "ok" : "FAILED") << ": " << what << "\n";
     if (!ok) ++g_failures;
 }
 
@@ -31,7 +33,7 @@ sigagg::SignedMessage MakeSigned(const pq::SchemeInfo& info, sigagg::Scheme sche
     std::vector<unsigned char> msg(32, tag);
     if (!pq::GenerateKeyPair(info, pk, sk) || !pq::Sign(info, msg, sk, sig, false) ||
         !pq::Verify(info, msg, sig, pk, false)) {
-        std::printf("FAILED: signing\n");
+        std::cout << "FAILED: signing\n";
         std::exit(1);
     }
     return {scheme, pk, msg, sig};
@@ -48,7 +50,7 @@ int main()
 
     std::vector<unsigned char> proof, claims;
     Check(sigagg::Prove(sigs, proof, claims), "proof made for 3 ML-DSA-65 and 3 ML-DSA-87 signatures");
-    std::printf("proof %zu bytes, signatures %zu bytes\n", proof.size(),
+    tfm::format(std::cout, "proof %u bytes, signatures %u bytes\n", proof.size(),
                 sigs.size() / 2 * (pq::kMLDSA65Info.sig_bytes_max + pq::kMLDSA87Info.sig_bytes_max));
     Check(sigagg::Verify(proof, claims), "valid proof accepted");
 
@@ -76,6 +78,6 @@ int main()
         Check(true, "forged signature refused before proving");
     }
 
-    std::printf("%d failure(s)\n", g_failures);
+    std::cout << g_failures << " failure(s)\n";
     return g_failures == 0 ? 0 : 1;
 }

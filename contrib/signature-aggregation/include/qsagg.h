@@ -1,6 +1,6 @@
-/* C interface of the signature aggregation prototype. Research code. */
-#ifndef QSAGG_H
-#define QSAGG_H
+/* C interface of the aggregate signature proof library. */
+#ifndef BITCOIN_SIGNATURE_AGGREGATION_INCLUDE_QSAGG_H
+#define BITCOIN_SIGNATURE_AGGREGATION_INCLUDE_QSAGG_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -26,4 +26,4 @@ void qsagg_free(uint8_t *ptr, size_t len);
 }
 #endif
 
-#endif
+#endif // BITCOIN_SIGNATURE_AGGREGATION_INCLUDE_QSAGG_H

@@ -51,11 +51,18 @@ message, commitment. `examples/c_check.c` calls it from C:
     cargo build --release && cargo run --release --example write_fixture
     gcc examples/c_check.c target/release/libqsagg.a -lpthread -ldl -lm && ./a.out
 
-From the node: configure with `-DWITH_SIGAGG=ON` and build `test_sigagg`. It
+From the node: the library is built by default (`-DWITH_SIGAGG=ON`, needs
+cargo from Rust 1.88 or later; CI pins 1.97.0). It is built for a generic CPU
+of the target, so release binaries stay portable; `-DSIGAGG_NATIVE_CPU=ON`
+builds it for the local CPU, which proves about twice as fast. Cross builds
+pick the Rust target from the compiler's triple (`QSAGG_RUST_TARGET`
+overrides it); a Windows cross build links with MinGW. Sanitizer builds use
+it without threads. With tests enabled, build `test_sigagg`. It
 signs with the node's own ML-DSA code (3 ML-DSA-65 and 3 ML-DSA-87), proves and
 checks through `src/sigagg/`, and checks that changed commitments, messages,
 proofs and a forged signature are refused. `qsagg_prove` makes proofs for it.
-The option is off by default and nothing in validation uses it.
+Block validation uses it for proved blocks (below); a build with
+`-DWITH_SIGAGG=OFF` rejects proved blocks.
 
 The same option adds two hidden research RPCs to `quidpayd`:
 
@@ -142,8 +149,9 @@ with the published bounds it implements, not mistakes in our constraints.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
 * Proved blocks relay as ordinary blocks; there is no pruning of old
   signatures and no automatic proving in the block template yet.
-* Proved blocks are a network rule only in `-DWITH_SIGAGG=ON` builds; other
-  builds reject them. Their scripts are checked on one thread.
+* Proved blocks are a network rule only in builds with the library (the
+  default); builds without it reject them. Their scripts are checked on one
+  thread. The GitHub build scripts install Rust, but have not run yet.
 
 ## Evidence so far
 

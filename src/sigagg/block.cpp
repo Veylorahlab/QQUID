@@ -10,6 +10,7 @@
 #include <script/interpreter.h>
 #include <script/script_error.h>
 #include <undo.h>
+#include <util/string.h>
 #include <consensus/merkle.h>
 #include <consensus/validation.h>
 #include <crypto/sha256.h>
@@ -165,7 +166,7 @@ bool CollectBlockSignatures(const CBlock& block, const CBlockUndo& undo, unsigne
             RecordingChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, out);
             checker.SetTx(i);
             if (!VerifyScript(tx.vin[j].scriptSig, spent[j].scriptPubKey, &tx.vin[j].scriptWitness, flags, checker, &serror)) {
-                error = "script failed in transaction " + std::to_string(i) + " input " + std::to_string(j) + ": " + ScriptErrorString(serror);
+                error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
                 return false;
             }
         }
@@ -247,7 +248,7 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
             {
                 StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, first_claims, used);
                 if (!VerifyScriptWithBudget(tx.vin[j].scriptSig, spent[j].scriptPubKey, &witness, flags, checker, int64_t{1} << 40, &serror)) {
-                    error = "script failed in transaction " + std::to_string(i) + " input " + std::to_string(j) + ": " + ScriptErrorString(serror);
+                    error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
                     return false;
                 }
             }
@@ -263,7 +264,7 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
             std::vector<size_t> used2;
             StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, claims, used2);
             if (!VerifyScriptWithBudget(tx.vin[j].scriptSig, spent[j].scriptPubKey, &witness, flags, checker, full_size, &serror)) {
-                error = "script failed in transaction " + std::to_string(i) + " input " + std::to_string(j) + ": " + ScriptErrorString(serror);
+                error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
                 return false;
             }
         }
