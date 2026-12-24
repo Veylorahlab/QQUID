@@ -49,12 +49,13 @@ class V2OnlyTest(BitcoinTestFramework):
         self.disconnect_nodes(0, 1)
 
         self.log.info("An inbound plain peer is dropped at its first message")
-        with strict.assert_debug_log(expected_msgs=[refused]):
-            peer = strict.add_p2p_connection(P2PInterface(), wait_for_verack=False, supports_v2_p2p=False)
+        with strict.assert_debug_log(expected_msgs=[refused], timeout=10):
+            # expect_success=False: the node may have dropped the peer already.
+            peer = strict.add_p2p_connection(P2PInterface(), wait_for_verack=False, supports_v2_p2p=False, expect_success=False)
             peer.wait_for_disconnect()
         assert_equal(strict.getpeerinfo(), [])
 
-        with strict.assert_debug_log(expected_msgs=[refused]):
+        with strict.assert_debug_log(expected_msgs=[refused], timeout=10):
             plain.addnode(f"127.0.0.1:{p2p_port(0)}", "onetry")
             self.wait_until(lambda: plain.getpeerinfo() == [])
         assert_equal(strict.getpeerinfo(), [])

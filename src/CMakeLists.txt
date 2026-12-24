@@ -133,6 +133,7 @@ add_library(quidpay_common STATIC EXCLUDE_FROM_ALL
   pow.cpp
   protocol.cpp
   psbt.cpp
+  pq/hybrid_kem.cpp
   pq/kem.cpp
   pq/pqhd_kdf.cpp
   pq/pqhd_keygen.cpp

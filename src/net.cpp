@@ -1018,8 +1018,7 @@ void V2Transport::StartSendingHandshake(std::span<const uint8_t> payload) noexce
 
 V2Transport::V2Transport(NodeId nodeid,
                          bool initiating,
-                         std::span<const uint8_t> kem_pk,
-                         std::span<const uint8_t> kem_sk,
+                         std::span<const uint8_t> kem_coins,
                          std::vector<uint8_t> garbage) noexcept
     : m_initiating{initiating}, m_nodeid{nodeid},
       m_v1_fallback{nodeid},
@@ -1030,7 +1029,7 @@ V2Transport::V2Transport(NodeId nodeid,
     Assume(m_send_garbage.size() <= MAX_GARBAGE_LEN);
     // Start sending immediately if we're the initiator of the connection.
     if (initiating) {
-        Assume(m_kem_keypair.Set(kem_pk, kem_sk));
+        Assume(m_kem_keypair.GenerateDeterministic(kem_coins));
         LOCK(m_send_mutex);
         StartSendingHandshake(m_kem_keypair.PublicKey());
     }
@@ -1180,9 +1179,9 @@ bool V2Transport::ProcessReceivedKeyBytes() noexcept
         }
 
         std::array<uint8_t, KEM_CIPHERTEXT_LEN> ct{};
-        std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
+        std::array<uint8_t, pq::HYBRID_SHARED_SECRET_BYTES> ss{};
         const ScopedMemoryCleanse cleanse_ss{ss.data(), ss.size()};
-        if (!pq::MLKEMEncaps(m_recv_buffer, ct, ss)) {
+        if (!pq::HybridEncaps(m_recv_buffer, ct, ss)) {
             return false;
         }
 
@@ -1232,9 +1231,9 @@ bool V2Transport::ProcessReceivedCiphertextBytes() noexcept
             return false;
         }
 
-        std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
+        std::array<uint8_t, pq::HYBRID_SHARED_SECRET_BYTES> ss{};
         const ScopedMemoryCleanse cleanse_ss{ss.data(), ss.size()};
-        const bool decapsulated = pq::MLKEMDecaps(m_recv_buffer, m_kem_keypair.SecretKey(), ss);
+        const bool decapsulated = m_kem_keypair.Decaps(m_recv_buffer, ss);
         // The public key is already in the send buffer; neither key is needed again.
         m_kem_keypair.Clear();
         if (!decapsulated) {
