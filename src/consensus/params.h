@@ -174,6 +174,10 @@ struct Params {
      *  receiving and for change. Wallet behaviour, not a consensus rule: the
      *  older address types stay valid to pay to and to spend from. */
     bool fPQAddressesOnly{false};
+    /** Quidpay: a new ML-DSA or Falcon bech32pq address, for receiving or for
+     *  change, also accepts an SLH-DSA recovery key derived from the same
+     *  wallet seed. Wallet behaviour, not a consensus rule. */
+    bool fPQRecoveryKeys{false};
     /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
      *  rises in equal steps up to the full subsidy. 0 means no slow start. */
     int nSubsidySlowStartBlocks{0};

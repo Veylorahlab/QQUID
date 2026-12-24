@@ -3,6 +3,7 @@
 // file COPYING or http://www.opensource.org/licenses/mit-license.php.
 
 #include <chainparams.h>
+#include <common/system.h>
 #include <hash.h>
 #include <key_io.h>
 #include <logging.h>
@@ -22,8 +23,12 @@
 #include <util/translation.h>
 #include <wallet/scriptpubkeyman.h>
 
+#include <atomic>
+#include <map>
 #include <optional>
 #include <set>
+#include <system_error>
+#include <thread>
 
 using common::PSBTError;
 
@@ -982,17 +987,85 @@ bool DescriptorScriptPubKeyMan::TopUp(unsigned int size)
     });
 }
 
+std::map<int32_t, DescriptorCache> DescriptorScriptPubKeyMan::DeriveKeysInParallel(int32_t begin, int32_t end, const FlatSigningProvider& base_provider) const
+{
+    AssertLockHeld(cs_desc_man);
+    std::vector<int32_t> missing;
+    for (int32_t i = begin; i < end; ++i) {
+        FlatSigningProvider keys;
+        std::vector<CScript> scripts;
+        if (!m_wallet_descriptor.descriptor->ExpandFromCache(i, m_wallet_descriptor.cache, scripts, keys)) missing.push_back(i);
+    }
+    const size_t n_threads{std::min<size_t>({missing.size(), static_cast<size_t>(std::max(GetNumCores(), 1)), 16})};
+    if (n_threads < 2) return {};
+
+    // The threads must not take wallet locks, which this thread may hold, so
+    // they work from a copy of the seeds.
+    struct SeedProvider final : public SigningProvider {
+        const FlatSigningProvider& base;
+        std::map<uint256, pqhd::SecureSeed32> seeds;
+        explicit SeedProvider(const FlatSigningProvider& base_in) : base(base_in) {}
+        bool GetKey(const CKeyID& id, CKey& key) const override { return base.GetKey(id, key); }
+        std::optional<pqhd::SecureSeed32> GetPQHDSeed(const uint256& id) const override
+        {
+            const auto it{seeds.find(id)};
+            if (it == seeds.end()) return std::nullopt;
+            pqhd::SecureSeed32 copy;
+            copy.Set(it->second.Span());
+            return copy;
+        }
+    } provider{base_provider};
+    for (const uint256& seed_id : m_wallet_descriptor.descriptor->GetPQHDSeedIDs()) {
+        auto seed{m_storage.GetPQHDSeed(seed_id)};
+        if (!seed) return {}; // locked wallet
+        provider.seeds.emplace(seed_id, std::move(*seed));
+    }
+
+    const Descriptor& descriptor{*m_wallet_descriptor.descriptor};
+    std::vector<std::optional<DescriptorCache>> results(missing.size());
+    std::atomic<size_t> next{0};
+    const auto work = [&] {
+        for (size_t n; (n = next++) < missing.size();) {
+            FlatSigningProvider keys;
+            std::vector<CScript> scripts;
+            DescriptorCache cache;
+            if (descriptor.Expand(missing[n], provider, scripts, keys, &cache)) results[n] = std::move(cache);
+        }
+    };
+    std::vector<std::thread> threads;
+    for (size_t t = 1; t < n_threads; ++t) {
+        try {
+            threads.emplace_back(work);
+        } catch (const std::system_error&) {
+            break; // no more threads to be had: the ones that started do the work
+        }
+    }
+    work();
+    for (auto& thread : threads) thread.join();
+
+    // An index that failed is left out, and is derived again by the caller.
+    std::map<int32_t, DescriptorCache> derived;
+    for (size_t n = 0; n < missing.size(); ++n) {
+        if (results[n]) derived.emplace(missing[n], std::move(*results[n]));
+    }
+    return derived;
+}
+
 bool DescriptorScriptPubKeyMan::TopUpWithDB(WalletBatch& batch, unsigned int size, bool expand_range)
 {
     LOCK(cs_desc_man);
     assert(batch.HasActiveTxn());
     if (!m_wallet_descriptor.HasValidRange() || !IsCacheUsable()) return false;
     int64_t default_size{m_keypool_size};
-    // Quidpay: SLH-DSA key generation takes ~100 ms per key, so a 1,000-key
+    // Quidpay: SLH-DSA key generation takes 100 to 400 ms per key, so a 1,000-key
     // keypool would take minutes. Unless a size is requested explicitly, keep
     // SLH-DSA descriptors topped up to a small lookahead instead.
-    if (const auto scheme{m_wallet_descriptor.descriptor->GetPQHDSchemePrefix()};
-        scheme && *scheme == static_cast<uint8_t>(pq::SchemeId::SLHDSA_128S)) {
+    const auto key_paths{m_wallet_descriptor.descriptor->GetPQHDKeyPaths()};
+    const bool has_slhdsa_key{std::ranges::any_of(key_paths, [](const auto& entry) {
+        const auto& path{entry.second.path};
+        return path.size() > 2 && pq::IsSLHDSA(static_cast<pq::SchemeId>(path[2] & 0x7FFFFFFFU));
+    })};
+    if (has_slhdsa_key) {
         default_size = std::min<int64_t>(default_size, m_wallet_descriptor.next_index == 0 ? SLHDSA_UNUSED_KEYPOOL_SIZE : SLHDSA_KEYPOOL_SIZE);
     }
     const int64_t target_size = expand_range ? (size > 0 ? size : default_size) : 0;
@@ -1011,13 +1084,18 @@ bool DescriptorScriptPubKeyMan::TopUpWithDB(WalletBatch& batch, unsigned int siz
     const PQHDWalletSigningProvider provider{m_storage, base_provider};
 
     uint256 id = GetID();
-    for (int32_t i = std::max(m_wallet_descriptor.range_start, m_max_cached_index + 1); i < new_range_end; ++i) {
+    const int32_t first_new_index{std::max(m_wallet_descriptor.range_start, m_max_cached_index + 1)};
+    std::map<int32_t, DescriptorCache> derived;
+    if (has_slhdsa_key) derived = DeriveKeysInParallel(first_new_index, new_range_end, base_provider);
+    for (int32_t i = first_new_index; i < new_range_end; ++i) {
         FlatSigningProvider out_keys;
         std::vector<CScript> scripts_temp;
         DescriptorCache temp_cache;
+        if (const auto it{derived.find(i)}; it != derived.end()) temp_cache = std::move(it->second);
         // Expand from cache if available to avoid re-deriving scripts.
         if (!m_wallet_descriptor.descriptor->ExpandFromCache(i, m_wallet_descriptor.cache, scripts_temp, out_keys)) {
-            if (!m_wallet_descriptor.descriptor->Expand(i, provider, scripts_temp, out_keys, &temp_cache)) return false;
+            if (!m_wallet_descriptor.descriptor->ExpandFromCache(i, temp_cache, scripts_temp, out_keys) &&
+                !m_wallet_descriptor.descriptor->Expand(i, provider, scripts_temp, out_keys, &temp_cache)) return false;
         }
         // Add all of the scriptPubKeys to the scriptPubKey set
         new_spks.insert(scripts_temp.begin(), scripts_temp.end());
@@ -1553,7 +1631,9 @@ std::unique_ptr<CKeyMetadata> DescriptorScriptPubKeyMan::GetMetadata(const CTxDe
         return meta;
     }
 
-    const auto key_path_info = m_wallet_descriptor.descriptor->GetPQHDKeyPathInfo();
+    auto key_path_info = m_wallet_descriptor.descriptor->GetPQHDKeyPathInfo();
+    // An address with a recovery key is described by its everyday key.
+    if (!key_path_info) key_path_info = GetRecoveryDescriptorMainPath(*m_wallet_descriptor.descriptor);
     if (!key_path_info || key_path_info->path.empty()) {
         return meta;
     }

@@ -31,15 +31,6 @@
 
 namespace {
 
-constexpr std::array<const pq::SchemeInfo*, 6> kSchemeOptions{
-    &pq::kFalcon512Info,
-    &pq::kFalcon1024Info,
-    &pq::kMLDSA44Info,
-    &pq::kMLDSA65Info,
-    &pq::kMLDSA87Info,
-    &pq::kSLHDSA128SInfo,
-};
-
 QString WalletDefaultSchemeLabel(const pq::SchemeInfo* scheme)
 {
     if (scheme) {
@@ -65,13 +56,20 @@ void PopulateSchemeCombo(QComboBox* combo, const pq::SchemeInfo* default_scheme 
         QObject::tr("The largest security margin of the lattice signatures. Higher fees."));
     add(QObject::tr("Long-term savings (SLH-DSA)"), static_cast<int>(pq::kSLHDSA128SInfo.prefix),
         QObject::tr("Hash-based signatures. Larger and slower to sign; meant for coins you rarely move."));
+    add(QObject::tr("Long-term savings, higher strength (SLH-DSA-192s)"), static_cast<int>(pq::kSLHDSA192SInfo.prefix),
+        QObject::tr("Hash-based signatures of about 16 KB. Costs about twice as much to spend as SLH-DSA-128s, and takes a few seconds to sign."));
+    add(QObject::tr("Long-term savings, highest strength (SLH-DSA-256s)"), static_cast<int>(pq::kSLHDSA256SInfo.prefix),
+        QObject::tr("Hash-based signatures of about 30 KB. Costs almost four times as much to spend as SLH-DSA-128s, and takes a few seconds to sign."));
     add(QObject::tr("Vault: both must sign (ML-DSA-87 + SLH-DSA)"), static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_VAULT),
         QObject::tr("Spending needs two signatures of different kinds. For savings: the coins stay protected if one kind of signature is ever broken. Larger fees, slower to sign."));
-    add(QObject::tr("With recovery key (ML-DSA-65 + SLH-DSA)"), static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_RECOVERY),
-        QObject::tr("Spent like an everyday address. A second, hash-based key can move the coins if lattice signatures are ever switched off. Do not reuse these addresses."));
+    // Where every everyday address has a recovery key, there is nothing to choose.
+    if (!Params().GetConsensus().fPQRecoveryKeys) {
+        add(QObject::tr("With recovery key (ML-DSA-65 + SLH-DSA)"), static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_RECOVERY),
+            QObject::tr("Spent like an everyday address. A second, hash-based key can move the coins if lattice signatures are ever switched off. Do not reuse these addresses."));
+    }
     // The remaining schemes, by name.
-    for (const auto* scheme : kSchemeOptions) {
-        if (scheme == &pq::kMLDSA87Info || scheme == &pq::kMLDSA65Info || scheme == &pq::kSLHDSA128SInfo) continue;
+    for (const auto* scheme : pq::kKnownSchemes) {
+        if (scheme == &pq::kMLDSA87Info || scheme == &pq::kMLDSA65Info || pq::IsSLHDSA(scheme->id)) continue;
         // Schemes this network does not accept are not offered.
         if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(scheme->prefix)) continue;
         add(QObject::tr("Other: %1").arg(QString::fromLatin1(scheme->name)), static_cast<int>(scheme->prefix),

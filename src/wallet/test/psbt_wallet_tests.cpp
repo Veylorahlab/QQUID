@@ -137,7 +137,8 @@ BOOST_AUTO_TEST_CASE(psbt_fill_and_sign_pq_p2wpkh)
     BOOST_REQUIRE(!err);
     BOOST_CHECK(complete);
     BOOST_CHECK(psbtx.inputs.at(0).final_script_sig.empty());
-    BOOST_CHECK_EQUAL(psbtx.inputs.at(0).final_script_witness.stack.size(), 2U);
+    // A 1-of-2 script with the recovery key: the multisig dummy, one signature, the script.
+    BOOST_CHECK_EQUAL(psbtx.inputs.at(0).final_script_witness.stack.size(), 3U);
 }
 
 BOOST_AUTO_TEST_CASE(psbt_fill_default_omits_pqhd_origin_records)
@@ -207,10 +208,10 @@ BOOST_AUTO_TEST_CASE(psbt_fill_emits_pqhd_origin_records)
     BOOST_CHECK_EQUAL(input_origin->path_hardened.size(), 6U);
     BOOST_CHECK(pqhd::ValidateV1LeafPath(input_origin->path_hardened));
     BOOST_CHECK(pqhd::ValidateV1LeafPath(output_origin->path_hardened));
-    // Both are default wpkh receive addresses.
-    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WSH512);
+    // Both are default receive addresses, which have a recovery key.
+    BOOST_CHECK_EQUAL(input_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_GENERIC);
     BOOST_CHECK_EQUAL(input_origin->path_hardened.at(1), 0x80000000U | Params().PQHDCoinType());
-    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_WSH512);
+    BOOST_CHECK_EQUAL(output_origin->path_hardened.at(0), 0x80000000U | pqhd::PURPOSE_GENERIC);
     BOOST_CHECK_EQUAL(output_origin->path_hardened.at(1), 0x80000000U | Params().PQHDCoinType());
 
     // The wallet's default scheme for receive/change is ML-DSA-65.

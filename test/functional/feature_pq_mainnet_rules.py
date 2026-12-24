@@ -25,7 +25,7 @@ from test_framework.util import (
 )
 
 REFUSED = ["falcon-512", "falcon-1024", "ml-dsa-44"]
-ACCEPTED = ["ml-dsa-65", "ml-dsa-87", "slh-dsa-128s"]
+ACCEPTED = ["ml-dsa-65", "ml-dsa-87", "slh-dsa-128s", "slh-dsa-192s", "slh-dsa-256s"]
 
 
 class PQMainnetRulesTest(BitcoinTestFramework):
@@ -67,7 +67,7 @@ class PQMainnetRulesTest(BitcoinTestFramework):
             addresses[scheme] = loose_wallet.getnewaddress("", "bech32pq", scheme)
             strict_wallet.sendtoaddress(addresses[scheme], 5)
         self.generatetoaddress(strict, 1, default_address)
-        assert_equal(loose_wallet.getbalance(), 30)
+        assert_equal(loose_wallet.getbalance(), 5 * len(REFUSED + ACCEPTED))
 
         self.log.info("Change of the strict wallet went to bech32pq addresses")
         for utxo in strict_wallet.listunspent():

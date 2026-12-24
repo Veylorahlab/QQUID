@@ -15,6 +15,8 @@
 #include <script/script.h>
 #include <uint256.h>
 
+#include <algorithm>
+
 typedef std::vector<unsigned char> valtype;
 
 namespace {
@@ -208,7 +210,31 @@ int64_t SigCheckWeight(std::span<const unsigned char> pubkey)
     const pq::SchemeInfo* info{pq::SchemeFromPrefix(pubkey[0])};
     if (info == nullptr || pubkey.size() != 1 + info->pubkey_bytes) return 0;
     if (info->id == pq::SchemeId::SLHDSA_128S) return SLHDSA_CHECK_WEIGHT;
+    if (pq::IsSLHDSA(info->id)) return SLHDSA_LARGE_CHECK_WEIGHT;
     return static_cast<int64_t>(info->pubkey_bytes);
+}
+
+bool SLHDSAMultisigFitsCheckLimit(size_t required, std::span<const uint8_t> scheme_prefixes)
+{
+    bool any_slhdsa{false};
+    int64_t cost{0};
+    int64_t input_size{0};
+    std::vector<int64_t> signature_sizes;
+    for (const uint8_t prefix : scheme_prefixes) {
+        const pq::SchemeInfo* info{pq::SchemeFromPrefix(prefix)};
+        if (info == nullptr) continue;
+        std::vector<unsigned char> pubkey(1 + info->pubkey_bytes);
+        pubkey[0] = prefix;
+        cost += SigCheckWeight(pubkey);
+        input_size += pubkey.size();
+        signature_sizes.push_back(info->sig_bytes_max);
+        any_slhdsa |= pq::IsSLHDSA(info->id);
+    }
+    if (!any_slhdsa) return true;
+    // The smallest signatures leave the least room.
+    std::sort(signature_sizes.begin(), signature_sizes.end());
+    for (size_t i{0}; i < required && i < signature_sizes.size(); ++i) input_size += signature_sizes[i];
+    return cost <= input_size + SIG_CHECK_BUDGET_OFFSET;
 }
 
 /** Run one post-quantum signature check, applying the Quidpay signature check
@@ -1665,14 +1691,46 @@ bool GenericTransactionSignatureChecker<T>::CheckSequence(const CScriptNum& nSeq
 template class GenericTransactionSignatureChecker<CTransaction>;
 template class GenericTransactionSignatureChecker<CMutableTransaction>;
 
+bool CheckWitnessElementSizes(std::span<const valtype> stack, const CScript& script, SigVersion sigversion)
+{
+    if (std::ranges::all_of(stack, [](const valtype& elem) { return elem.size() <= MAX_SCRIPT_ELEMENT_SIZE; })) return true;
+    if (sigversion != SigVersion::WITNESS_V1_512) return false;
+
+    // Count the public keys of each scheme with larger signatures, in the
+    // script and on the stack (for a script that commits to a key by its hash).
+    static constexpr std::array LARGE_SCHEMES{&pq::kSLHDSA192SInfo, &pq::kSLHDSA256SInfo};
+    std::array<size_t, LARGE_SCHEMES.size()> allowed{};
+    const auto count_key = [&](const valtype& data) {
+        for (size_t i = 0; i < LARGE_SCHEMES.size(); ++i) {
+            if (data.size() == 1 + LARGE_SCHEMES[i]->pubkey_bytes && data[0] == LARGE_SCHEMES[i]->prefix) ++allowed[i];
+        }
+    };
+    opcodetype opcode;
+    valtype data;
+    for (CScript::const_iterator pc = script.begin(); pc < script.end() && script.GetOp(pc, opcode, data);) count_key(data);
+    for (const valtype& elem : stack) count_key(elem);
+
+    for (const valtype& elem : stack) {
+        if (elem.size() <= MAX_SCRIPT_ELEMENT_SIZE) continue;
+        bool ok{false};
+        for (size_t i = 0; i < LARGE_SCHEMES.size() && !ok; ++i) {
+            // A signature has one fixed size, plus the hash type byte.
+            if (elem.size() != 1 + LARGE_SCHEMES[i]->sig_bytes_max || allowed[i] == 0) continue;
+            --allowed[i];
+            ok = true;
+        }
+        if (!ok) return false;
+    }
+    return true;
+}
+
 static bool ExecuteWitnessScript(const std::span<const valtype>& stack_span, const CScript& exec_script, unsigned int flags, SigVersion sigversion, const BaseSignatureChecker& checker, ScriptExecutionData& execdata, ScriptError* serror)
 {
     std::vector<valtype> stack{stack_span.begin(), stack_span.end()};
 
-    // Disallow stack item size > MAX_SCRIPT_ELEMENT_SIZE in witness stack
-    for (const valtype& elem : stack) {
-        if (elem.size() > MAX_SCRIPT_ELEMENT_SIZE) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
-    }
+    // Disallow stack item size > MAX_SCRIPT_ELEMENT_SIZE in witness stack, apart
+    // from signatures of the schemes that need more.
+    if (!CheckWitnessElementSizes(stack, exec_script, sigversion)) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
 
     // Run the script interpreter.
     if (!EvalScript(stack, exec_script, flags, checker, sigversion, execdata, serror)) return false;

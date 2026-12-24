@@ -51,7 +51,7 @@ class WalletRecoveryAddressTest(BitcoinTestFramework):
         desc = next(d["desc"] for d in wallet.listdescriptors()["descriptors"] if d["active"] and d["desc"].startswith("wsh512(") and not d["internal"])
         seed = desc[len("wsh512(pk(pqhd("):].split(")")[0]
         coin = desc.split("/")[2]
-        expected = f"wsh512(multi(1,pqhd({seed})/10007h/{coin}/{ML_DSA_65}h/1h/0h/*h,pqhd({seed})/10007h/{coin}/{SLH_DSA_128S}h/1h/0h/*h))"
+        expected = f"wsh512(multi(1,pqhd({seed})/10007h/{coin}/{ML_DSA_65}h/{ML_DSA_65}h/0h/*h,pqhd({seed})/10007h/{coin}/{SLH_DSA_128S}h/{ML_DSA_65}h/0h/*h))"
         expected = node.getdescriptorinfo(expected)["descriptor"]
         address = wallet.getnewrecoveryaddress("with recovery")
         assert expected in [d["desc"] for d in wallet.listdescriptors()["descriptors"]]

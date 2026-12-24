@@ -132,6 +132,13 @@ static UniValue FinishTransaction(const std::shared_ptr<CWallet> pwallet, const 
 
     UniValue result(UniValue::VOBJ);
 
+    std::vector<CTxDestination> destinations;
+    for (const CTxOut& txout : rawTx.vout) {
+        CTxDestination dest;
+        if (ExtractDestination(txout.scriptPubKey, dest)) destinations.push_back(dest);
+    }
+    const auto reuse_warnings{WITH_LOCK(pwallet->cs_wallet, return AddressReuseWarnings(*pwallet, destinations))};
+
     const bool psbt_opt_in{options.exists("psbt") && options["psbt"].get_bool()};
     bool add_to_wallet{options.exists("add_to_wallet") ? options["add_to_wallet"].get_bool() : true};
     if (psbt_opt_in || !complete || !add_to_wallet) {
@@ -152,6 +159,7 @@ static UniValue FinishTransaction(const std::shared_ptr<CWallet> pwallet, const 
         }
     }
     result.pushKV("complete", complete);
+    PushWarnings(reuse_warnings, result);
 
     return result;
 }
@@ -185,6 +193,12 @@ UniValue SendMoney(CWallet& wallet, const CCoinControl &coin_control, std::vecto
         throw JSONRPCError(RPC_WALLET_ERROR, "Error: Private keys are disabled for this wallet");
     }
 
+    // Look before the new transaction is in the wallet.
+    std::vector<CTxDestination> destinations;
+    for (const auto& recipient : recipients) destinations.push_back(recipient.dest);
+    std::vector<bilingual_str> warning_list;
+    if (verbose) warning_list = AddressReuseWarnings(wallet, destinations);
+
     // Shuffle recipient list
     std::shuffle(recipients.begin(), recipients.end(), FastRandomContext());
 
@@ -199,11 +213,8 @@ UniValue SendMoney(CWallet& wallet, const CCoinControl &coin_control, std::vecto
         UniValue entry(UniValue::VOBJ);
         entry.pushKV("txid", tx->GetHash().GetHex());
         entry.pushKV("fee_reason", StringForFeeReason(res->fee_calc.reason));
-        if (const auto warning{SLHDSASpendWarning(*tx)}) {
-            UniValue warnings(UniValue::VARR);
-            warnings.push_back(warning->original);
-            entry.pushKV("warnings", std::move(warnings));
-        }
+        if (const auto warning{SLHDSASpendWarning(*tx)}) warning_list.push_back(*warning);
+        PushWarnings(warning_list, entry);
         return entry;
     }
     return tx->GetHash().GetHex();
@@ -281,7 +292,7 @@ RPCHelpMan sendtoaddress()
                         {
                             {RPCResult::Type::STR_HEX, "txid", "The transaction id."},
                             {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."},
-                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when slow SLH-DSA inputs were signed (about 1 second each).",
+                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when an address was used before, or when slow SLH-DSA inputs were signed (1 to 3 seconds each).",
                             {
                                 {RPCResult::Type::STR, "", ""},
                             }},
@@ -392,7 +403,7 @@ RPCHelpMan sendmany()
                             {RPCResult::Type::STR_HEX, "txid", "The transaction id for the send. Only 1 transaction is created regardless of\n"
                 "the number of addresses."},
                             {RPCResult::Type::STR, "fee_reason", "The transaction fee reason."},
-                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when slow SLH-DSA inputs were signed (about 1 second each).",
+                            {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when an address was used before, or when slow SLH-DSA inputs were signed (1 to 3 seconds each).",
                             {
                                 {RPCResult::Type::STR, "", ""},
                             }},
@@ -1352,7 +1363,11 @@ RPCHelpMan send()
                     {RPCResult::Type::BOOL, "complete", "If the transaction has a complete set of signatures"},
                     {RPCResult::Type::STR_HEX, "txid", /*optional=*/true, "The transaction id for the send. Only 1 transaction is created regardless of the number of addresses."},
                     {RPCResult::Type::STR_HEX, "hex", /*optional=*/true, "If add_to_wallet is false, the hex-encoded raw transaction with signature(s)"},
-                    {RPCResult::Type::STR, "psbt", /*optional=*/true, "If more signatures are needed, or if add_to_wallet is false, the base64-encoded (partially) signed transaction"}
+                    {RPCResult::Type::STR, "psbt", /*optional=*/true, "If more signatures are needed, or if add_to_wallet is false, the base64-encoded (partially) signed transaction"},
+                    {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when an address was used before.",
+                    {
+                        {RPCResult::Type::STR, "", ""},
+                    }},
                 }
         },
         RPCExamples{""
@@ -1466,7 +1481,11 @@ RPCHelpMan sendall()
                     {RPCResult::Type::BOOL, "complete", "If the transaction has a complete set of signatures"},
                     {RPCResult::Type::STR_HEX, "txid", /*optional=*/true, "The transaction id for the send. Only 1 transaction is created regardless of the number of addresses."},
                     {RPCResult::Type::STR_HEX, "hex", /*optional=*/true, "If add_to_wallet is false, the hex-encoded raw transaction with signature(s)"},
-                    {RPCResult::Type::STR, "psbt", /*optional=*/true, "If more signatures are needed, or if add_to_wallet is false, the base64-encoded (partially) signed transaction"}
+                    {RPCResult::Type::STR, "psbt", /*optional=*/true, "If more signatures are needed, or if add_to_wallet is false, the base64-encoded (partially) signed transaction"},
+                    {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Warnings, for example when an address was used before.",
+                    {
+                        {RPCResult::Type::STR, "", ""},
+                    }},
                 }
         },
         RPCExamples{""

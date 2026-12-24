@@ -123,6 +123,8 @@ static const CAmount DEFAULT_CONSOLIDATE_FEERATE{10000}; // 10 sat/vbyte
  * A value > 0 means to do partial spend avoidance if the fee difference against a regular coin selection instance is in the range [0..value].
  */
 static const CAmount DEFAULT_MAX_AVOIDPARTIALSPEND_FEE = 0;
+//! -fewestinputs default
+static constexpr bool DEFAULT_FEWEST_INPUTS{true};
 //! discourage APS fee higher than this amount
 constexpr CAmount HIGH_APS_FEE{COIN / 10000};
 //! minimum recommended increment for replacement txs
@@ -686,6 +688,15 @@ public:
 
     // Whether this or any known scriptPubKey with the same single key has been spent.
     bool IsSpentKey(const CScript& scriptPubKey) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
+
+    //! What the wallet's own transactions say about an address.
+    struct AddressUse {
+        bool paid{false};       //!< somebody else's address, paid by this wallet
+        bool received{false};   //!< this wallet's address, which received coins
+        bool spent_from{false}; //!< this wallet's address, whose coins were spent
+    };
+    //! The addresses among `destinations` that were used before. Abandoned and conflicted transactions do not count.
+    std::map<CTxDestination, AddressUse> GetAddressUse(const std::set<CTxDestination>& destinations) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     void SetSpentKeyState(WalletBatch& batch, const Txid& hash, unsigned int n, bool used, std::set<CTxDestination>& tx_destinations) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
 
     /** Display address on an external signer. */
@@ -876,6 +887,8 @@ public:
 
     /** The maximum fee amount we're willing to pay to prioritize partial spend avoidance. */
     CAmount m_max_aps_fee{DEFAULT_MAX_AVOIDPARTIALSPEND_FEE}; //!< note: this is absolute fee, not fee rate
+    /** Quidpay: pay with as few inputs as possible (-fewestinputs). */
+    bool m_fewest_inputs{DEFAULT_FEWEST_INPUTS};
     OutputType m_default_address_type{DEFAULT_ADDRESS_TYPE};
     /**
      * Default output type for change outputs. When unset, automatically choose type

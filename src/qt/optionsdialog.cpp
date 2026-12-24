@@ -42,22 +42,10 @@
 
 namespace {
 #ifdef ENABLE_WALLET
-std::vector<const pq::SchemeInfo*> GetPQSchemeInfos()
-{
-    return {
-        &pq::kFalcon512Info,
-        &pq::kFalcon1024Info,
-        &pq::kMLDSA44Info,
-        &pq::kMLDSA65Info,
-        &pq::kMLDSA87Info,
-        &pq::kSLHDSA128SInfo,
-    };
-}
-
 void PopulatePQSchemeCombo(QComboBox* combo)
 {
     combo->clear();
-    for (const pq::SchemeInfo* info : GetPQSchemeInfos()) {
+    for (const pq::SchemeInfo* info : pq::kKnownSchemes) {
         // Schemes this network does not accept are not offered.
         if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(info->prefix)) continue;
         combo->addItem(QString::fromLatin1(info->name), static_cast<int>(info->prefix));

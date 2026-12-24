@@ -139,6 +139,7 @@ public:
         int subsidy_slow_start_blocks{0};
         bool pq_strong_schemes_only{false};
         bool pq_addresses_only{false};
+        bool pq_recovery_keys{false};
         std::unordered_map<Consensus::DeploymentPos, VersionBitsParameters> version_bits_parameters{};
         std::unordered_map<Consensus::BuriedDeployment, int> activation_heights{};
         bool fastprune{false};

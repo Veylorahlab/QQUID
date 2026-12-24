@@ -18,6 +18,7 @@
 #include <wallet/receive.h>
 #include <wallet/rpc/util.h>
 #include <wallet/scriptpubkeyman.h>
+#include <wallet/spend.h>
 #include <wallet/wallet.h>
 #include <wallet/walletdb.h>
 
@@ -301,6 +302,7 @@ RPCHelpMan getnewrecoveryaddress()
         "the SLH-DSA key.\n"
         "Note: until such an upgrade, a break of either scheme is enough to spend from an address whose\n"
         "keys have appeared on the chain, so do not reuse these addresses after spending from them.\n"
+        "On the main and test networks getnewaddress gives this kind of address by default.\n"
         "The wallet must be unlocked. A wallet restored from its seed alone must call this once and then\n"
         "rescan (rescanblockchain) to find earlier payments.\n",
         {
@@ -686,6 +688,10 @@ RPCHelpMan getaddressinfo()
                         {
                             {RPCResult::Type::STR, "label name", "Label name (defaults to \"\")."},
                         }},
+                        {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Present when this wallet has paid, received to or spent from the address before.",
+                        {
+                            {RPCResult::Type::STR, "", ""},
+                        }},
                     }
                 },
                 RPCExamples{
@@ -778,6 +784,7 @@ RPCHelpMan getaddressinfo()
         labels.push_back(address_book_entry->GetLabel());
     }
     ret.pushKV("labels", std::move(labels));
+    PushWarnings(AddressReuseWarnings(*pwallet, {dest}), ret);
 
     return ret;
 },

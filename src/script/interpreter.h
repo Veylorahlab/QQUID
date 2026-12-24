@@ -203,20 +203,44 @@ enum class SigVersion
  * size plus its serialized witness size in bytes.
  *
  * A check costs the size of the scheme's public key (SLH-DSA: SLHDSA_CHECK_WEIGHT,
- * since its 32-byte key is far cheaper than its verification). In a P2WSH or P2SH
+ * or SLHDSA_LARGE_CHECK_WEIGHT for the -192s and -256s sets, since their short keys
+ * are far cheaper than their verification). In a P2WSH or P2SH
  * spend every key checked is in the input, so the spend can always try every key.
  * In a bare script the offset covers the keys held in the output: a standard bare
  * multisig (up to 3 keys) can try every key. One SLH-DSA signature leaves room
- * for three checks.
+ * for three checks, of every SLH-DSA set.
  * Extra checks need extra input bytes one-for-one, so verification time stays
  * bounded per byte of block space for every scheme.
  */
 static constexpr int64_t SLHDSA_CHECK_WEIGHT{4000};
+//! Checking an SLH-DSA-192s or -256s signature takes a little over twice as
+//! long as checking a -128s signature.
+static constexpr int64_t SLHDSA_LARGE_CHECK_WEIGHT{8000};
 static constexpr int64_t SIG_CHECK_BUDGET_OFFSET{8000};
 
 /** Quidpay: the budget a signature check with this public key uses, or 0 when the
  *  key is not a valid key of a known scheme (such a check fails without work). */
 int64_t SigCheckWeight(std::span<const unsigned char> pubkey);
+
+/**
+ * Quidpay: whether a multisig that contains SLH-DSA keys can always be spent
+ * within the budget above, whichever keys sign. OP_CHECKMULTISIG may have to
+ * check every key, and an SLH-DSA key adds far less to the input than its check
+ * costs, so with too many of them the coins could not be moved. The wallet and
+ * the RPCs refuse to make such an address; this is not a consensus rule.
+ * Always true when no key is an SLH-DSA key.
+ */
+bool SLHDSAMultisigFitsCheckLimit(size_t required, std::span<const uint8_t> scheme_prefixes);
+
+/**
+ * Quidpay: the size limit on the items of a witness stack (without the witness
+ * script itself). An item may be MAX_SCRIPT_ELEMENT_SIZE bytes at most, with one
+ * exception: in a wsh512 script, an SLH-DSA-192s or SLH-DSA-256s signature with
+ * its hash type byte (exactly 16,225 or 29,793 bytes). There can be as many such
+ * items as there are public keys of that scheme in the script and on the stack,
+ * so a script without such a key keeps the general limit.
+ */
+bool CheckWitnessElementSizes(std::span<const std::vector<unsigned char>> stack, const CScript& script, SigVersion sigversion);
 
 struct ScriptExecutionData
 {

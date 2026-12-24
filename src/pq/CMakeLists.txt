@@ -62,7 +62,7 @@ add_library(quidpay_quantum STATIC EXCLUDE_FROM_ALL
   ml-kem-1024/symmetric-shake.c
   ml-kem-1024/verify.c
   x25519/x25519.c
-  slhdsa128s.c
+  slhdsa.c
   slh-dsa/slh_dsa.c
   slh-dsa/slh_shake.c
   slh-dsa/slh_sha2.c

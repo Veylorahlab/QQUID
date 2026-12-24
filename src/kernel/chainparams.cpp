@@ -184,6 +184,7 @@ public:
         consensus.nLaunchTime = QUIDPAY_MAIN_LAUNCH_TIME;
         consensus.fPQStrongSchemesOnly = true;
         consensus.fPQAddressesOnly = true;
+        consensus.fPQRecoveryKeys = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -283,6 +284,7 @@ public:
         consensus.nLaunchTime = QUIDPAY_TEST_LAUNCH_TIME;
         consensus.fPQStrongSchemesOnly = true;
         consensus.fPQAddressesOnly = true;
+        consensus.fPQRecoveryKeys = true;
         consensus.nSubsidySlowStartBlocks = QUIDPAY_SLOW_START_BLOCKS;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].bit = 28;
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].nStartTime = Consensus::BIP9Deployment::NEVER_ACTIVE;
@@ -362,6 +364,7 @@ public:
         // inherited test suite can use every scheme and address type.
         consensus.fPQStrongSchemesOnly = opts.pq_strong_schemes_only;
         consensus.fPQAddressesOnly = opts.pq_addresses_only;
+        consensus.fPQRecoveryKeys = opts.pq_recovery_keys;
         consensus.nBlockWeightPeriod = 144;
         consensus.nBlockWeightWindow = 1008;
         consensus.nAuxpowChainId = 8;

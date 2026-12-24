@@ -112,7 +112,11 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
             sig.push_back(SIGHASH_ALL);
             MutableTransactionSignatureChecker checker{&mtx, 0, 0, MissingDataBehavior::ASSERT_FAIL, true};
             ScriptError error;
-            BOOST_CHECK(VerifyScript(CScript{} << OP_0 << sig, mixed, nullptr, SCRIPT_VERIFY_NONE, checker, &error));
+            // Checking an SLH-DSA-192s or -256s key first uses up the budget of
+            // this small bare input. Those keys belong in witness v1 scripts.
+            const bool fits{!pq::IsLargeSignatureScheme(scheme->prefix)};
+            BOOST_CHECK_EQUAL(VerifyScript(CScript{} << OP_0 << sig, mixed, nullptr, SCRIPT_VERIFY_NONE, checker, &error), fits);
+            BOOST_CHECK_EQUAL(error, fits ? SCRIPT_ERR_OK : SCRIPT_ERR_SIG_CHECK_LIMIT);
 
             // Merely storing a key, or skipping its signature opcode, does not
             // require that scheme to be active.
@@ -127,6 +131,8 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
 BOOST_FIXTURE_TEST_CASE(pq_scheme_activation_script_cache, BasicTestingSetup)
 {
     for (const auto* scheme : pq::kKnownSchemes) {
+        // Not spendable from the script types used here; pq_large_signature_tests covers them.
+        if (pq::IsLargeSignatureScheme(scheme->prefix)) continue;
         for (bool witness : {false, true}) {
             BOOST_TEST_CONTEXT(scheme->name << " witness=" << witness) {
                 CKey key;

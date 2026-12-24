@@ -10,6 +10,7 @@
 #include <consensus/validation.h>
 #include <chainparams.h>
 #include <interfaces/chain.h>
+#include <key_io.h>
 #include <node/types.h>
 #include <numeric>
 #include <policy/policy.h>
@@ -34,6 +35,7 @@
 #include <wallet/wallet.h>
 
 #include <cmath>
+#include <tuple>
 
 using common::StringForFeeReason;
 using common::TransactionErrorString;
@@ -89,7 +91,8 @@ static int FallbackNestedP2WPKHInputSize(const CWallet& wallet, const CCoinContr
     }
 
     int max_vsize = 0;
-    for (const auto* info : {&pq::kFalcon512Info, &pq::kFalcon1024Info, &pq::kMLDSA44Info, &pq::kMLDSA65Info, &pq::kMLDSA87Info, &pq::kSLHDSA128SInfo}) {
+    for (const auto* info : pq::kKnownSchemes) {
+        if (pq::IsLargeSignatureScheme(info->prefix)) continue; // bech32pq only
         if (!pq::IsSchemeAllowedAtHeight(info->id, params, target_height)) continue;
         max_vsize = std::max(max_vsize, vsize_for_scheme(*info));
     }
@@ -826,6 +829,18 @@ FilteredOutputGroups GroupOutputs(const CWallet& wallet,
 // Returns true if the result contains an error and the message is not empty
 static bool HasErrorMsg(const util::Result<SelectionResult>& res) { return !util::ErrorString(res).empty(); }
 
+/** The preferred one of several selections: the one with the least waste, or
+ *  with m_fewest_inputs the one with the fewest inputs. Among those the
+ *  smallest one is taken, and then the one with the least waste. */
+static const SelectionResult& BestSelection(const std::vector<SelectionResult>& results, const CoinSelectionParams& params)
+{
+    if (!params.m_fewest_inputs) return *std::min_element(results.begin(), results.end());
+    const auto key = [](const SelectionResult& result) {
+        return std::make_tuple(result.GetInputSet().size(), result.GetWeight(), result.GetWaste());
+    };
+    return *std::min_element(results.begin(), results.end(), [&](const auto& a, const auto& b) { return key(a) < key(b); });
+}
+
 util::Result<SelectionResult> AttemptSelection(interfaces::Chain& chain, const CAmount& nTargetValue, OutputGroupTypeMap& groups,
                                const CoinSelectionParams& coin_selection_params, bool allow_mixed_output_types)
 {
@@ -840,7 +855,7 @@ util::Result<SelectionResult> AttemptSelection(interfaces::Chain& chain, const C
     }
     // If we have at least one solution for funding the transaction without mixing, choose the minimum one according to waste metric
     // and return the result
-    if (results.size() > 0) return *std::min_element(results.begin(), results.end());
+    if (results.size() > 0) return BestSelection(results, coin_selection_params);
 
     // If we can't fund the transaction from any individual OutputType, run coin selection one last time
     // over all available coins, which would allow mixing.
@@ -906,6 +921,12 @@ util::Result<SelectionResult> ChooseSelectionResult(interfaces::Chain& chain, co
         results.push_back(*srd_result);
     } else append_error(std::move(srd_result));
 
+    if (coin_selection_params.m_fewest_inputs) {
+        if (auto largest_result{SelectCoinsLargestFirst(groups.positive_group, nTargetValue, coin_selection_params.m_min_change_target, max_selection_weight)}) {
+            results.push_back(*largest_result);
+        } else append_error(std::move(largest_result));
+    }
+
     if (results.empty()) {
         // No solution found, retrieve the first explicit error (if any).
         // future: add 'severity level' to errors so the worst one can be retrieved instead of the first one.
@@ -935,7 +956,8 @@ util::Result<SelectionResult> ChooseSelectionResult(interfaces::Chain& chain, co
 
     // Choose the result with the least waste
     // If the waste is the same, choose the one which spends more inputs.
-    return *std::min_element(results.begin(), results.end());
+    // With m_fewest_inputs, choose the one which spends the fewest inputs.
+    return BestSelection(results, coin_selection_params);
 }
 
 util::Result<SelectionResult> SelectCoins(const CWallet& wallet, CoinsResult& available_coins, const PreSelectedInputs& pre_set_inputs,
@@ -1247,6 +1269,7 @@ static util::Result<CreatedTransactionResult> CreateTransactionInternal(
     coin_selection_params.m_include_unsafe_inputs = coin_control.m_include_unsafe_inputs;
     coin_selection_params.m_max_tx_weight = coin_control.m_max_tx_weight.value_or(MAX_STANDARD_TX_WEIGHT);
     coin_selection_params.m_version = coin_control.m_version;
+    coin_selection_params.m_fewest_inputs = wallet.m_fewest_inputs;
     int minimum_tx_weight = MIN_STANDARD_TX_NONWITNESS_SIZE * WITNESS_SCALE_FACTOR;
     if (coin_selection_params.m_max_tx_weight.value() < minimum_tx_weight || coin_selection_params.m_max_tx_weight.value() > MAX_STANDARD_TX_WEIGHT) {
         return util::Error{strprintf(_("Maximum transaction weight must be between %d and %d"), minimum_tx_weight, MAX_STANDARD_TX_WEIGHT)};
@@ -1750,11 +1773,15 @@ util::Result<TransactionPreview> PreviewTransaction(CWallet& wallet, const std::
 size_t CountSLHDSAInputs(const CTransaction& tx)
 {
     // An SLH-DSA signature in a witness is the raw signature plus a sighash byte.
-    const size_t slh_sig_len{pq::kSLHDSA128SInfo.sig_bytes_max + 1};
+    const auto is_slh_sig = [](const std::vector<unsigned char>& item) {
+        return std::ranges::any_of(pq::kKnownSchemes, [&](const auto* info) {
+            return pq::IsSLHDSA(info->id) && item.size() == info->sig_bytes_max + 1;
+        });
+    };
     size_t count{0};
     for (const auto& txin : tx.vin) {
         for (const auto& item : txin.scriptWitness.stack) {
-            if (item.size() == slh_sig_len) {
+            if (is_slh_sig(item)) {
                 ++count;
                 break;
             }
@@ -1767,7 +1794,24 @@ std::optional<bilingual_str> SLHDSASpendWarning(const CTransaction& tx)
 {
     const size_t n{CountSLHDSAInputs(tx)};
     if (n == 0) return std::nullopt;
-    return strprintf(_("This transaction spends %u SLH-DSA input(s). SLH-DSA signing takes about 1 second per input, so sending was slow. Consolidate SLH-DSA coins or use the default ML-DSA-87 addresses for everyday payments."), n);
+    return strprintf(_("This transaction spends %u SLH-DSA input(s). SLH-DSA signing takes 1 to 3 seconds per input, so sending was slow. Consolidate SLH-DSA coins or use the default ML-DSA-65 addresses for everyday payments."), n);
+}
+
+std::vector<bilingual_str> AddressReuseWarnings(const CWallet& wallet, const std::vector<CTxDestination>& destinations)
+{
+    AssertLockHeld(wallet.cs_wallet);
+    std::vector<bilingual_str> warnings;
+    for (const auto& [dest, use] : wallet.GetAddressUse({destinations.begin(), destinations.end()})) {
+        const std::string address{EncodeDestination(dest)};
+        if (use.spent_from) {
+            warnings.push_back(strprintf(_("Address %s has already been spent from, so its public key is on the chain. Create a new address for each payment."), address));
+        } else if (use.received) {
+            warnings.push_back(strprintf(_("Your address %s has already received a payment. Create a new address for each payment."), address));
+        } else if (use.paid) {
+            warnings.push_back(strprintf(_("You have paid address %s before. Ask the recipient for a new address for each payment. Once they spend from an address, its public key is on the chain."), address));
+        }
+    }
+    return warnings;
 }
 
 util::Result<CreatedTransactionResult> CreateTransaction(
@@ -1796,7 +1840,7 @@ util::Result<CreatedTransactionResult> CreateTransaction(
     if (!res) return res;
     if (sign) {
         if (const auto n_slh{CountSLHDSAInputs(*res->tx)}; n_slh > 0) {
-            wallet.WalletLogPrintf("Warning: signed %u SLH-DSA input(s); SLH-DSA signing takes about 1 s per input\n", n_slh);
+            wallet.WalletLogPrintf("Warning: signed %u SLH-DSA input(s); SLH-DSA signing takes 1 to 3 s per input\n", n_slh);
         }
     }
     const auto& txr_ungrouped = *res;

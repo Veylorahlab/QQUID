@@ -67,6 +67,7 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
 
     options.pq_strong_schemes_only = args.GetBoolArg("-pqstrongschemes", false);
     options.pq_addresses_only = args.GetBoolArg("-pqaddressesonly", false);
+    options.pq_recovery_keys = args.GetBoolArg("-pqrecoverykeys", false);
 
     for (const std::string& arg : args.GetArgs("-testactivationheight")) {
         const auto found{arg.find('@')};
@@ -147,8 +148,8 @@ std::unique_ptr<const CChainParams> CreateChainParams(const ArgsManager& args, c
     if (chain != ChainType::REGTEST && (args.IsArgSet("-launchtime") || args.IsArgSet("-slowstartblocks"))) {
         throw std::runtime_error("-launchtime and -slowstartblocks are only supported on regtest.");
     }
-    if (chain != ChainType::REGTEST && (args.IsArgSet("-pqstrongschemes") || args.IsArgSet("-pqaddressesonly"))) {
-        throw std::runtime_error("-pqstrongschemes and -pqaddressesonly are only supported on regtest.");
+    if (chain != ChainType::REGTEST && (args.IsArgSet("-pqstrongschemes") || args.IsArgSet("-pqaddressesonly") || args.IsArgSet("-pqrecoverykeys"))) {
+        throw std::runtime_error("-pqstrongschemes, -pqaddressesonly and -pqrecoverykeys are only supported on regtest.");
     }
     switch (chain) {
     case ChainType::MAIN:

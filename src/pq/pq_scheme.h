@@ -13,7 +13,7 @@ extern "C" {
 #include <pq/ml-dsa-44/api.h>
 #include <pq/ml-dsa-65/api.h>
 #include <pq/ml-dsa-87/api.h>
-#include <pq/slhdsa128s.h>
+#include <pq/slhdsa.h>
 }
 
 namespace pq {
@@ -26,7 +26,11 @@ constexpr uint8_t kSchemePrefixMLDSA65 = 0x0A;
 constexpr uint8_t kSchemePrefixMLDSA87 = 0x0B;
 //! Quidpay: SLH-DSA-SHAKE-128s (FIPS 205), hash-based backup signature family.
 constexpr uint8_t kSchemePrefixSLHDSA128S = 0x0C;
-
+//! Quidpay: the larger SLH-DSA sets, NIST security categories 3 and 5. Their
+//! signatures are longer than MAX_SCRIPT_ELEMENT_SIZE, so they can be spent
+//! only from bech32pq (wsh512) outputs. See IsLargeSignatureScheme().
+constexpr uint8_t kSchemePrefixSLHDSA192S = 0x0D;
+constexpr uint8_t kSchemePrefixSLHDSA256S = 0x0E;
 
 //! Quidpay: scheme used for new wallet keys. ML-DSA-65 (NIST FIPS 204,
 //! security category 3) is the everyday default; ML-DSA-87 (category 5) and
@@ -46,6 +50,8 @@ enum class SchemeId : uint8_t {
     MLDSA_65 = kSchemePrefixMLDSA65,
     MLDSA_87 = kSchemePrefixMLDSA87,
     SLHDSA_128S = kSchemePrefixSLHDSA128S,
+    SLHDSA_192S = kSchemePrefixSLHDSA192S,
+    SLHDSA_256S = kSchemePrefixSLHDSA256S,
 };
 
 struct SchemeInfo {
@@ -118,14 +124,48 @@ inline constexpr SchemeInfo kSLHDSA128SInfo{
     "SLH-DSA-SHAKE-128s",
 };
 
-inline constexpr std::array<const SchemeInfo*, 6> kKnownSchemes{
+inline constexpr SchemeInfo kSLHDSA192SInfo{
+    SchemeId::SLHDSA_192S,
+    kSchemePrefixSLHDSA192S,
+    QUIDPAY_SLHDSA192S_PUBLICKEYBYTES,
+    QUIDPAY_SLHDSA192S_SECRETKEYBYTES,
+    QUIDPAY_SLHDSA192S_BYTES,
+    QUIDPAY_SLHDSA192S_BYTES,
+    "SLH-DSA-SHAKE-192s",
+};
+
+inline constexpr SchemeInfo kSLHDSA256SInfo{
+    SchemeId::SLHDSA_256S,
+    kSchemePrefixSLHDSA256S,
+    QUIDPAY_SLHDSA256S_PUBLICKEYBYTES,
+    QUIDPAY_SLHDSA256S_SECRETKEYBYTES,
+    QUIDPAY_SLHDSA256S_BYTES,
+    QUIDPAY_SLHDSA256S_BYTES,
+    "SLH-DSA-SHAKE-256s",
+};
+
+inline constexpr std::array<const SchemeInfo*, 8> kKnownSchemes{
     &kFalcon512Info,
     &kFalcon1024Info,
     &kMLDSA44Info,
     &kMLDSA65Info,
     &kMLDSA87Info,
     &kSLHDSA128SInfo,
+    &kSLHDSA192SInfo,
+    &kSLHDSA256SInfo,
 };
+
+constexpr bool IsSLHDSA(SchemeId id)
+{
+    return id == SchemeId::SLHDSA_128S || id == SchemeId::SLHDSA_192S || id == SchemeId::SLHDSA_256S;
+}
+
+/** Schemes whose signatures do not fit the general script element limit. They
+ *  work only in wsh512 scripts, where the limit is raised for their signatures. */
+constexpr bool IsLargeSignatureScheme(uint8_t prefix)
+{
+    return prefix == kSchemePrefixSLHDSA192S || prefix == kSchemePrefixSLHDSA256S;
+}
 
 constexpr size_t MaxKnownSigBytes(bool use_max_sig)
 {
@@ -139,14 +179,14 @@ constexpr size_t MaxKnownSigBytes(bool use_max_sig)
 
 /**
  * Quidpay: largest signature among the lattice schemes, used to size dust
- * thresholds. SLH-DSA (7,856-byte signatures) is a backup scheme and is left
+ * thresholds. SLH-DSA (7,856 to 29,792-byte signatures) is a backup scheme and is left
  * out so it does not raise the dust limit for every output.
  */
 constexpr size_t MaxDustReferenceSigBytesInScript()
 {
     size_t max_len = 0;
     for (const auto* info : kKnownSchemes) {
-        if (info->id == SchemeId::SLHDSA_128S) continue;
+        if (IsSLHDSA(info->id)) continue;
         if (info->sig_bytes_max > max_len) max_len = info->sig_bytes_max;
     }
     return max_len + 1; // +1 for sighash byte
@@ -191,6 +231,10 @@ constexpr const SchemeInfo* SchemeFromPrefix(uint8_t prefix)
         return &kMLDSA87Info;
     case kSchemePrefixSLHDSA128S:
         return &kSLHDSA128SInfo;
+    case kSchemePrefixSLHDSA192S:
+        return &kSLHDSA192SInfo;
+    case kSchemePrefixSLHDSA256S:
+        return &kSLHDSA256SInfo;
     default:
         return nullptr;
     }

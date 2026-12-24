@@ -34,6 +34,7 @@ void DummyWalletInit::AddWalletOptions(ArgsManager& argsman) const
         "-disablewallet",
         "-discardfee=<amt>",
         "-fallbackfee=<amt>",
+        "-fewestinputs",
         "-keypool=<n>",
         "-maxapsfee=<n>",
         "-maxtxfee=<amt>",

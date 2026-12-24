@@ -75,8 +75,10 @@ static const unsigned int DEFAULT_KEYPOOL_SIZE = 1000;
 //! Quidpay: default lookahead for SLH-DSA descriptors (slow key generation).
 static const unsigned int SLHDSA_KEYPOOL_SIZE = 50;
 //! Lookahead of an SLH-DSA descriptor that has not handed out an address yet.
-//! Every wallet has such descriptors, so they are kept small until first use.
-static const unsigned int SLHDSA_UNUSED_KEYPOOL_SIZE = 5;
+//! Every wallet has several, so they are kept smaller until first use. It is
+//! also how many unpaid addresses in a row a restore of a new wallet's backup
+//! can step over.
+static const unsigned int SLHDSA_UNUSED_KEYPOOL_SIZE = 20;
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider);
 
@@ -327,6 +329,10 @@ protected:
     //! Same as 'TopUp' but designed for use within a batch transaction context
     // Imports populate exactly the requested range; normal top-ups extend it.
     bool TopUpWithDB(WalletBatch& batch, unsigned int size = 0, bool expand_range = true);
+    //! Derive the keys that are not cached yet for a range of indexes, on
+    //! several threads. Used for SLH-DSA keys, which take 0.1 s each or more.
+    //! Indexes that could not be derived (locked wallet) are left out.
+    std::map<int32_t, DescriptorCache> DeriveKeysInParallel(int32_t begin, int32_t end, const FlatSigningProvider& base_provider) const EXCLUSIVE_LOCKS_REQUIRED(cs_desc_man);
 
 public:
     DescriptorScriptPubKeyMan(WalletStorage& storage, WalletDescriptor& descriptor, int64_t keypool_size)
