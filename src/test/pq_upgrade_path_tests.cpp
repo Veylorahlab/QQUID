@@ -53,7 +53,7 @@ BOOST_AUTO_TEST_CASE(reserved_witness_programs)
         for (const size_t size : {size_t{2}, size_t{20}, size_t{32}, size_t{40}, size_t{64}}) {
             // Version 1 with a 64-byte program is the bech32pq address type, in use.
             if (version == 1 && size == 64) continue;
-            ScriptError err;
+            ScriptError err{SCRIPT_ERR_UNKNOWN_ERROR};
             BOOST_CHECK_MESSAGE(SpendReserved(version, size, BLOCK_FLAGS, err),
                                 "version " << version << " size " << size << ": " << ScriptErrorString(err));
             BOOST_CHECK(!SpendReserved(version, size, BLOCK_FLAGS | SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM, err));
@@ -62,7 +62,7 @@ BOOST_AUTO_TEST_CASE(reserved_witness_programs)
     }
 
     // The type in use is not reserved: a witness that does not match fails.
-    ScriptError err;
+    ScriptError err{SCRIPT_ERR_UNKNOWN_ERROR};
     BOOST_CHECK(!SpendReserved(1, 64, BLOCK_FLAGS, err));
     BOOST_CHECK_EQUAL(err, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
 
