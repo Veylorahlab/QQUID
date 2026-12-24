@@ -3,6 +3,7 @@
 //! Research code. It has not been reviewed and must not guard anything.
 
 pub mod airs;
+pub mod ffi;
 pub mod mldsa;
 pub mod trace;
 

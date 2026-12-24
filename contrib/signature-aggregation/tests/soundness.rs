@@ -419,3 +419,33 @@ fn decomposition_is_unique_for_every_residue() {
     }
     assert!(seen.iter().all(|&x| x));
 }
+
+/// The C entry point: the valid case, and garbage of every shape.
+#[test]
+fn c_interface_refuses_garbage() {
+    use qsagg::ffi::{NETWORK_PARAMS, encode_claims, parse_claims, verify_bytes};
+    let cfg = NETWORK_PARAMS.config();
+    let (cl, w): (Vec<_>, Vec<_>) = (0..2).map(|i| load_claim(&SCHEMES[i], i)).unzip();
+    let msgs: Vec<&[u8]> = (0..2).map(|i| rec(&SCHEMES[i], i).1).collect();
+    let claims = encode_claims(&cl, &msgs);
+    assert_eq!(parse_claims(&claims).unwrap().len(), 2);
+    let data = setup(&NETWORK_PARAMS, &cfg, &cl);
+    let proof = postcard::to_allocvec(&prove(&cfg, &data, &cl, &w)).unwrap();
+    assert!(verify_bytes(&proof, &claims));
+    let mut rng = StdRng::seed_from_u64(4);
+    for _ in 0..200 {
+        let mut c = claims.clone();
+        match rng.random_range(0..3) {
+            0 => c.truncate(rng.random_range(0..c.len())),
+            1 => {
+                let at = rng.random_range(0..c.len());
+                c[at] ^= 1 << rng.random_range(0..8);
+            }
+            _ => c.extend((0..rng.random_range(1..50)).map(|_| rng.random::<u8>())),
+        }
+        assert!(!verify_bytes(&proof, &c));
+        let junk: Vec<u8> = (0..rng.random_range(0..5000)).map(|_| rng.random()).collect();
+        assert!(!verify_bytes(&junk, &claims));
+    }
+    assert!(!verify_bytes(&proof, &[]));
+}

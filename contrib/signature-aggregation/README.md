@@ -36,6 +36,20 @@ because of the hash table; for the block sizes allowed here this one is smaller.
 bytes) and signature, made with the node's own ML-DSA code (`gen_vectors.c`,
 which builds either set). Larger batches repeat them.
 
+## C interface
+
+The library also builds as `libqsagg.a` with one function the node can call:
+
+    int qsagg_verify(const uint8_t *proof, size_t proof_len,
+                     const uint8_t *claims, size_t claims_len);
+
+It returns 1 only for a valid proof. Claims are, per signature in block order:
+scheme byte (65 or 87), public key, 4-byte little-endian message length,
+message, commitment. `examples/c_check.c` calls it from C:
+
+    cargo build --release && cargo run --release --example write_fixture
+    gcc examples/c_check.c target/release/libqsagg.a -lpthread -ldl -lm && ./a.out
+
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
 | Signatures | Proof | Proof + commitments | Plain signatures | Proving | Checking | Memory |
@@ -72,7 +86,7 @@ with the published bounds it implements, not mistakes in our constraints.
 * Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
   depending on the size and memory trade-off chosen.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
-* No connection to blocks, transactions, relay or the C++ node.
+* The node does not call it yet: no block format, relay or miner side.
 
 ## Evidence so far
 

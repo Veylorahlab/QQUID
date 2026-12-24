@@ -4,6 +4,9 @@ version = "0.0.1"
 publish = false
 edition = "2024"
 
+[lib]
+crate-type = ["rlib", "staticlib"]
+
 [dependencies]
 p3-field="0.8"
 p3-goldilocks="0.8"
