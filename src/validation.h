@@ -357,6 +357,9 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
  * Closure representing one script verification
  * Note that this stores references to the spending transaction
  */
+/** Script verification flags that apply to the given block. */
+unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
+
 class CScriptCheck
 {
 private:

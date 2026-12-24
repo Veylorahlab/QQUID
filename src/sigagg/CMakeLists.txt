@@ -3,7 +3,8 @@
 # file COPYING or https://opensource.org/license/mit/.
 
 # Research only: builds the aggregation prototype with cargo and a test that
-# calls it from C++. Nothing in validation links this.
+# calls it from C++. The node gets two hidden research RPCs (see
+# src/CMakeLists.txt); block validation does not use any of this.
 
 find_program(CARGO_EXECUTABLE cargo REQUIRED)
 set(QSAGG_DIR ${PROJECT_SOURCE_DIR}/contrib/signature-aggregation)

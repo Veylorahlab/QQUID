@@ -56,6 +56,21 @@ checks through `src/sigagg/`, and checks that changed commitments, messages,
 proofs and a forged signature are refused. `qsagg_prove` makes proofs for it.
 The option is off by default and nothing in validation uses it.
 
+The same option adds two hidden research RPCs to `quidpayd`:
+
+* `proveblocksignatures <blockhash> [include_proof]` re-runs every input
+  script of a stored block with a checker that records each signature that
+  passes, makes one proof for the ML-DSA ones, checks it and reports sizes
+  and times. SLH-DSA signatures are counted and stay plain.
+* `checksignatureproof <proof> <claims>` checks a proof against claims.
+
+`test/functional/feature_sigagg_block.py` mines a block with ML-DSA-65
+spends and vault spends (ML-DSA-87 plus SLH-DSA) and checks that the proof is
+accepted for its block and refused when changed, truncated or given another
+block's claims. On a 4-input block it reported 5 ML-DSA signatures (19,181
+bytes) and 2 SLH-DSA signatures; proof 856,875 bytes, 0.56 s to prove, 0.09 s
+to check. It skips on a node built without the option.
+
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
 | Signatures | Proof | Proof + commitments | Plain signatures | Proving | Checking | Memory |
@@ -92,7 +107,8 @@ with the published bounds it implements, not mistakes in our constraints.
 * Proving a full block needs 7 to 12 GB of memory and 13 to 22 s here,
   depending on the size and memory trade-off chosen.
 * No SLH-DSA, so not the recovery keys or the second key of a vault.
-* The node does not call it yet: no block format, relay or miner side.
+* The node can prove and check a stored block on request, but there is no
+  block format, relay, pruning or miner side yet.
 
 ## Evidence so far
 

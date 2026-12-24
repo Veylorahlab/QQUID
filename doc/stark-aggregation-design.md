@@ -145,7 +145,9 @@ step starts only when it passes.
 2. **Specify.** Write the exact proof statement, public inputs, proof system
    and parameters (hash function, field, security level in bits) as a
    standalone document for outside review.
-3. **Stage A in the node.** A proof checker in the node, the relay messages,
+3. **Stage A in the node.** Started: signature collection from a block's
+   script checks, proving and checking are callable in the node (research
+   RPCs, see below). Still to do: a proof checker in block download, the relay messages,
    pruning of signatures for proved blocks, and tests that a wrong proof, a
    proof for another block and a truncated proof are all refused.
 4. **Specialist review** of the circuit and the checker by cryptographers who
@@ -182,5 +184,8 @@ step starts only when it passes.
   hash like today's addresses. That is the hook Stage B uses, and it means
   Stage B needs no change to the launch rules. The test
   `pq_upgrade_path_tests` checks it against the mainnet rule set.
-- A research prover and checker in `contrib/signature-aggregation`, outside
-  the node build. There is no proof checker in the node and no proof relay.
+- A research prover and checker in `contrib/signature-aggregation`. With the
+  build option `-DWITH_SIGAGG=ON` (off by default) the node gets two hidden
+  research RPCs that collect a stored block's ML-DSA signatures during a
+  re-run of its scripts, prove them and check the proof. Block validation
+  does not use them, and there is no proof relay, block format or pruning.

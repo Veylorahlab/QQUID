@@ -100,6 +100,7 @@ BASE_SCRIPTS = [
     'feature_tail_emission.py',
     'feature_fair_launch.py',
     'feature_pq_mainnet_rules.py',
+    'feature_sigagg_block.py',
     'wallet_vault.py',
     'wallet_recovery_address.py',
     'wallet_recovery_default.py',
