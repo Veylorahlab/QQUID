@@ -31,7 +31,7 @@ A paper that lowers a security estimate by a small margin is not an emergency.
 the same time in three places and nowhere else first:
 
 - the website, https://quidpay.org
-- the project's Telegram channel linked from the website
+- the project's Telegram channel, https://t.me/Veylorah
 - the release page of the source repository,
   https://github.com/Veylorahlab/QQUID/releases
 
