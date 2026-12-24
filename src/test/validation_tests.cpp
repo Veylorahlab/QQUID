@@ -547,8 +547,8 @@ BOOST_AUTO_TEST_CASE(launch_time_parameters)
     BOOST_CHECK_EQUAL(main_params->GetConsensus().nLaunchTime, 4'102'444'800);
     BOOST_CHECK_GT(main_params->GetConsensus().nLaunchTime, main_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_LE(main_params->GetConsensus().nLaunchTime, std::numeric_limits<uint32_t>::max());
-    // Testnet has its own placeholder; regtest has no rule unless asked.
-    BOOST_CHECK_EQUAL(test_params->GetConsensus().nLaunchTime, 4'102'444'800);
+    // Testnet has its own launch time; regtest has no rule unless asked.
+    BOOST_CHECK_EQUAL(test_params->GetConsensus().nLaunchTime, 1'798'200'000);
     BOOST_CHECK_GT(test_params->GetConsensus().nLaunchTime, test_params->GenesisBlock().GetBlockTime());
     BOOST_CHECK_EQUAL(regtest_params->GetConsensus().nLaunchTime, 0);
     // The genesis blocks are unchanged.
