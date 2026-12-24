@@ -10,7 +10,8 @@ from test_framework.blocktools import COINBASE_MATURITY
 from test_framework.test_framework import BitcoinTestFramework
 from test_framework.util import (
     assert_equal,
-    assert_fee_amount,
+    assert_greater_than,
+    assert_greater_than_or_equal,
     assert_raises_rpc_error,
 )
 
@@ -34,7 +35,10 @@ class WalletRBFTest(BitcoinTestFramework):
         result = self.nodes[0].sendtoaddress(address=self.nodes[0].getnewaddress(), amount=1, verbose=True)
         assert_equal(result["fee_reason"], "Fallback fee")
         entry = self.nodes[0].getmempoolentry(result["txid"])
-        assert_fee_amount(entry["fees"]["base"], entry["vsize"], Decimal("0.00002"))
+        # The fee is for the longest possible signature, and Falcon signatures vary in length.
+        fee_rate = entry["fees"]["base"] * 1000 / entry["vsize"]
+        assert_greater_than_or_equal(fee_rate, Decimal("0.00002"))
+        assert_greater_than(Decimal("0.000022"), fee_rate)
 
         # test sending a tx with disabled fallback fee (must fail)
         self.restart_node(0, extra_args=["-fallbackfee=0"])
