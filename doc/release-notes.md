@@ -66,6 +66,8 @@ reviewed before launch.
   recovery key as a second way to spend. Normal spends use the ML-DSA key. The
   option `-spendwithrecoverykeys` makes the wallet use the recovery keys.
 - The wallet warns when an address was used before.
+- On a new chain, before there are enough payments to estimate fees from, the
+  wallet pays 2 quidlets per virtual byte (`-fallbackfee`).
 - The wallet pays with as few coins as possible, which keeps transactions small
   (`-fewestinputs`, on by default).
 - Witness versions 2 to 16 are reserved for later upgrades, with 64-byte

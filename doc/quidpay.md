@@ -426,6 +426,7 @@ new names. Internal variable names are unchanged.
 | Minimum relay fee (`DEFAULT_MIN_RELAY_TX_FEE`) | 0.1 quidlet/vB | 1 quidlet/vB |
 | Incremental relay fee (RBF, mempool trim) | 0.1 quidlet/vB | 1 quidlet/vB |
 | Wallet minimum fee (`DEFAULT_TRANSACTION_MINFEE`) | 1 quidlet/vB | 1 quidlet/vB |
+| Wallet fee when there is no fee history yet (`DEFAULT_FALLBACK_FEE`) | off, so sending fails | 2 quidlet/vB |
 | Block minimum fee (`DEFAULT_BLOCK_MIN_TX_FEE`) | 0.001 quidlet/vB | unchanged |
 
 Why: post-quantum signatures make transactions large (a typical ML-DSA-87
