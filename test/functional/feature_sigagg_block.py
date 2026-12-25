@@ -86,7 +86,7 @@ class SigAggBlockTest(BitcoinTestFramework):
         full = node.getblock(block, 0)
         assert_equal(node.checkstrippedblock(full, proof)["valid"], False)
         assert_equal(node.checkstrippedblock(stripped, flipped_hex(proof))["valid"], False)
-        assert_equal(node.checkstrippedblock(stripped, "")["valid"], False)
+        assert_equal(node.checkstrippedblock(stripped)["valid"], False)
         # Change one byte of a short form's commitment: scripts still pass,
         # the proof no longer matches.
         pk_len, w1_len = (1952, 768) if res["claims"][:2] == "41" else (2592, 1024)

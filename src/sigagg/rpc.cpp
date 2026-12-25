@@ -131,7 +131,7 @@ RPCHelpMan checkstrippedblock()
         "proof. The block must be in the active chain, which supplies the spent outputs.\n",
         {
             {"stripped_block", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The stripped block"},
-            {"proof", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The proof (empty for a block without ML-DSA signatures)"},
+            {"proof", RPCArg::Type::STR_HEX, RPCArg::Default{""}, "The proof (empty for a block without ML-DSA signatures)"},
         },
         RPCResult{RPCResult::Type::OBJ, "", "", {
             {RPCResult::Type::BOOL, "valid", "Whether every script passed and the proof matched"},
@@ -144,7 +144,7 @@ RPCHelpMan checkstrippedblock()
             if (!DecodeHexBlk(stripped, request.params[0].get_str())) {
                 throw JSONRPCError(RPC_DESERIALIZATION_ERROR, "Block decode failed");
             }
-            const auto proof{request.params[1].get_str().empty() ? std::vector<unsigned char>{} : ParseHexV(request.params[1], "proof")};
+            const auto proof{request.params[1].isNull() || request.params[1].get_str().empty() ? std::vector<unsigned char>{} : ParseHexV(request.params[1], "proof")};
             const CBlockIndex* index;
             {
                 LOCK(cs_main);
