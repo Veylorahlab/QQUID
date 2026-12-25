@@ -151,7 +151,8 @@ with the published bounds it implements, not mistakes in our constraints.
   signatures and no automatic proving in the block template yet.
 * Proved blocks are a network rule only in builds with the library (the
   default); builds without it reject them. Their scripts are checked on one
-  thread. The GitHub build scripts install Rust, but have not run yet.
+  thread. On GitHub, release packages with the library built for Linux
+  x86_64 and aarch64, Windows x64 and macOS x86_64 (macOS arm64 not yet run).
 
 ## Evidence so far
 
