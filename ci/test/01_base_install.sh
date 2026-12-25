@@ -54,9 +54,12 @@ elif [ "$CI_OS_NAME" != "macos" ]; then
 fi
 
 # Rust for the aggregate signature proof library, with the target for HOST.
+# Install with rustup if missing, and link the tools into /usr/local/bin, as
+# the build steps run with the PATH passed in from the host.
 if ! command -v rustup > /dev/null; then
   ${CI_RETRY_EXE} curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
   sh /tmp/rustup-init.sh -y --profile minimal --default-toolchain "${CI_RUST_VERSION}" --no-modify-path
+  ln -sf "${HOME}"/.cargo/bin/* /usr/local/bin/
 fi
 rustup toolchain install "${CI_RUST_VERSION}" --profile minimal
 rustup default "${CI_RUST_VERSION}"

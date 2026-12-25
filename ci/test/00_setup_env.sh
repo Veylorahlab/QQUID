@@ -63,7 +63,6 @@ export CCACHE_DIR="${CCACHE_DIR:-$BASE_SCRATCH_DIR/ccache}"
 export BASE_OUTDIR=${BASE_OUTDIR:-$BASE_SCRATCH_DIR/out}
 # Rust for the aggregate signature proof library (contrib/signature-aggregation).
 export CI_RUST_VERSION=${CI_RUST_VERSION:-1.97.0}
-export PATH="${HOME}/.cargo/bin:${PATH}"
 export CI_BASE_PACKAGES=${CI_BASE_PACKAGES:-build-essential pkgconf curl ca-certificates ccache python3 rsync git procps bison e2fsprogs cmake ninja-build}
 export GOAL=${GOAL:-install}
 export DIR_QA_ASSETS=${DIR_QA_ASSETS:-${BASE_SCRATCH_DIR}/qa-assets}
