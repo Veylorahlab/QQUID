@@ -182,6 +182,7 @@ bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vec
         return false;
     }
     std::vector<CMutableTransaction> txs;
+    txs.reserve(block.vtx.size());
     for (const auto& tx : block.vtx) txs.emplace_back(*tx);
     for (size_t k = 0; k < claims.size(); ++k) {
         const auto& s{sigs.mldsa[k]};
