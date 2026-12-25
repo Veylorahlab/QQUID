@@ -12,7 +12,6 @@ with another block's claims. SLH-DSA signatures stay outside the proof.
 """
 
 from decimal import Decimal
-import unittest
 
 from test_framework.test_framework import BitcoinTestFramework, SkipTest
 from test_framework.util import assert_equal, assert_greater_than, assert_raises_rpc_error
