@@ -174,49 +174,49 @@ exact command to install it and stops. Then it builds, runs every check
 except full mutation testing, and prints a table like this:
 
     Soundness kit, mode: quick
-    commit:  c5b05122ef3246c74a56a96714afa35574e06635
-    date:    2026-12-26 17:48 UTC
+    commit:  afcfe8f41a21adf36be2569a06385291706a077c
+    date:    2026-12-26 21:00 UTC
     rustc:   rustc 1.97.0 (2d8144b78 2026-07-07)
     machine: 2 cores, 7.8 GB memory, Linux x86_64
 
     step            result seconds  what
     --------------- ------ -------  ----
-    build           PASS        50  build the proof library, its tests and the node-code verifier
+    build           PASS         2  build the proof library, its tests and the node-code verifier
                                           Finished `release` profile [optimized] target(s) in 0.03s
-    existing-suite  PASS        35  the existing Rust soundness suite
+    existing-suite  PASS        31  the existing Rust soundness suite
                                       the 9 tests of tests/soundness.rs
-    mutation        PASS        48  1. every cell of the tables changed: is it noticed?
-                                      mutation tried=2686450 caught=2686450 coverage=100.0000% missed=0 second_witness_same_statement=94 columns_nothing_reads=0 unused_rows_tried=335332 unused_inert=118216 unused_caught=217116 unused_reaching_a_bus=0
+    mutation        PASS        53  1. every cell of the tables changed: is it noticed?
+                                      mutation tried=2839126 caught=2839126 coverage=100.0000% missed=0 second_witness_same_statement=0 columns_nothing_reads=0 unused_rows_tried=377962 unused_inert=134239 unused_caught=243723 unused_reaching_a_bus=0
     public-values   PASS         0  1. every public coefficient changed: is it noticed?
                                       public_coefficients tried=87552 caught=87552 missed=0
     bus-addresses   PASS         0  1. every bus address fixed, written once, read once
-                                      bus_addresses trace=3x65+2x87 addresses=80640 each_written_once_and_read_once=yes fixed_expressions=326
-    signatures      PASS        10  2. invalid signatures against the constraints
+                                      bus_addresses trace=3x65+2x87 addresses=80640 each_written_once_and_read_once=yes fixed_expressions=390
+    signatures      PASS        11  2. invalid signatures against the constraints
                                       signatures cases=328 valid_and_accepted=112 invalid_and_refused=197 accepted_because_a_valid_signature_with_that_commitment_exists=19 disagreements=0 exported_for_the_node_code=347
     node-code       PASS         0  2. the same cases against the node's own ML-DSA code
                                       cases=347 accepted_by_the_node_code=131 refused=216 disagreements=0
-    forging         PASS        26  2. real proofs with one bad signature in the batch
+    forging         PASS        21  2. real proofs with one bad signature in the batch
                                       prover cases=31 forged_accepted=0 valid_refused=0
-    binding         PASS         6  3. every public input and every part of a proof changed
+    binding         PASS         5  3. every public input and every part of a proof changed
                                       binding cases=660 refused=660 accepted=0
     transcript      PASS         0  3. Fiat-Shamir order in the code
                                       Transcript order: 30 of 30 checks: PASS
-    z3              PASS         1  4. SMT checks of the gadgets
-                                      Z3 gadget checks: 73 of 73 as expected: PASS
-    security        PASS         3  7. security level of the settings against the claim
+    z3              PASS         2  4. SMT checks of the gadgets
+                                      Z3 gadget checks: 93 of 93 as expected: PASS
+    security        PASS         2  7. security level of the settings against the claim
                                       Security settings against the claim: PASS
     ffi             PASS         0  8. C interface tests (the ones Miri runs)
                                       the C interface refuses null, empty and malformed input
     miri            SKIP         0  8. Miri on the C interface
                                       nightly Rust with Miri is not installed
-    node-tests      PASS        25  3. the node's own proof tests (block-level binding)
+    node-tests      PASS        19  3. the node's own proof tests (block-level binding)
                                       test_sigagg and sigagg_block_tests: proof bound to the block's claims, commitment and coinbase
-    fuzz            PASS       595  6. fuzzing, 180s per target
-                                      verify_arbitrary: 29704 runs; verify_mutated: 6806 runs; decode: 2392935 runs; no crash, nothing forged accepted
+    fuzz            PASS       587  6. fuzzing, 180s per target
+                                      verify_arbitrary: 28727 runs; verify_mutated: 7296 runs; decode: 2734651 runs; no crash, nothing forged accepted
     mutants         SKIP         0  5. cargo-mutants on the checker and the constraints
                                       full mode only (or run contrib/soundness/mutants.sh)
 
-    passed 15, failed 0, skipped 2, in 13 minutes
+    passed 15, failed 0, skipped 2, in 12 minutes
     RESULT: PASS (with 2 step(s) skipped)
 
     A PASS means these checks found no hole. It does not prove there is none.
@@ -826,30 +826,33 @@ issue if anything failed):
 ## 11. Reference run
 
 Run of `contrib/soundness/run-all.sh quick` with `FUZZ_SECONDS=180`, at
-commit `c5b05122ef3246c74a56a96714afa35574e06635` (branch
+commit `afcfe8f41a21adf36be2569a06385291706a077c` (branch
 `research/signature-aggregation`), on 26 December 2026: 2 cores, 7.8 GB of
 memory, Linux x86_64, Rust 1.97.0, z3 5.5.0, cargo-fuzz and cargo-mutants
 installed, no nightly toolchain. The table in section 5 is this run's
-output, unchanged. Result: 15 passed, 0 failed, 2 skipped, in 13 minutes.
+output, unchanged. Result: 15 passed, 0 failed, 2 skipped, in 12 minutes.
+This is the run after the remainders of the transform products were forced
+below Q (commit `7831047`); the run before it, at commit `c5b0512`, is the
+one that reported 94 second witnesses.
 
 What the numbers were:
 
 | Check | Result |
 |---|---|
 | Existing suite | 9 of 9 tests pass. |
-| Mutation harness | 2,686,450 changes in used rows, all noticed (100%). 94 further changes are the explained second witness (6.1). No column that nothing reads. 335,332 changes in unused rows: none reaches a bus. |
+| Mutation harness | 2,839,126 changes in used rows, all noticed (100%). No second table for the same claims (94 before the fix, 6.1). No column that nothing reads. 377,962 changes in unused rows: none reaches a bus. |
 | Public coefficients | 87,552 changes, all noticed. |
-| Bus addresses | 33,280 and 80,640 addresses, each written once and read once; 326 address and count expressions, none reads a witness column. |
+| Bus addresses | 33,280 and 80,640 addresses, each written once and read once; 390 address and count expressions, none reads a witness column. |
 | Invalid signatures | 328 cases: 112 valid and accepted, 197 invalid and refused, 19 accepted because a valid signature with that commitment exists (each completed and confirmed valid). 0 disagreements. |
 | Node's own ML-DSA code | 347 signatures judged; 0 disagreements with the proof library's reference. |
 | Real proofs | 31 batches: 0 forged accepted, 0 valid refused. |
 | Binding | 660 changed claims, claim lists, settings and proof parts: all refused. |
 | Transcript order | 30 of 30 checks. |
-| Z3 | 73 of 73 answers as expected: 38 questions answered UNSAT as required; 22 existence checks answered SAT (that a gadget can be satisfied at all and at its edge values, and the one marked case of the remainder); 9 arithmetic facts; 4 controls found broken as they must be. |
+| Z3 | 93 of 93 answers as expected: 48 questions answered UNSAT as required, among them that a product has one remainder as an integer; 29 existence checks answered SAT (that a gadget can be satisfied at all and at its edge values); 10 arithmetic facts; 6 controls found broken as they must be. |
 | Security level | PASS against the claimed 128 bits, with the notes in 6.7. |
 | C interface tests | 2 of 2 pass natively. |
-| Node tests | `test_sigagg` and `sigagg_block_tests` pass (node binaries built from the same sources at commit `acc9ae2`; the kit changes no node code). |
-| Fuzzing, 180 s per target | `verify_arbitrary` 29,704 runs, `verify_mutated` 6,806, `decode` 2,392,935. No crash, nothing accepted for the false statement, nothing but the honest proof accepted for the true one. |
+| Node tests | `test_sigagg` and `sigagg_block_tests` pass (node binaries built from this commit's sources). |
+| Fuzzing, 180 s per target | `verify_arbitrary` 28,727 runs, `verify_mutated` 7,296, `decode` 2,734,651. No crash, nothing accepted for the false statement, nothing but the honest proof accepted for the true one. |
 
 Not run, or only in part:
 
@@ -860,7 +863,10 @@ Not run, or only in part:
   8 caught, 9 did not build, 0 missed, 0 timed out) and the first 31
   mutants of a shard of `src/airs.rs` (31 caught, 0 missed, 0 timed out)
   before it was stopped for time. 39 mutants caught in all, none missed.
-  About 670 mutants are untested; `mutants-accepted.txt` is empty.
+  About 670 mutants are untested; `mutants-accepted.txt` is empty. This
+  sample was taken at commit `c5b0512`, before the remainder comparison
+  was added to `airs.rs` and `trace.rs`, and has not been repeated: the
+  new lines have not been through cargo-mutants at all.
 - **Fuzzing: minutes, not the 24 hours of the pass criterion.** Fuzzing ran
   with the stable compiler and `RUSTC_BOOTSTRAP=1` in place of nightly.
 - **Full mode: not run** (larger batches, every edge value, every byte of
@@ -875,7 +881,8 @@ know, because they show where the kit itself was wrong and was corrected:
    longer matched. Those counts are chosen by the prover, so that was not a
    check. With the rule corrected (6.1), one family of changes went
    unnoticed: the second witness described in 6.1. It was examined and is
-   not a way to prove a false statement.
+   not a way to prove a false statement. It has since been removed by a
+   change to the constraints (section 9, item 1).
 2. The first version of the fuzz targets accepted only "the honest proof".
    The prover can give a different valid proof on another run, and a corpus
    kept from an earlier run then made a target fail on a valid proof. The
@@ -887,6 +894,11 @@ reported 137 unnoticed changes, the signature test reported signatures with
 `z` above the bound as accepted (`SOUNDNESS` lines), and a forged proof
 verified. The kit can fail. `airs.rs` was restored and is unchanged by any
 commit of the kit.
+
+A second control by hand, for the remainder comparison: with the lookup of
+`2045 + z - t_hi` taken out of `airs.rs` and its count out of `trace.rs`,
+the mutation harness reports `second_witness_same_statement=94` again and
+fails. Both files were restored.
 
 To compare your own quick run with this one: the counts in the rows
 `mutation` to `z3` are fixed by seeds and should be identical on the same
