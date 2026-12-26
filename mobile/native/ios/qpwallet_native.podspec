@@ -2,6 +2,12 @@
 # Distributed under the MIT software license, see the accompanying
 # file COPYING or https://opensource.org/license/mit/.
 
+# The node's sources are outside this folder. Xcode shortens "../" in a search
+# path without following the link Flutter makes to this plugin, so the paths
+# are worked out here, from where this file really is.
+node_src = File.expand_path('../../../src', File.realpath(__dir__))
+native_src = File.expand_path('../src', File.realpath(__dir__))
+
 Pod::Spec.new do |s|
   s.name             = 'qpwallet_native'
   s.version          = '1.0.0'
@@ -26,7 +32,7 @@ wrapped in a small C interface for the mobile wallet.
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
-    'HEADER_SEARCH_PATHS' => '"$(PODS_TARGET_SRCROOT)/../../../src" "$(PODS_TARGET_SRCROOT)/../../../src/pq" "$(PODS_TARGET_SRCROOT)/../src"',
+    'HEADER_SEARCH_PATHS' => "\"#{node_src}\" \"#{node_src}/pq\" \"#{native_src}\"",
     'GCC_PREPROCESSOR_DEFINITIONS' => '$(inherited) DISABLE_OPTIMIZED_SHA256=1',
     'CLANG_CXX_LANGUAGE_STANDARD' => 'c++20',
     'CLANG_CXX_LIBRARY' => 'libc++',
