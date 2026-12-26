@@ -17,6 +17,10 @@ What "modelled faithfully" means here, and where it stops:
 * A cell that the AIR sends to a range table is taken to lie in that range.
   This relies on the lookup argument of the proof system, which is not
   modelled (it is a probabilistic argument over an extension field).
+* Where the AIR sends an expression to a range table and not a cell (the
+  comparison of a remainder with Q), the value of the expression as a field
+  element, that is the expression minus a multiple of p, is taken to lie in
+  that range.
 * `x * (x - 1) = 0` is taken to mean x is 0 or 1, and
   `x * (x - 16) * (x + 16) = 0` to mean x is 0, 16 or -16. That holds
   because p is prime, which this script checks.
@@ -60,7 +64,7 @@ P = 2**64 - 2**32 + 1
 
 # The constraint source this model was written against. If airs.rs changes,
 # the model has to be read against it again and this value updated.
-AIRS_SHA256 = "59a6ccd8fa398be408a2f146d10a97ad6e2a02d604278b5ca74f56df07598b3c"
+AIRS_SHA256 = "67867c870b919364cbdee7600d13fbf808b486db78ba8409b89c74a815a1d6d5"
 
 
 def is_prime(n):
@@ -105,6 +109,9 @@ def read_constants():
     one(r"pub const GAMMA2: i64 = \(Q as i64 - 1\) / 32;", ml)
     one(r"pub const ALPHA: i64 = 2 \* GAMMA2;", ml)
     kappa = 1 << int(one(r"pub const KAPPA_OFF: u64 = 1 << (\d+);", airs_src).group(1))
+    one(r"pub const T_HI_MAX: u64 = \(Q - 1\) >> 12;", airs_src)
+    one(r"k::<AB>\(4096\) \* \(AB::Expr::ONE - z\.clone\(\)\) - l\[0\]\.clone\(\)", airs_src)
+    one(r"k::<AB>\(T_HI_MAX - 1\) \+ z - l\[1\]\.clone\(\)", airs_src)
     schemes = {}
     for m in re.finditer(
         r'Scheme \{ name: "(\d+)", k: (\d+), l: (\d+), tau: (\d+), beta: (\d+), omega: (\d+)', ml
@@ -114,11 +121,12 @@ def read_constants():
     assert set(schemes) == {"65", "87"}, schemes
     digest = hashlib.sha256(re.sub(r"\s+", " ", airs_src).encode()).hexdigest()
     return dict(Q=q, D=d, GAMMA1=g1, GAMMA2=(q - 1) // 32, ALPHA=2 * ((q - 1) // 32),
-                KAPPA_OFF=kappa, schemes=schemes, airs_sha256=digest)
+                KAPPA_OFF=kappa, T_HI_MAX=(q - 1) >> 12, schemes=schemes, airs_sha256=digest)
 
 
 C = read_constants()
 Q, ALPHA, GAMMA2, GAMMA1, KAPPA_OFF = C["Q"], C["ALPHA"], C["GAMMA2"], C["GAMMA1"], C["KAPPA_OFF"]
+T_HI_MAX = C["T_HI_MAX"]
 
 RESULTS = []
 TIMEOUT_MS = 120_000
@@ -147,6 +155,13 @@ class Gadget:
         x = z3.Int(name)
         self.cons += [x >= 0, x < 2**bits]
         return x
+
+    def ranged_expr(self, expr, bits):
+        """An expression sent to the range table with `bits` bits: its value
+        as a field element is in the table."""
+        e = self.fresh("looked_up")
+        self.cons += [e >= 0, e < 2**bits, expr - e == self.k() * P]
+        return e
 
     def boolean(self, name):
         """A cell under `assert_bool`."""
@@ -392,15 +407,28 @@ def hint_count(scheme):
 # Gadget 5 and 6: one modular product and one group of the transform table
 # ---------------------------------------------------------------------------
 
-def ntt_product(g, tag, x, xmax):
-    """`mul` in eval_ntt: twiddle * x = q * Q + t, limbs range checked."""
+def ntt_product(g, tag, x, xmax, compare=True, over_integers=False):
+    """`mul` in eval_ntt: twiddle * x = q * Q + t, limbs range checked, and
+    the remainder compared with Q through the zero flag and two lookups of
+    expressions. `compare=False` leaves the comparison out (a control).
+    `over_integers=True` states the product equation over the integers and
+    not in the field; only for inputs for which the check "no wrap-around"
+    has shown the two to be the same."""
     l = [g.ranged(f"limb{i}{tag}", 12) for i in range(3)] + [g.ranged(f"limb3{tag}", 16)]
     t = l[0] + 4096 * l[1]
     q = l[2] + 4096 * l[3]
+    if compare:
+        z = g.boolean(f"zero_flag{tag}")
+        g.ranged_expr(4096 * (1 - z) - l[0], 12)
+        g.ranged_expr(T_HI_MAX - 1 + z - l[1], 12)
+        l.append(z)
     # The product of a fixed twiddle in [0, Q) and x in [0, xmax].
     prod = z3.Int(f"twiddle_times_x{tag}")
     g.add(prod >= 0, prod <= (Q - 1) * x, x >= 0, x <= xmax)
-    g.eq(prod, q * Q + t)
+    if over_integers:
+        g.add(prod == q * Q + t)
+    else:
+        g.eq(prod, q * Q + t)
     return prod, t, q, l
 
 
@@ -412,9 +440,10 @@ def transform(input_max):
     facts = [
         ("largest transform output fits the quotient's 28 bits", bounds[4] < 2**28),
         ("largest product twiddle * x is below the field size", (Q - 1) * worst_x < P),
-        ("largest q * Q + t is below the field size", (2**28 - 1) * Q + 2**24 - 1 < P),
+        ("largest q * Q + t is below the field size", (2**28 - 1) * Q + Q - 1 < P),
+        ("Q - 1 is the largest high limb times 2^12", T_HI_MAX * 4096 == Q - 1 and T_HI_MAX < 4096),
         ("largest honest quotient fits its limbs", (Q - 1) * worst_x // Q < 2**28),
-        ("3 Q exceeds the largest remainder, so no value goes negative", 3 * Q >= 2**24 - 1),
+        ("3 Q exceeds the largest remainder, so no value goes negative", 3 * Q >= Q - 1),
     ]
     g0 = Gadget("transform_bounds")
     for what, ok in facts:
@@ -430,15 +459,43 @@ def transform(input_max):
     check(g, "the remainder is congruent to the product modulo Q", [g.mod_q(prod, "prod_mod_q") != g.mod_q(t, "t_mod_q")])
     g2 = Gadget("transform_product")
     x2 = z3.Int("x")
-    pa, ta, qa, la = ntt_product(g2, "_a", x2, worst_x)
-    pb, tb, qb, lb = ntt_product(g2, "_b", x2, worst_x)
-    g2.add(pa == pb)
+    # Two witnesses for one product. The equation is taken over the integers,
+    # which the check just above allows for these inputs, and the difference
+    # of the two quotients is given a name so the solver bounds it.
+    pa, ta, qa, la = ntt_product(g2, "_a", x2, worst_x, over_integers=True)
+    pb, tb, qb, lb = ntt_product(g2, "_b", x2, worst_x, over_integers=True)
+    dq = z3.Int("quotient_difference")
+    g2.add(pa == pb, dq == qa - qb)
     check(g2, "one product, one remainder modulo Q", [g2.mod_q(ta, "ta_mod_q") != g2.mod_q(tb, "tb_mod_q")])
     check(g2, "one remainder and quotient, one set of limbs",
           [ta == tb, qa == qb, z3.Or(*[a != b for a, b in zip(la, lb)])])
-    check(g2, "one product, one remainder as an integer", [ta != tb], expect="sat",
-          note="expected and harmless: t and t + Q both fit 24 bits, so the witness is "
-               "fixed only modulo Q; everything downstream is taken modulo Q")
+    check(g2, "one product, one remainder as an integer", [ta != tb])
+    check(g2, "one product, one witness: limbs, quotient and zero flag",
+          [z3.Or(*[a != b for a, b in zip(la, lb)])])
+
+    print("transform table: the remainder is compared with Q")
+    check(g, "the remainder is below Q", [t >= Q])
+    check(g, "the zero flag is set exactly when the low limb is zero", [(l[4] == 1) != (l[0] == 0)])
+    for what, val in (("0", 0), ("1", 1), ("4095", 4095), ("4096", 4096), ("Q - 4097", Q - 4097),
+                      ("Q - 4096", Q - 4096), ("Q - 2", Q - 2), ("Q - 1", Q - 1)):
+        check(g, f"remainder {what} has a witness", [t == val], expect="sat")
+    for what, val in (("Q", Q), ("Q + 1", Q + 1), ("Q + 4095", Q + 4095), ("2^24 - 1", 2**24 - 1)):
+        check(g, f"remainder {what} has no witness", [t == val])
+    # Completeness: every remainder below Q has a zero flag that passes both
+    # lookups. Asked as: is there a remainder below Q for which neither value
+    # of the flag does?
+    g3 = Gadget("transform_product")
+    lo, hi = g3.ranged("limb0", 12), g3.ranged("limb1", 12)
+    g3.add(lo + 4096 * hi < Q)
+
+    def in_table(e):
+        # e is an integer of absolute value far below p: as a field element
+        # it is e, or e + p when negative, and only the first can be in the table.
+        return z3.And(e >= 0, e < 4096)
+
+    passes = [z3.And(in_table(4096 * (1 - z) - lo), in_table(T_HI_MAX - 1 + z - hi)) for z in (0, 1)]
+    check(g3, "every remainder below Q passes with one value of the zero flag", [z3.Not(z3.Or(*passes))])
+    check(g3, "no remainder below Q passes with both values of the zero flag", [z3.And(*passes)])
 
     print("transform table: one group of four butterflies")
     for layer in range(4):
@@ -520,6 +577,19 @@ def controls():
     x = z3.Int("x")
     prod, t, q, _ = ntt_product(g, "", x, 2**42)
     check(g, "transform product with inputs up to 2^42: wrap-around", [prod != q * Q + t], expect="sat")
+    g = Gadget("control")
+    x = z3.Int("x")
+    pa, ta, _, _ = ntt_product(g, "_a", x, 2**28, compare=False)
+    pb, tb, _, _ = ntt_product(g, "_b", x, 2**28, compare=False)
+    g.add(pa == pb)
+    check(g, "transform product without the comparison with Q: two remainders", [ta != tb], expect="sat")
+    g = Gadget("control")
+    x = z3.Int("x")
+    l = [g.ranged(f"limb{i}", 12) for i in range(2)]
+    z = g.boolean("zero_flag")
+    g.ranged_expr(T_HI_MAX - 1 + z - l[1], 12)
+    check(g, "comparison with Q without the lookup of the low limb: remainder Q or more",
+          [l[0] + 4096 * l[1] >= Q], expect="sat")
     g = Gadget("control")
     total = z3.Int("hints_in_signature")
     g.add(total >= 0, total <= 256 * 8)

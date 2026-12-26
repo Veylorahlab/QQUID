@@ -584,26 +584,25 @@ fn single_cells(c: &Checker, tr: &mut [RowMajorMatrix<Val>], label: &str, m: Mod
     total
 }
 
-/// The one kind of change that is known to go unnoticed, and why that is not
-/// a hole.
+/// The change that went unnoticed before the remainder was compared with Q.
 ///
-/// The remainder `t` of a product `twiddle * x` is only checked to be below
-/// 2^24, so `t + Q` (with the quotient one lower) passes too. For the second
-/// butterfly of a group, the remainder feeds only the two products of the
-/// group's second layer, where the extra `Q` disappears into their
-/// quotients: the four values the group passes on do not change at all. The
-/// result is a second table for the same claims that satisfies every
-/// constraint and bus. The statement proved is the same, so soundness is not
-/// affected; the witness is simply not unique. (For the other three
-/// butterflies the values passed on move by `Q`, which the bus notices
-/// unless the later rows are rewritten to match, giving again a table for
-/// the same claims.) Constraining `t < Q` would remove this freedom.
+/// The remainder `t` of a product `twiddle * x` used to be checked only to
+/// be below 2^24, so `t + Q` (with the quotient one lower) passed too. For
+/// the second butterfly of a group, the remainder feeds only the two
+/// products of the group's second layer, where the extra `Q` disappeared
+/// into their quotients: the four values the group passes on did not change
+/// at all, and the result was a second table for the same claims. The
+/// constraints now require `t < Q` (see `eval_ntt`), so this change must be
+/// noticed like any other, whichever value the zero flag is given. The
+/// harness counts the cases where it is not, and the count must be zero.
 const SECOND_WITNESS: &str = "other_remainder_of_second_butterfly_row_recomputed";
 
 /// The honest transform row for the four inputs `a`, as `trace.rs` fills it.
 /// `alt` picks, for butterfly `alt.0`, the other remainder `t + Q` (with the
-/// quotient one lower) when it fits, which the constraints also allow.
-fn ntt_row(a: [u64; 4], tw: [u64; 3], alt: Option<usize>) -> Option<[u64; nt::GW]> {
+/// quotient one lower) when its limbs fit, which the product equation alone
+/// allows. The zero flag of that product then follows the low limb as in an
+/// honest row when `alt.1` is true and is the opposite otherwise.
+fn ntt_row(a: [u64; 4], tw: [u64; 3], alt: Option<(usize, bool)>) -> Option<[u64; nt::GW]> {
     let mut row = [0u64; nt::GW];
     let mut a = a;
     row[..4].copy_from_slice(&a);
@@ -611,14 +610,19 @@ fn ntt_row(a: [u64; 4], tw: [u64; 3], alt: Option<usize>) -> Option<[u64; nt::GW
     for (m, (x, y, tw)) in pairs.into_iter().enumerate() {
         let prod = tw * a[y];
         let (mut r, mut k) = (prod % Q, prod / Q);
-        if alt == Some(m) {
-            if k == 0 || r + Q >= 1 << 24 {
-                return None;
+        let mut flag_follows = true;
+        if let Some((am, follows)) = alt {
+            if am == m {
+                if k == 0 || r + Q >= 1 << 24 {
+                    return None;
+                }
+                r += Q;
+                k -= 1;
+                flag_follows = follows;
             }
-            r += Q;
-            k -= 1;
         }
-        row[4 + 4 * m..][..4].copy_from_slice(&[r & 0xfff, r >> 12, k & 0xfff, k >> 12]);
+        let zero = ((r & 0xfff == 0) == flag_follows) as u64;
+        row[4 + nt::MW * m..][..nt::MW].copy_from_slice(&[r & 0xfff, r >> 12, k & 0xfff, k >> 12, zero]);
         let u = a[x];
         a[x] = u + r;
         a[y] = u + 3 * Q - r;
@@ -731,14 +735,18 @@ fn related_cells(c: &Checker, claims: &[Claim], tr: &mut [RowMajorMatrix<Val>], 
                             .map(|i| (r, base + i, Val::from_u64(new[i])))
                             .collect()
                     };
-                    // The other remainder of one product: t + Q, quotient - 1.
+                    // The other remainder of one product: t + Q, quotient - 1,
+                    // with the zero flag set either way.
                     let mb = rng.random_range(0..4);
-                    if let Some(row) = ntt_row(a, tw, Some(mb)) {
-                        let kind = if mb == 1 { SECOND_WITNESS } else { "other_remainder_rest_recomputed" };
-                        changes.push((kind, true, diff(row)));
-                        // Only the four limbs, the rest of the row untouched.
-                        let cells: Vec<_> = diff(row).into_iter().filter(|&(_, col, _)| (base + 4 + 4 * mb..base + 8 + 4 * mb).contains(&col)).collect();
-                        changes.push(("other_remainder_limbs_only", false, cells));
+                    for follows in [true, false] {
+                        if let Some(row) = ntt_row(a, tw, Some((mb, follows))) {
+                            let kind = if mb == 1 { SECOND_WITNESS } else { "other_remainder_rest_recomputed" };
+                            changes.push((kind, true, diff(row)));
+                            // Only that product's columns, the rest of the row untouched.
+                            let at = base + 4 + nt::MW * mb;
+                            let cells: Vec<_> = diff(row).into_iter().filter(|&(_, col, _)| (at..at + nt::MW).contains(&col)).collect();
+                            changes.push(("other_remainder_limbs_only", false, cells));
+                        }
                     }
                     // One input plus Q (or another value), the row recomputed.
                     let i = rng.random_range(0..4);
@@ -806,8 +814,9 @@ fn related_cells(c: &Checker, claims: &[Claim], tr: &mut [RowMajorMatrix<Val>], 
             e.1 += (how != Caught::No) as u64;
             e.2 += (how == Caught::Bus) as u64;
             if *kind == SECOND_WITNESS && how == Caught::No {
+                // Counted on its own, so the result line names it, and
+                // refused at the end of the test.
                 tally.second_witness += 1;
-                continue;
             }
             tally.add(how, || format!("{label} {} {kind}: {cells:?}", tab.name));
         }
@@ -877,6 +886,7 @@ fn mutation_harness() {
     }
     assert!(dead.is_empty(), "columns that nothing reads: {dead:?}");
     assert!(total.pad_live.is_empty(), "an unused row reaches a bus");
+    assert_eq!(total.second_witness, 0, "a second table for the same claims satisfies everything");
     assert!(total.missed.is_empty(), "{} changes were not noticed", total.missed.len());
     assert!(total.tried > 0);
 }
