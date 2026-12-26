@@ -26,8 +26,9 @@ defaults:
     shell: bash
 
 env:
-  # No tests, benchmarks or fuzz binary in release packages.
-  CONFIG_COMMON: '-DBUILD_GUI=ON -DBUILD_TESTS=OFF -DBUILD_GUI_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF -DENABLE_IPC=OFF -DREDUCE_EXPORTS=ON'
+  # No tests, benchmarks or fuzz binary in release packages. The command-line
+  # tools follow BUILD_TESTS by default, so they are switched on by name.
+  CONFIG_COMMON: '-DBUILD_GUI=ON -DBUILD_TX=ON -DBUILD_UTIL=ON -DBUILD_WALLET_TOOL=ON -DBUILD_TESTS=OFF -DBUILD_GUI_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF -DENABLE_IPC=OFF -DREDUCE_EXPORTS=ON'
   DEPENDS_OPTS: 'NO_IPC=1 NO_USDT=1'
 
 jobs:
@@ -64,11 +65,20 @@ jobs:
             runner: macos-15-intel
             host: x86_64-apple-darwin
             archive: tar.gz
-            optional: true
+            optional: false
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Install Rust
+        run: |
+          # For the aggregate signature proof library (contrib/signature-aggregation).
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+          if [[ "${{ matrix.host }}" == "x86_64-w64-mingw32" ]]; then
+            rustup target add x86_64-pc-windows-gnu
+          fi
 
       - name: Set version
         run: |
@@ -138,6 +148,15 @@ jobs:
           cmake --install build --prefix "${PWD}/package/${DISTNAME}" --strip
           cp COPYING "package/${DISTNAME}/"
           cp doc/release-notes.md "package/${DISTNAME}/"
+          # The miner helper goes next to the bin folder.
+          if [[ "${{ matrix.host }}" == "x86_64-w64-mingw32" ]]; then
+            # Windows line endings for the two Windows files.
+            for name in quidpay-mine.cmd quidpay-mine.ps1; do
+              sed 's/$/\r/' "website/public/downloads/${name}" > "package/${DISTNAME}/${name}"
+            done
+          else
+            install -m 755 website/public/downloads/quidpay-mine.sh "package/${DISTNAME}/"
+          fi
           find "package/${DISTNAME}" -type f | sort
 
       - name: Check binaries
@@ -150,6 +169,18 @@ jobs:
               exit 1
             fi
           done
+          # The mining guide tells people to run the miner helper from the package.
+          if [[ -n "${ext}" ]]; then helpers="quidpay-mine.cmd quidpay-mine.ps1"; else helpers="quidpay-mine.sh"; fi
+          for name in ${helpers}; do
+            if [[ ! -s "package/${DISTNAME}/${name}" ]]; then
+              echo "::error::Missing ${name} in the package"
+              exit 1
+            fi
+          done
+          if [[ -z "${ext}" && ! -x "package/${DISTNAME}/quidpay-mine.sh" ]]; then
+            echo "::error::quidpay-mine.sh is not executable in the package"
+            exit 1
+          fi
           if [[ -z "${ext}" ]]; then
             "package/${DISTNAME}/bin/quidpayd" -version > version.txt
             sed -n 1p version.txt
@@ -199,7 +230,8 @@ jobs:
           for file in \
             "quidpay-${version}-x86_64-pc-linux-gnu.tar.gz" \
             "quidpay-${version}-x86_64-w64-mingw32.zip" \
-            "quidpay-${version}-arm64-apple-darwin.tar.gz"; do
+            "quidpay-${version}-arm64-apple-darwin.tar.gz" \
+            "quidpay-${version}-x86_64-apple-darwin.tar.gz"; do
             if [[ ! -f "${file}" ]]; then
               echo "::error::Missing ${file}; not creating a release"
               exit 1

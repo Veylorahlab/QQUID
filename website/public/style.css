@@ -242,6 +242,7 @@ tr.new-row { animation: slidein .9s ease-out; }
 .step-label { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; border-radius: 6px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
 .step-label.linux { background: rgba(124, 244, 255, .15); color: var(--cyan); }
 .step-label.win { background: rgba(255, 122, 217, .15); color: var(--pink); }
+.step-label.mac { background: rgba(167, 139, 250, .18); color: #c4b5fd; }
 .step-label.wallet { background: rgba(255, 211, 107, .15); color: var(--gold); }
 .news-item { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 26px; margin-bottom: 16px; }
 .news-item time { color: var(--muted); font-size: 13px; }
@@ -252,7 +253,7 @@ details.faq p { color: var(--muted); }
 
 /* Footer */
 footer { border-top: 1px solid var(--line); padding: 46px 0 60px; color: var(--muted); font-size: 13.5px; }
-footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 30px; }
+footer .wrap { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1fr; gap: 30px; }
 footer h4 { color: var(--ink); font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; margin: 0 0 10px; }
 footer a { display: block; color: var(--muted); padding: 3px 0; }
 footer a:hover { color: var(--ink); }

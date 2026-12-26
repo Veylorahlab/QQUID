@@ -73,12 +73,12 @@
         </ol>
         <details class="faq"><summary>Why are Quidpay addresses so long?</summary><p>Default addresses start with <code>qp1</code> and use 512-bit SHA-512 script hashes, which give more protection against quantum search than the 160-bit hashes most coins use.</p></details>
         <details class="faq"><summary>Why are fees per payment higher in bytes?</summary><p>Post-quantum signatures are bigger than elliptic-curve ones. A typical ML-DSA-87 payment is about 2,000 vbytes. At the minimum 1 quidlet per vbyte, that is about 0.00002 QPAY.</p></details>
-        <details class="faq"><summary>What is the SLH-DSA backup?</summary><p>SLH-DSA is a hash-based signature scheme. Its security depends only on a hash function, not on lattice maths. You can create SLH-DSA addresses with <code>setpqhdpolicy slh-dsa-128s slh-dsa-128s</code> and then <code>getnewaddress</code>. Signing is slower (about one second per input), so it suits long-term savings rather than everyday payments.</p></details>
+        <details class="faq"><summary>What is the SLH-DSA backup?</summary><p>SLH-DSA is a hash-based signature scheme. Its security depends only on a hash function, not on lattice maths. Every everyday address of the wallet has an SLH-DSA recovery key. You can also create addresses that use SLH-DSA only, with <code>setpqhdpolicy slh-dsa-128s slh-dsa-128s</code> and then <code>getnewaddress</code>. Signing is slower (about one second per input), so it suits long-term savings rather than everyday payments.</p></details>
 
         <h2 id="quantum">Quantum questions</h2>
-        <details class="faq"><summary>Is Quidpay protected against quantum computers?</summary><p>Nobody can honestly promise that. Quidpay is designed to resist known quantum attacks: it uses NIST-standard post-quantum signatures (ML-DSA, SLH-DSA, Falcon) and ML-KEM-1024 encrypted networking, and has no elliptic-curve code at all. An independent audit was carried out by Ashar Iqbal, Independent Blockchain Security Auditor.</p></details>
+        <details class="faq"><summary>Is Quidpay protected against quantum computers?</summary><p>Nobody can honestly promise that. Quidpay is designed to resist known quantum attacks: it uses NIST-standard post-quantum signatures (ML-DSA, SLH-DSA) and encrypts node connections with ML-KEM-1024 and X25519 together. No elliptic-curve signature is ever valid. An independent audit was carried out by Ashar Iqbal, Independent Blockchain Security Auditor.</p></details>
         <details class="faq"><summary>Can a quantum computer mine faster?</summary><p>In theory Grover's algorithm gives a square-root speed-up for mining, but real quantum hardware is far slower than ordinary CPUs at this. Even then it could not forge signatures or steal coins.</p></details>
-        <details class="faq"><summary>Is reusing an address dangerous?</summary><p>Not for your keys: post-quantum signatures stay secure even when the public key is visible. But reuse links your payments together, so the wallet gives you a new address each time.</p></details>
+        <details class="faq"><summary>Is reusing an address dangerous?</summary><p>No attack is known that makes it dangerous today: post-quantum signatures are designed to stay secure when the public key is visible. But an address that was never spent from keeps its key behind a hash, which is one more layer, and reuse links your payments together. The wallet gives you a new address each time and warns you when an address was used before.</p></details>
 
         <h2 id="payments">Payments</h2>
         <details class="faq"><summary>How many confirmations should I wait for?</summary><p>For small amounts, a few blocks. For large amounts, especially while the network is young, wait for many confirmations (hours, not minutes). Exchanges should scale the wait to the amount.</p></details>
@@ -86,6 +86,7 @@
         <details class="faq"><summary>Can I look up an address balance here?</summary><p>No. The explorer shows blocks and transactions. Check your balance in your own wallet with <code>getbalances</code>.</p></details>
 
         <h2 id="safety">Protect your coins</h2>
+        <details class="faq"><summary>Which channels are official?</summary><p>Three: this website (<a href="https://quidpay.org">quidpay.org</a>), the Telegram channel <a href="https://t.me/Veylorah" rel="noopener">t.me/Veylorah</a>, and <a href="https://github.com/Veylorahlab/QQUID" rel="noopener">GitHub</a>. In an emergency the same announcement appears in all three. The team never asks for coins, recovery words or private keys, and never sends you a wallet to install.</p></details>
         <div class="notice"><strong>Nobody from Quidpay will ever ask for your wallet file, password, private keys or recovery words.</strong> This website never creates wallets and never asks for them. Anyone who asks is trying to steal your coins.</div>
         <ul>
           <li>Quidpay is not an Ethereum token. Adding an EVM network or chain ID to another wallet does not make it a Quidpay wallet.</li>
@@ -120,6 +121,12 @@
         <a href="whitepaper.html">Whitepaper</a>
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
+      </div>
+      <div>
+        <h4>Official channels</h4>
+        <a href="https://quidpay.org">quidpay.org</a>
+        <a href="https://t.me/Veylorah" rel="noopener">Telegram</a>
+        <a href="https://github.com/Veylorahlab/QQUID" rel="noopener">GitHub</a>
       </div>
       <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>

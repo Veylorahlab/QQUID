@@ -53,6 +53,32 @@ elif [ "$CI_OS_NAME" != "macos" ]; then
   ${CI_RETRY_EXE} bash -c "apt-get install --no-install-recommends --no-upgrade -y $PACKAGES $CI_BASE_PACKAGES"
 fi
 
+# Rust for the aggregate signature proof library, with the target for HOST.
+# Install with rustup if missing, and link the tools into /usr/local/bin, as
+# the build steps run with the PATH passed in from the host.
+if ! command -v rustup > /dev/null; then
+  ${CI_RETRY_EXE} curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+  sh /tmp/rustup-init.sh -y --profile minimal --default-toolchain "${CI_RUST_VERSION}" --no-modify-path
+  ln -sf "${HOME}"/.cargo/bin/* /usr/local/bin/
+fi
+rustup toolchain install "${CI_RUST_VERSION}" --profile minimal
+rustup default "${CI_RUST_VERSION}"
+case "${HOST}" in
+  x86_64-w64-mingw32) RUST_TARGET=x86_64-pc-windows-gnu ;;
+  x86_64-apple-darwin) RUST_TARGET=x86_64-apple-darwin ;;
+  arm64-apple-darwin|aarch64-apple-darwin) RUST_TARGET=aarch64-apple-darwin ;;
+  arm-linux-gnueabihf) RUST_TARGET=armv7-unknown-linux-gnueabihf ;;
+  aarch64-linux-gnu) RUST_TARGET=aarch64-unknown-linux-gnu ;;
+  i686-pc-linux-gnu) RUST_TARGET=i686-unknown-linux-gnu ;;
+  s390x-linux-gnu) RUST_TARGET=s390x-unknown-linux-gnu ;;
+  riscv64-linux-gnu) RUST_TARGET=riscv64gc-unknown-linux-gnu ;;
+  powerpc64le-linux-gnu) RUST_TARGET=powerpc64le-unknown-linux-gnu ;;
+  *) RUST_TARGET="" ;;
+esac
+if [ -n "${RUST_TARGET}" ]; then
+  ${CI_RETRY_EXE} rustup target add "${RUST_TARGET}"
+fi
+
 if [ -n "${APT_LLVM_V}" ]; then
   update-alternatives --install /usr/bin/clang++ clang++ "/usr/bin/clang++-${APT_LLVM_V}" 100
   update-alternatives --install /usr/bin/clang clang "/usr/bin/clang-${APT_LLVM_V}" 100

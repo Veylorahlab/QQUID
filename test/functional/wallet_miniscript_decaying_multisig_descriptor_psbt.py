@@ -23,6 +23,7 @@ class WalletMiniscriptDecayingMultisigDescriptorPSBTTest(BitcoinTestFramework):
         self.setup_clean_chain = True
         self.wallet_names = []
         self.extra_args = [["-keypool=100"]]
+        self.rpc_timeout = 120  # hash-based keys are slow to make on a busy machine
 
     def skip_test_if_missing_module(self):
         self.skip_if_no_wallet()

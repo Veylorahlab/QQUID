@@ -85,6 +85,9 @@ add_executable(test_quidpay
   blockweight_tests.cpp
   pq_pubkey_container_tests.cpp
   pq_multisig_tests.cpp
+  pq_large_signature_tests.cpp
+  pq_strong_schemes_tests.cpp
+  pq_upgrade_path_tests.cpp
   pq_txsize_tests.cpp
   psbt_pqhd_origin_tests.cpp
   prevector_tests.cpp
