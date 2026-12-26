@@ -27,10 +27,17 @@ Nothing added after the tag `v1.0.0` has had an outside review.
       git log --oneline v1.0.0..origin/research/signature-aggregation
       git diff --stat v1.0.0..origin/research/signature-aggregation
 
-Two things are not decided by this pack and are not in the code under review:
+One thing is not decided by this pack and is not in the code under review:
 the mainnet launch time and first block (`src/kernel/chainparams.cpp` still
-holds the values of the release branch), and whether the aggregate signature
-proof is in the first mainnet release at all (section 9).
+holds the values of the release branch).
+
+**Decided by the owner (December 2026): the aggregate signature proof is a
+consensus rule from block one on every network**, mainnet, testnet and
+regtest alike. There is no activation switch, no deployment to signal for,
+and no network on which proved blocks are refused. This was chosen so that
+one audit covers everything the chain will ever have run. It also means the
+proof system is in the trust base of mainnet from its first block, so the
+launch gate in section 9 is a condition, not advice.
 
 ## 2. What changed since 1.0.0
 
@@ -111,6 +118,12 @@ proof for all of them:
   SHA256 of the proof.
 
 A block without a proof commitment is checked exactly as before.
+
+These rules hold from block one on mainnet, testnet and regtest. Nothing in
+the chain parameters turns them on or off: `ConnectBlock` and
+`CheckWitnessMalleation` apply them at every height on every network.
+Making a proof stays optional for a miner (`-proveblocks` is off by
+default); checking one is not optional for a node.
 
 ## 4. Consensus rules for proved blocks
 
@@ -211,7 +224,7 @@ claim.
 What to read, in this order:
 
 1. `doc/stark-aggregation-design.md`, "The statement to be proved".
-2. `contrib/signature-aggregation/src/airs.rs` (481 lines): the constraints.
+2. `contrib/signature-aggregation/src/airs.rs` (504 lines): the constraints.
 3. `contrib/signature-aggregation/src/mldsa.rs`: what is computed outside
    the proof, and `src/lib.rs`: settings and the claims digest.
 4. `contrib/signature-aggregation/src/trace.rs`: how an honest prover fills
@@ -244,6 +257,14 @@ Questions:
    modulo 8,380,417. Check every place where a value is reduced or assumed
    small: can a prover use wrap-around in the larger field to satisfy a
    constraint with values that are not valid modulo the ML-DSA prime?
+   One such place was tightened after the soundness kit pointed at it: the
+   remainder of each product in the transform table was only checked to be
+   below 2^24, so the table was not unique for a list of claims (no false
+   statement became provable, as far as the kit could tell). The
+   constraints now force the remainder below 8,380,417 with one flag
+   column and two lookups per product (`mul` in `eval_ntt`; commit
+   `7831047`; `SOUNDNESS-KIT.md` 6.1 and 6.4). Check that gadget, and
+   whether any other value is fixed only modulo the prime.
 3. **Lookups and buses** between tables. Are multiplicities and the
    packing of several messages into one sum (`setup` in `lib.rs`) sound at
    the chosen degree and blowup?
@@ -327,7 +348,7 @@ What the tests cover for the proof, and what they do not:
 | `-proveblocks` off by default; templates with and without it; below the minimum; proof reuse; `getblocktemplate` fields; acceptance by a node with the defaults; reindex | `feature_sigagg_autoprove.py`, `sigagg_block_tests` |
 | Mining carries on when the prover fails, runs out of memory, returns a wrong proof, or the memory limit is too low | `sigagg_block_tests` (`mining_carries_on_when_proving_fails`), `feature_sigagg_autoprove.py` |
 | Reorg of a proved block returns full transactions to the mempool | `feature_sigagg_proved_block.py` |
-| **Not covered:** soundness of the constraints; fuzzing of the checker; worst-case checking cost; a full 4,000,000-weight proved block in the node (measured in the library only); the operating system stopping the node for lack of memory in the middle of a proof | none |
+| **Not covered:** soundness of the constraints beyond what the soundness kit tries; fuzzing of the checker for more than minutes; worst-case checking cost; a full 4,000,000-weight proved block in the node (measured in the library only); the operating system stopping the node for lack of memory in the middle of a proof | none |
 
 ## 8. Known limits
 
@@ -337,9 +358,12 @@ What the tests cover for the proof, and what they do not:
 - **Young dependencies.** Plonky3 0.8 is recent, and security estimates for
   STARK settings have been revised before. The settings claim 128 bits by
   the library's own estimate.
-- **Proving memory.** A full block needs about 6.8 GB with the default
-  settings (about 12 GB with the compact ones) and tens of seconds on four
-  cores. That is why `-proveblocks` is off by default and why a block
+- **Proving memory.** A full block needs about 7.6 GB with the default
+  settings (about 13 GB with the compact ones) and tens of seconds on four
+  cores. These are the figures measured before the remainder comparison
+  (6.8 GB and 11.8 GB) plus the 12% it was measured to cost on batches of
+  64 to 200 signatures; a full block has not been measured again and should
+  be, on a machine with 16 GB. That is why `-proveblocks` is off by default and why a block
   without a proof must stay valid for good.
 - **Running out of memory.** The node estimates the memory before it starts
   a proof and builds the block without one if there is too little. That is
@@ -359,7 +383,17 @@ What the tests cover for the proof, and what they do not:
   one.
 - **Short-form script checks run on one thread.** Transactions of a proved
   block that hold short forms are not checked in parallel.
-- **No fuzz target** for the proof checker and the claim parser.
+- **Fuzzing has run for minutes, not days.** Three fuzz targets for the
+  proof checker and the claim parser exist
+  (`contrib/signature-aggregation/fuzz`), and the reference run gave each
+  180 seconds. The 24 hours of the pass criterion are part of the launch
+  gate (section 9).
+- **No way to switch the rule off.** Proved blocks are valid from block one
+  on every network. If a flaw is found in the proof system after launch,
+  the remedy is a new release that every node must take (refusing proved
+  blocks from some height is a tightening of the rules, so nodes that do
+  not upgrade would keep accepting them until the majority of miners
+  enforce it). There is no built-in emergency stop.
 - **A reorged transaction can be lost from the mempool** if the node never
   saw it with full signatures (kept for 10 blocks otherwise). Its sender has
   to broadcast it again.
@@ -368,12 +402,27 @@ What the tests cover for the proof, and what they do not:
 
 ## 9. Open decisions (owner)
 
-1. **Is the aggregate signature proof in the first mainnet release?** The
-   release branch does not have it. Proved blocks as a network rule from
-   block one cannot be added later without a fork, and cannot be removed
-   later without one either. The specialist review (section 6) is the
-   condition; without it the safe choice is to launch from the release
-   branch and keep this branch for a later, announced upgrade.
+1. **Is the aggregate signature proof in the first mainnet release?**
+   Decided: yes, as a consensus rule from block one on mainnet, testnet and
+   regtest, with no activation mechanism. The release branch does not have
+   it, and proved blocks as a network rule from block one cannot be added
+   later without a fork, nor removed later without one. **Launch gate that
+   follows from this decision.** All of these, on the commit that is to be
+   released:
+   - the specialist's written opinion on the soundness of the constraints
+     and the settings (section 6), with every finding fixed or accepted in
+     writing;
+   - the reviewer's complete runs of the soundness kit passing
+     (`SOUNDNESS-KIT.md`, "What must pass before launch"): 24 hours of
+     fuzzing in total, cargo-mutants on everything with every survivor
+     explained, Miri on the C interface, and `run-all.sh full` with no row
+     failed or skipped;
+   - every GitHub build green.
+   The reference run in the kit's guide is a quick run on a small machine
+   and meets none of the first two. If the gate is not met by the launch
+   date, the choices are to move the date or to launch from the release
+   branch without the proof; launching with the proof unreviewed is the one
+   choice this pack advises against.
 2. **SLH-DSA outside the proof**: decided (yes). Recorded here because it
    fixes the block format: an input with any SLH-DSA signature is never
    covered.
@@ -382,7 +431,7 @@ What the tests cover for the proof, and what they do not:
    signature. Confirm the stricter rule.
 4. **Default of `-proveblocksminsigs`** (300). It decides when a proving
    miner makes blocks larger instead of smaller.
-5. **Who reviews the proof system**, and whether launch waits for it.
+5. **Who reviews the proof system.** Launch waits for it (item 1).
 6. **Launch time and first block**: not set in this branch; set only after
    the audit and the public testnet.
 7. **Wording on the website.** "Independently audited" was true of 1.0.0

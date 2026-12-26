@@ -10,15 +10,36 @@ A soundness hole is a way to get a proof accepted for a signature that is
 not valid. On a live chain that means coins spent without their owner's
 signature, so it is the worst kind of bug this code can have.
 
+**The proof is a consensus rule from block one on every network.** Mainnet,
+testnet and regtest all accept proved blocks from their first block; there
+is no activation switch and no network on which the rule is off. A hole in
+the proof is therefore a hole in the chain from the day it starts.
+
+**What must pass before launch.** The reference run below is a quick run.
+It is not the gate. Before a launch from this branch the reviewer's own
+complete runs must pass, on the commit that is to be released:
+
+1. 24 hours of fuzzing in total (8 hours for each of the three targets)
+   with no crash and nothing accepted (6.6);
+2. cargo-mutants on everything, with no timeout and every survivor
+   explained (6.5);
+3. Miri on the C interface, with no undefined behaviour (6.8);
+4. `run-all.sh full` with every row PASS and none skipped (section 7).
+
+Together with the specialist's written opinion on the constraints (section
+6 of the review pack), which no tool here replaces.
+
 **Result of the reference run (section 11): no soundness hole found.**
 Every check that could be run there passed. Three things were not completed
 there and are for the reviewer: Miri (nightly Rust could not be installed on
-that machine), mutation testing beyond a sample of 48 of about 720 mutants,
+that machine), mutation testing beyond a sample of 48 of about 720 mutants
+(taken before the last change to the constraints and not repeated since),
 and fuzzing beyond a few minutes per target. Section 9 lists what the kit
 turned up that is not a hole but that the specialist review should look at,
-first among them that the proof's witness is not unique and that the claimed
-128 bits rest on a recent bound and are below the level of the signatures
-the proof replaces.
+first among them that the claimed 128 bits rest on a recent bound and are
+below the level of the signatures the proof replaces. The first thing the
+kit turned up, that the proof's witness was not unique, has been fixed in
+the constraints (section 9, item 1).
 
 ## 1. What this kit can and cannot tell you
 
@@ -68,8 +89,11 @@ All paths are from the repository root.
   of fuzzing (8 hours for each of three targets) and about 20 hours of
   mutation testing on 2 cores (about 720 mutants at one to two minutes
   each; use `--jobs` on a larger machine, with about 3 GB of memory per job).
-- Proving a full block (about 700 signatures) needs about 6.8 GB of memory
-  with the default setting and about 12 GB with the compact one. The quick
+- Proving a full block (about 700 signatures) needs about 7.6 GB of memory
+  with the default setting and about 13 GB with the compact one (6.8 GB and
+  11.8 GB measured before the remainders were compared with Q, plus the 12%
+  measured for that on smaller batches; a full block has not been measured
+  again). The quick
   run proves only batches of one to three signatures (under 1 GB). The full
   run proves one full block if 8 GB are free and skips that step otherwise.
 - In WSL, memory is limited by `%UserProfile%\.wslconfig` (`memory=12GB`
@@ -247,7 +271,7 @@ object.
 
 Expected last line:
 
-    KIT-RESULT mutation tried=2686450 caught=2686450 coverage=100.0000% missed=0 second_witness_same_statement=94 columns_nothing_reads=0 unused_rows_tried=335332 unused_inert=118216 unused_caught=217116 unused_reaching_a_bus=0
+    KIT-RESULT mutation tried=2839126 caught=2839126 coverage=100.0000% missed=0 second_witness_same_statement=0 columns_nothing_reads=0 unused_rows_tried=377962 unused_inert=134239 unused_caught=243723 unused_reaching_a_bus=0
 
 (quick mode; full mode tries more and prints larger numbers). Before it, one
 line per table and per kind of change shows what was tried, for example:
@@ -258,25 +282,39 @@ line per table and per kind of change shows what was tried, for example:
 table and are caught only because the bus no longer balances. They show
 where soundness rests on the bus argument alone.
 
-Pass criterion: `coverage=100.0000%`, `missed=0`, `columns_nothing_reads=0`
-and `unused_reaching_a_bus=0`. Any change that is not noticed is printed as
+Pass criterion: `coverage=100.0000%`, `missed=0`,
+`second_witness_same_statement=0`, `columns_nothing_reads=0` and
+`unused_reaching_a_bus=0`. Any change that is not noticed is printed as
 a line starting `KIT-MISSED` with the batch, table, row, column, old and new
 value, and the test fails.
 
-`second_witness_same_statement` is expected to be above zero, and is the one
-family of changes that goes unnoticed. It is explained, and it is not a
-hole, but the reviewer should check the explanation rather than take it
-from here. In the transform table the remainder `t` of each product
-`twiddle * x mod Q` is only range-checked to be below 2^24, so `t + Q`
-(with the quotient one lower) is accepted as well. For the second butterfly
-of a group this remainder feeds only the two products of the group's second
-layer, where the extra `Q` disappears into their quotients; the four values
-the group passes on do not change. The result is a second table that
-satisfies every constraint and every bus for the same claims. The statement
-proved is unchanged, so no invalid signature becomes provable this way; the
-witness is just not unique. Constraining `t < Q` would remove it (one more
-range check per product). The test counts only this exact kind under this
-name; the same change in any other butterfly must be caught, and is.
+`second_witness_same_statement` must be zero. It counts one family of
+changes that used to go unnoticed, and is kept as a number of its own so
+that a return of it is seen at once. Until commit `7831047` the remainder
+`t` of each product `twiddle * x mod Q` in the transform table was only
+range-checked to be below 2^24, so `t + Q` (with the quotient one lower)
+was accepted as well. For the second butterfly of a group this remainder
+feeds only the two products of the group's second layer, where the extra
+`Q` disappeared into their quotients; the four values the group passes on
+did not change. The result was a second table that satisfied every
+constraint and every bus for the same claims: 94 such tables in the quick
+run. The statement proved was unchanged, so no invalid signature became
+provable that way, but the witness was not unique.
+
+The constraints now require `t < Q`. `Q - 1` is `2046 * 2^12`, and the
+remainder is held in two 12-bit limbs, so `t <= Q - 1` holds exactly when
+the low limb is zero and the high limb is at most 2046, or the low limb is
+at least 1 and the high limb at most 2045. Each product has one more
+column, a flag `z` that must be 0 or 1, and two more lookups in the 12-bit
+table: of `2^12 (1 - z) - t_lo`, which is in the table for `z = 1` only if
+`t_lo = 0` and for `z = 0` only if `t_lo >= 1`, and of `2045 + z - t_hi`.
+The flag is fixed by the low limb, so a row of the transform table is
+fixed by its four inputs. The harness tries the other remainder in every
+butterfly, with the flag set either way, and each one is now caught by a
+lookup of a value outside the table (`only_the_bus_objects` in the lines
+of kind `other_remainder_...`). The reviewer should check this reasoning in
+`eval_ntt` in `airs.rs`, not take it from here; 6.4 puts the same gadget to
+the solver.
 
 How to read the other numbers. `unused_rows_tried` counts changes in rows
 after the last signature of a table. Those rows are unused by design ("rows
@@ -456,7 +494,7 @@ expected answer is SAT: that each gadget can be satisfied at all and at its
 edge values, so that an UNSAT elsewhere is not the empty answer of a model
 that nothing satisfies. Every line of the output states what was expected.
 Runs in a few seconds. Expected last line:
-`Z3 gadget checks: 73 of 73 as expected: PASS`.
+`Z3 gadget checks: 93 of 93 as expected: PASS`.
 
 | Gadget | Questions put to the solver |
 |---|---|
@@ -464,18 +502,24 @@ Runs in a few seconds. Expected last line:
 | Decomposition of `w` | Do `r1`, `r0` and the sign bit always equal FIPS 204 `Decompose`? Two witnesses for one residue modulo 8,380,417? |
 | UseHint | Is the public nibble always FIPS 204 `UseHint(h, r)`? |
 | Hint count | Can more than omega hints pass? Does the running count equal a signature's own hints, and stop at its last row? |
-| Transform product | Can `twiddle * x = q * Q + t` hold in the field without holding over the integers (wrap-around)? Is `t` fixed modulo Q? |
+| Transform product | Can `twiddle * x = q * Q + t` hold in the field without holding over the integers (wrap-around)? Is `t` fixed modulo Q? Is `t` below Q? Is `t` unique as an integer, and with it the limbs, the quotient and the zero flag? Does every remainder below Q have exactly one value of the flag that passes, and does none from Q upwards? |
 | Transform group | Do values stay non-negative and below 2^28 through all four double layers? |
 | Pointwise product | Wrap-around? Is the sum a multiple of Q? Is the quotient unique and does it fit? |
-| Controls | Four gadgets weakened on purpose. Here the solver must answer SAT: this shows the checks are able to fail. |
+| Controls | Six gadgets weakened on purpose, two of them the comparison with Q with one lookup left out. Here the solver must answer SAT: this shows the checks are able to fail. |
 
-One question is expected to be SAT and is marked so in the output: "one
-product, one remainder as an integer". The remainder `t` of a modular
-product is only checked to be below 2^24, so both `t` and `t + Q` are
-accepted and the table is not unique. That is harmless for soundness:
-everything downstream is taken modulo Q, which the neighbouring questions
-confirm. It does mean the proof must not be relied on to fix the witness
-(nothing does).
+The question "one product, one remainder as an integer" was the one
+question expected to be SAT while the remainder `t` was only checked to be
+below 2^24. With `t < Q` in the constraints it is expected to be UNSAT like
+the others, and it is: the solver finds no second remainder, and no second
+set of limbs, quotient and flag, for one product. The two-witness
+questions state the product equation over the integers and not in the
+field; the question before them ("no wrap-around") is what allows that for
+these inputs.
+
+The comparison with Q looks up expressions, not cells. The model takes the
+value of such an expression as a field element (the expression minus a
+multiple of p) to lie in the table, so a negative value, which is a huge
+field element, is out of the table in the model as it is in the proof.
 
 Assumptions of the model (also at the top of the script): a cell sent to a
 range table is in range (this relies on the lookup argument); `x(x-1)=0`
@@ -689,7 +733,7 @@ Full mode differs from quick mode in this:
 | Real proofs | 0 forged accepted | A bad signature was proved. A forgery. |
 | Binding | 0 accepted | A proof can be moved to other claims, or part of it is not checked. |
 | Transcript order | all checks | The code no longer has the order that was reviewed (or Plonky3 was upgraded): read it again. |
-| Z3 | every answer as expected (UNSAT for the questions, SAT for the controls and the one marked case) | The solver prints a counterexample: concrete cell values that satisfy the gadget and break the property. |
+| Z3 | every answer as expected (UNSAT for the questions, SAT for the existence checks and the controls) | The solver prints a counterexample: concrete cell values that satisfy the gadget and break the property. |
 | cargo-mutants | no timeouts; every survivor explained | A place where the code can be wrong without a test failing. |
 | Fuzzing | 24 hours in total with no crash and no acceptance | A crash: the checker can be made to panic or misuse memory by a block. `FORGERY`: a proof was accepted for a false statement. `ACCEPTED A PROOF THAT IS NOT THE HONEST ONE`: part of a proof is not checked (first make sure the corpus does not hold a proof from an earlier `fuzz/fixture/`). |
 | Security level | formulas 1 and 3b and the calculator reach the claim | The settings do not give the level the documents state. |
@@ -717,15 +761,19 @@ These came out of building and running the kit. None is a soundness hole as
 far as these checks can tell; each is something the specialist review should
 look at.
 
-1. **The table is not unique.** The remainder of each modular product in
-   the transform table is fixed only modulo Q (see 6.1 and 6.4). The
-   mutation harness shows a concrete second table for the same claims that
-   satisfies everything. Soundness does not need uniqueness, and the
-   statement proved is the same, but nothing may assume the witness is
-   fixed, and the specialist should confirm that the extra multiples of Q
-   cannot add up to anything that matters (the SMT checks in 6.4 bound every
-   value through the four double layers with the remainder anywhere below
-   2^24, and find no wrap-around). A fix, if wanted: require `t < Q`.
+1. **The table was not unique. Fixed in commit `7831047`.** The remainder
+   of each modular product in the transform table was fixed only modulo Q,
+   and the mutation harness showed a concrete second table for the same
+   claims that satisfied everything. The constraints now require the
+   remainder to be below Q (6.1), the harness expects no such table and
+   finds none, and the solver proves the remainder, the quotient and the
+   new flag unique for one product (6.4). What it cost: 16 more columns in
+   the transform table (80 to 96), proofs 3 to 6% larger, about 12% more
+   prover memory, 5 to 30% more proving time on the 2-core reference
+   machine (the larger figure on small batches, where timings there vary
+   most), checking time unchanged. Still for the specialist: that this
+   gadget is right, and that nothing else leaves the witness free (item 2
+   is one such place, by design).
 2. **Unused rows are free.** Rows after the last signature of a table can
    hold almost anything. The harness shows they cannot reach a bus (their
    counts are fixed to zero by fixed columns). The specialist should confirm

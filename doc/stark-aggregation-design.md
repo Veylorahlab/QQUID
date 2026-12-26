@@ -8,6 +8,23 @@ prove a block while building it (off by default). The proof system has not
 been reviewed by specialists (see "Work plan", step 4), so none of this may be
 described as a finished or audited feature.
 
+**Where the rule applies (owner's decision, December 2026): everywhere, from
+block one.** Proved blocks are valid on mainnet, testnet and regtest from
+the first block. There is no activation height, no signalling and no option
+that turns the rule off, so one audit covers the rules of every network.
+The sections "Design rules" (rule 5) and "Stage A" and "Stage B" below
+describe the staged plan this started from; what is built is the rule under
+"Found limitation, and the fix built", and it is part of the launch rules,
+not a later soft fork.
+
+**Launch condition.** Because the rule is in force from block one, a flaw in
+the proof system is a flaw in the chain from its first day and cannot be
+switched off. A launch from this branch waits for the specialist review
+(step 4) and for the reviewer's complete runs of the soundness kit: 24
+hours of fuzzing, cargo-mutants on everything, Miri, and the kit's full
+mode, all passing on the commit to be released
+(`doc/audit/SOUNDNESS-KIT.md`).
+
 ## The aim
 
 Post-quantum signatures are large. An everyday ML-DSA-65 input carries about
@@ -62,6 +79,16 @@ How it works: each ML-DSA signature is replaced by its commitment `w1` (768 or
 challenge from `w1` with ordinary hashing; the proof shows that a short `z` and
 a light hint exist that lead to that `w1`. No hash function is proven, which is
 why the proof is small. Proving the hashing as well gave 2.6 MB proofs.
+
+Later change (December 2026): the constraints now force every remainder in
+the transform table to be below the ML-DSA prime, which makes the tables
+unique for a list of claims (see "The statement to be proved"). The figures
+above were measured before it. Measured for it on 2 cores, same settings
+before and after: proofs 3 to 6% larger (64 ML-DSA-65 signatures with the
+low-memory setting 816 kB to 855 kB, 200 signatures 913 kB to 949 kB; 64
+with the compact setting 535 kB to 550 kB; 48 ML-DSA-65 plus 12 ML-DSA-87
+1.32 MB to 1.40 MB), prover memory 9 to 13% higher, proving 200 signatures
+23.9 s to 25.2 s, checking unchanged.
 
 What this changes in the plan below: proving a full block on one ordinary
 machine takes tens of seconds, not hours, so Stage A is practical. The saving
@@ -125,8 +152,9 @@ because proving the witness hashes is what made the first prototype's proofs
 2.6 MB. So a node that only checks stripped blocks cannot tell them from a
 block whose miner put short forms in the witness itself, which full nodes
 reject. The fix built in the research branch removes the difference by
-making proved blocks a network rule from block one (there is no live chain
-to fork, so this costs nothing in compatibility):
+making proved blocks a network rule from block one, on mainnet, testnet and
+regtest alike (there is no live chain to fork, so this costs nothing in
+compatibility):
 
 - A block may replace ML-DSA signatures with short forms if it carries one
   aggregate proof for them. The proof is the second item of the coinbase
@@ -249,9 +277,11 @@ Limits of this first version, all for review:
   should be a machine set aside for it.
 - Transactions are still chosen by their full size. A proved block is
   smaller, but the freed space is not yet filled with more payments.
-- Proving a full block needs about 6.8 GB of memory with the default
-  settings and about 12 GB with the compact ones (see below). The memory
-  check above is an estimate made beforehand. If the operating system still
+- Proving a full block needs about 7.6 GB of memory with the default
+  settings and about 13 GB with the compact ones (see below; 6.8 GB and
+  11.8 GB measured, plus the 12% the remainder comparison costs). The
+  memory check above is an estimate made beforehand, worked out from the
+  number of rows of the prover's tables, which grow in powers of two. If the operating system still
   runs out of memory in the middle of a proof, it stops the whole node:
   the prover runs inside the node, not in a process of its own.
 
@@ -307,6 +337,15 @@ rules, amounts or double-spend checks. Nodes still do those themselves.
 The proof covers the arithmetic modulo 8,380,417, the transforms, and the
 hint and norm checks. The hashing stays outside the proof.
 
+Every product in the transforms is written as `twiddle * x = q * Q + t`
+over the integers. The remainder `t` is forced into `0 <= t < Q`: it is
+held in two 12-bit limbs, and since `Q - 1 = 2046 * 2^12`, a flag that says
+whether the low limb is zero and two lookups in the 12-bit table are enough
+to compare it with `Q`. Before this was added `t` was only known to be
+below 2^24, so `t + Q` passed as well and two different tables could prove
+the same claims. The soundness kit found that; it now checks that no
+second table exists (`doc/audit/SOUNDNESS-KIT.md`, 6.1 and 6.4).
+
 ## Work plan
 
 Each step ends with something that can be measured or reviewed, and the next
@@ -323,7 +362,8 @@ step starts only when it passes.
    (research build, see below), compact block relay of proved blocks, and
    proving while building a block. Tests refuse a wrong proof, a proof for
    another block and a truncated proof. Still to do: pruning of signatures
-   for proved blocks, and fuzzing of the checker.
+   for proved blocks. Fuzz targets for the checker exist
+   (`contrib/signature-aggregation/fuzz`) but have run for minutes only.
 4. **Specialist review** of the circuit and the checker by cryptographers who
    work on proof systems. A general code audit does not cover this.
 5. **Public testnet** with proofs produced by several independent provers.

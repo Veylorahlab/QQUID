@@ -109,6 +109,13 @@ proved blocks below for the fix.
 
 ## Measured (4 virtual cores, 2.6 GHz, 128-bit settings)
 
+The tables below were measured before the remainders of the transform
+products were forced below Q (`mul` in `src/airs.rs`). That change adds 16
+columns to the transform table. Measured for it on 2 cores, before and
+after: proofs 3 to 6% larger (64 signatures, low-memory setting: 816,437 to
+855,325 bytes), prover memory 9 to 13% higher (200 signatures: 2.7 to
+3.1 GB), proving a few percent slower, checking unchanged.
+
 | Signatures | Proof | Proof + commitments | Plain signatures | Proving | Checking | Memory |
 |---|---|---|---|---|---|---|
 | 1 | 534 kB | 535 kB | 3.3 kB | 0.3 s | 0.02 s | 0.3 GB |
