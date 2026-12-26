@@ -10,7 +10,7 @@ import 'onboarding.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-const String appVersion = '1.0.0';
+const String appVersion = '1.1.0';
 
 class SettingsTab extends StatelessWidget {
   const SettingsTab({super.key, required this.app});
