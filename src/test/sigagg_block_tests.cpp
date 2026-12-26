@@ -133,6 +133,7 @@ struct ProvedBlockSetup : public TestChain100Setup {
         // Pay one coinbase out to five outputs and mine that.
         const std::vector<const CKey*> keys{&mldsa65, &mldsa65, &mldsa87, &slhdsa};
         std::vector<CTxOut> outputs;
+        outputs.reserve(keys.size() + 1);
         for (const CKey* key : keys) outputs.emplace_back(5 * COIN, PayTo(WitnessScript(*key)));
         outputs.emplace_back(5 * COIN, PayTo(VaultScript()));
         const CTransactionRef coinbase{m_coinbase_txns[0]};
