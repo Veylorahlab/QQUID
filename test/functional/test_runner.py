@@ -102,6 +102,7 @@ BASE_SCRIPTS = [
     'feature_pq_mainnet_rules.py',
     'feature_sigagg_block.py',
     'feature_sigagg_proved_block.py',
+    'p2p_sigagg_compactblocks.py',
     'wallet_vault.py',
     'wallet_recovery_address.py',
     'wallet_recovery_default.py',

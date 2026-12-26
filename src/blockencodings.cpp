@@ -11,6 +11,7 @@
 #include <crypto/siphash.h>
 #include <logging.h>
 #include <random.h>
+#include <sigagg/commitment.h>
 #include <streams.h>
 #include <txmempool.h>
 #include <validation.h>
@@ -115,12 +116,13 @@ ReadStatus PartiallyDownloadedBlock::InitData(const CBlockHeaderAndShortTxIDs& c
     std::vector<TxSource> tx_source(txn_available.size(), TxSource::NONE);
     {
     LOCK(pool->cs);
-    for (const auto& [wtxid, txit] : pool->txns_randomized) {
+    // Returns true once every short id has been matched.
+    const auto match_mempool_tx = [&](const Wtxid& wtxid, const CTransactionRef& tx) {
         uint64_t shortid = cmpctblock.GetShortID(wtxid);
         std::unordered_map<uint64_t, uint16_t>::iterator idit = shorttxids.find(shortid);
         if (idit != shorttxids.end()) {
             if (tx_source[idit->second] == TxSource::NONE) {
-                txn_available[idit->second] = txit->GetSharedTx();
+                txn_available[idit->second] = tx;
                 tx_source[idit->second] = TxSource::MEMPOOL;
                 mempool_count++;
             } else if (tx_source[idit->second] != TxSource::COLLIDED) {
@@ -135,8 +137,24 @@ ReadStatus PartiallyDownloadedBlock::InitData(const CBlockHeaderAndShortTxIDs& c
         // Though ideally we'd continue scanning for the two-txn-match-shortid case,
         // the performance win of an early exit here is too good to pass up and worth
         // the extra risk.
-        if (mempool_count == shorttxids.size())
-            break;
+        return mempool_count == shorttxids.size();
+    };
+    bool all_matched{shorttxids.empty()};
+    // Quidpay: a proved block carries transactions with ML-DSA signatures in
+    // their short forms, whose wtxids differ from the mempool's. Match those
+    // first, against the short forms the mempool keeps; the full versions
+    // below then cover transactions the block left untouched.
+    const bool proved_block{!cmpctblock.prefilledtxn.empty() && txn_available[0] && txn_available[0]->IsCoinBase() &&
+                            sigagg::GetProofCommitmentIndex(*txn_available[0]) >= 0};
+    if (proved_block) {
+        for (const auto& [txid, short_form] : pool->m_short_form_txs) {
+            if (all_matched) break;
+            all_matched = match_mempool_tx(short_form->GetWitnessHash(), short_form);
+        }
+    }
+    for (const auto& [wtxid, txit] : pool->txns_randomized) {
+        if (all_matched) break;
+        all_matched = match_mempool_tx(wtxid, txit->GetSharedTx());
     }
     }
 
