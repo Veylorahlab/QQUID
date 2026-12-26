@@ -1,9 +1,12 @@
 # Block-level signature aggregation with STARK proofs: design
 
-**Status: prototype outside the node.** A research prover and checker for
-ML-DSA-65 and ML-DSA-87 is in `contrib/signature-aggregation` (see "Prototype
-results"). It is not connected to the node, has not been reviewed, and must not
-be described as a working feature.
+**Status: built in the research branch, not reviewed.** A prover and checker
+for ML-DSA-65 and ML-DSA-87 is in `contrib/signature-aggregation` (see
+"Prototype results"). In the branch `research/signature-aggregation` the node
+checks proved blocks as a network rule, relays them as compact blocks, and can
+prove a block while building it (off by default). The proof system has not
+been reviewed by specialists (see "Work plan", step 4), so none of this may be
+described as a finished or audited feature.
 
 ## The aim
 
@@ -64,12 +67,13 @@ What this changes in the plan below: proving a full block on one ordinary
 machine takes tens of seconds, not hours, so Stage A is practical. The saving
 only appears above roughly 240 signatures per proof, and memory use is high.
 
-**Working assumption, open to change: SLH-DSA signatures stay as normal
-signatures.** Only ML-DSA signatures go into the proof. SLH-DSA is used by
-vault spends and recovery spends, which are rare, and proving it would take
+**Decision (December 2026): SLH-DSA signatures stay as normal signatures,
+outside the proof.** Only ML-DSA signatures go into the proof. SLH-DSA is used
+by vault spends and recovery spends, which are rare, and proving it would take
 about 2,000 hash steps per signature, making the proof bigger than the
 signatures it replaces. A block may carry plain signatures of any scheme next
-to the proof, so SLH-DSA can be added later without changing the format.
+to the proof, so SLH-DSA can be added later without changing the format. The
+rules that follow from this are in "Which signatures a proof covers".
 
 ## Design rules
 
@@ -142,6 +146,117 @@ to fork, so this costs nothing in compatibility):
   weight went from 34,939 to 850,468, so a proof only pays for itself in
   blocks with a few hundred ML-DSA signatures.
 
+**Which signatures a proof covers.** The rule is per input: every input is
+answered for either by the proof or by signatures in full, never by a mix
+and never by neither.
+
+- What the proof covers is fixed by the block itself. A short form is a
+  witness item, so it is under the witness commitment. The checker runs every
+  script, and each short form it meets becomes one claim: the key, the
+  signature hash and the commitment. The signature hash names the transaction
+  and the input. The proof is checked against exactly that list of claims, in
+  that order: the list is hashed into the proof's transcript before any
+  challenge is drawn, so a proof for one claim fewer, one more, the same
+  claims in another order or another key is refused
+  (`src/sigagg/test_sigagg.cpp`, `tests/soundness.rs`).
+- Every signature that is not a short form is checked as in any block. That
+  is all SLH-DSA signatures, any signature outside the witness, and ML-DSA
+  signatures the miner left in full.
+- An input cannot mix the two. If one input has a short form and also a
+  signature in full that passed, the block is invalid
+  (`CheckStrippedBlock`, "mixes short forms and full signatures"). A vault
+  input needs an ML-DSA-87 and an SLH-DSA signature, so it stays in full
+  altogether, its ML-DSA-87 signature included. A recovery spend signs with
+  SLH-DSA alone and stays in full. The prover (`CollectBlockSignatures`)
+  leaves such inputs out, and the checker refuses a block that does not, even
+  with a proof that is valid for it.
+- A short form is taken only for an ML-DSA key and only with that key's tag.
+  Anything of short-form size offered for an SLH-DSA key goes to the normal
+  check and fails.
+- A signature the proof covers cannot also be given in full, and a short form
+  the proof does not cover is not accepted: either changes the list of
+  claims, so the proof no longer matches.
+- A proof commitment must stand for at least one claim. A block with the
+  commitment and no short forms is invalid (`bad-sigagg-empty`).
+- Weight and fees. Signatures in full count in the block weight as always,
+  so an SLH-DSA signature costs what it cost before, in a proved block too.
+  Short forms count at their own size, and the proof counts as witness data
+  of the coinbase. Fees are set when a transaction is made and relayed, with
+  its full signatures, and do not change when a miner proves the block. The
+  signature check cost limit is computed for the full-size signatures.
+
+Tests: `sigagg_block_tests` (unit), `feature_sigagg_proved_block.py` and
+`feature_sigagg_block.py`.
+
+**Compact block relay.** A proved block's transactions have other witness
+ids than the copies in a peer's mempool, because the short forms are part of
+the witness. Short ids in compact blocks are made from witness ids, so
+without help a peer would match none of them and ask for every transaction
+again. The fix needs no new message and no change to the compact block
+format:
+
+- When a transaction enters the mempool, the node works out the form a proved
+  block would carry it in (`ShortFormTransaction`: every ML-DSA signature of
+  an input that qualifies replaced by its short form) and keeps it next to
+  the entry (`CTxMemPool::m_short_form_txs`). Working out a commitment needs
+  the key and the signature only, no proof.
+- When a compact block arrives whose coinbase has a proof commitment, the
+  node matches the short ids against those stored forms first and against
+  the full transactions second (`PartiallyDownloadedBlock::InitData`). The
+  rebuilt block is then checked like any other, proof included.
+- A miner who leaves some provable signatures in full makes a block whose
+  transactions match neither form. The peer then asks for exactly those
+  transactions with `getblocktxn`, as for any transaction it does not have.
+  Nothing depends on the stored forms for validity.
+- Cost: one more signature check per accepted transaction with ML-DSA
+  signatures, and about a quarter more mempool memory for them (a short form
+  is 777 or 1,033 bytes against 3,310 or 4,628). The memory is counted in the
+  mempool's size limit.
+
+Tests: `p2p_sigagg_compactblocks.py`, `sigagg_block_tests`.
+
+**Proving while building a block.** `-proveblocks` (off by default) makes
+block template creation prove. After the transactions are chosen as usual,
+the node collects the ML-DSA signatures a proof may cover, proves them,
+replaces them by short forms, and puts the proof and its commitment in the
+coinbase. The template is then checked like any block before it is handed
+out.
+
+- Off by default, and never needed: a block without a proof is valid, and a
+  node without the option builds and checks blocks exactly as before.
+- `-proveblocksminsigs=<n>` (default 300): templates with fewer ML-DSA
+  signatures are left as they are, because the proof would be larger than
+  what it saves. `-proveblockscompact` picks the smaller proofs that need
+  about twice the memory.
+- Mining carries on whenever a proof cannot be used. The template stays as
+  it was, with full signatures, if the proof would push it over the weight
+  limit, if the prover fails, if its proof does not check, or if there is
+  not enough memory. The node estimates the memory a proof needs from the
+  number of signatures and does not start one that needs more than
+  `-proveblocksmaxmem=<MiB>` (default: the memory free at that moment).
+- The built-in block generation, `createauxblock` and the mining interface
+  take the proved template as it is. `getblocktemplate` returns the proved
+  transactions and two more fields, `sigagg_proof_commitment` and
+  `sigagg_proof`, which mining software that builds its own coinbase must put
+  in it (the commitment as an output, the proof as the second witness item).
+- The last two proofs are kept, so asking for the same template again does
+  not prove again.
+
+Limits of this first version, all for review:
+
+- Proving happens while the node holds its main lock, so for those seconds
+  the node checks no blocks and answers few requests. A node that proves
+  should be a machine set aside for it.
+- Transactions are still chosen by their full size. A proved block is
+  smaller, but the freed space is not yet filled with more payments.
+- Proving a full block needs about 6.8 GB of memory with the default
+  settings and about 12 GB with the compact ones (see below). The memory
+  check above is an estimate made beforehand. If the operating system still
+  runs out of memory in the middle of a proof, it stops the whole node:
+  the prover runs inside the node, not in a process of its own.
+
+Tests: `feature_sigagg_autoprove.py`, `sigagg_block_tests`.
+
 Prover memory: the network accepts proofs made with either of two
 128-bit settings, named by the proof's first byte. The low-memory setting
 (the default) needs 6.8 GB for a full 4,000,000-weight block instead of
@@ -151,10 +266,10 @@ What this needs before it could go on mainnet: the proof library is now
 built by default (Rust becomes a build requirement; a build configured
 without it rejects proved blocks, which would split the network, so release
 builds must keep it), but the GitHub builds for every platform have not run
-with it yet; parallel script checks for
-proved blocks (they run on one thread now), relay of proved blocks without
-falling back to full transaction downloads in compact block relay, and the
-specialist review below. Built since: ordinary transactions of a proved
+with it yet; parallel script checks for the transactions of a proved block
+that hold short forms (they run on one thread now); and the specialist
+review below. Built since: compact block relay of proved blocks and proving
+while building a block (both above); ordinary transactions of a proved
 block are checked in parallel as usual; after a reorg, a proved block's
 transactions return to the waiting pool in their full-signature versions,
 which the node keeps for 10 blocks when it had them in its pool (a
@@ -182,8 +297,9 @@ the unsolved engineering part.
 For each input covered: given the transaction's signature hash, the public
 key and the commitment `w1`, a signature exists that the scheme's verification
 accepts with that commitment, for ML-DSA-65 and ML-DSA-87 as in FIPS 204.
-Under the working assumption above, SLH-DSA signatures are not covered and stay
-in the witness. The
+SLH-DSA signatures are not covered and stay in the witness, and so does
+every signature of an input that needs one (see "Which signatures a proof
+covers"). The
 signature hash itself is computed outside the proof from the transaction and
 is a public input, so the proof covers signature checking only, not script
 rules, amounts or double-spend checks. Nodes still do those themselves.
@@ -204,9 +320,10 @@ step starts only when it passes.
 3. **Stage A in the node.** Started: signature collection from a block's
    script checks, proving and checking, checking a stripped block with its
    proof, and proved blocks as a network rule with a miner tool
-   (research build, see below). Still to do: a proof checker in block download, the relay messages,
-   pruning of signatures for proved blocks, and tests that a wrong proof, a
-   proof for another block and a truncated proof are all refused.
+   (research build, see below), compact block relay of proved blocks, and
+   proving while building a block. Tests refuse a wrong proof, a proof for
+   another block and a truncated proof. Still to do: pruning of signatures
+   for proved blocks, and fuzzing of the checker.
 4. **Specialist review** of the circuit and the checker by cryptographers who
    work on proof systems. A general code audit does not cover this.
 5. **Public testnet** with proofs produced by several independent provers.
@@ -241,11 +358,12 @@ step starts only when it passes.
   hash like today's addresses. That is the hook Stage B uses, and it means
   Stage B needs no change to the launch rules. The test
   `pq_upgrade_path_tests` checks it against the mainnet rule set.
-- A research prover and checker in `contrib/signature-aggregation`. With the
-  build option `-DWITH_SIGAGG=ON` (off by default) the node gets two hidden
-  research RPCs that collect a stored block's ML-DSA signatures during a
-  re-run of its scripts, prove them, check the proof, and check the block's
-  stripped form with the proof. In that build the network rule for proved
-  blocks is in block validation (other builds reject proved blocks), and a
-  hidden RPC `makeprovedblock` turns a normal block into a proved one. Block validation
-  does not use them, and there is no proof relay, block format or pruning.
+- A prover and checker in `contrib/signature-aggregation`, built into the
+  node with the build option `-DWITH_SIGAGG=ON` (the default in the research
+  branch; it needs Rust). In that build the network rule for proved blocks is
+  in block validation (`src/sigagg/block.cpp`, called from `ConnectBlock`);
+  a build without it rejects proved blocks. The node relays proved blocks as
+  compact blocks, and `-proveblocks` makes it prove the blocks it builds.
+  Hidden research RPCs collect a stored block's ML-DSA signatures, prove
+  them, check a proof, check a block's stripped form, and turn a normal block
+  into a proved one (`makeprovedblock`). There is no pruning of signatures.

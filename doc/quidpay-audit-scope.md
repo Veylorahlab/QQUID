@@ -46,8 +46,11 @@ post-quantum code.
 
 - Repository: `Veylorahlab/QQUID` (the repository may be renamed later; the old
   address will then redirect).
-- Audit commit: agreed and fixed at audit start. The review pack that is sent
-  with the repository names it and lists what changed since version 1.0.0.
+- Audit commit: agreed and fixed at audit start. The review pack
+  (`doc/audit/REVIEW-PACK.md`) names it, lists what changed since version
+  1.0.0, and covers the aggregate signature proof, which has no row in the
+  table above: its files, consensus rules, threat model, known limits, and a
+  section for the outside proof-system specialist.
 - `doc/quidpay.md` (every change from the base code, quantum safety checklist),
   `doc/design/sig-check-cost.md` (measured signature check cost).
 - Build and test commands, run from the repository root on Ubuntu 24.04:

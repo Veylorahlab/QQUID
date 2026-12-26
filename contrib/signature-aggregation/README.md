@@ -60,16 +60,24 @@ overrides it); a Windows cross build links with MinGW. Sanitizer builds use
 it without threads. With tests enabled, build `test_sigagg`. It
 signs with the node's own ML-DSA code (3 ML-DSA-65 and 3 ML-DSA-87), proves and
 checks through `src/sigagg/`, and checks that changed commitments, messages,
-proofs and a forged signature are refused. `qsagg_prove` makes proofs for it.
-Block validation uses it for proved blocks (below); a build with
-`-DWITH_SIGAGG=OFF` rejects proved blocks.
+proofs and a forged signature are refused, and that a proof is refused for
+one claim fewer, one more, the same claims in another order or another key.
+`qsagg_prove` makes proofs for it; `qsagg_claims` returns the claims
+(commitments included) without proving, which the node uses to work out the
+short forms of its mempool transactions for compact block relay.
+Block validation uses the library for proved blocks (below); a build with
+`-DWITH_SIGAGG=OFF` rejects proved blocks. With `-proveblocks` (off by
+default) the node proves the blocks it builds; see "Proving while building a
+block" in doc/stark-aggregation-design.md.
 
 The same option adds two hidden research RPCs to `quidpayd`:
 
 * `proveblocksignatures <blockhash> [include_proof]` re-runs every input
   script of a stored block with a checker that records each signature that
   passes, makes one proof for the ML-DSA ones, checks it and reports sizes
-  and times. SLH-DSA signatures are counted and stay plain.
+  and times. SLH-DSA signatures are counted and stay plain, and so does the
+  ML-DSA signature of an input that also needs an SLH-DSA one (a vault
+  spend): an input is covered wholly or not at all.
   It also makes the block's stripped form (each ML-DSA signature replaced by
   its commitment, an 8-byte key tag and the hash type byte) and checks it.
 * `checksignatureproof <proof> <claims>` checks a proof against claims.
@@ -82,12 +90,15 @@ The same option adds two hidden research RPCs to `quidpayd`:
   second node over the network, and checks that a changed proof, a missing
   commitment, short forms without a proof, two commitments and a changed
   short form are refused. `makeprovedblock <block> true` uses the compact
-  setting; the test mines one block of each kind.
+  setting; the test mines one block of each kind. A third argument lists
+  transactions to leave in full, outside the proof; the test uses it to
+  check that such a block is accepted and that its variants are not.
 
 `test/functional/feature_sigagg_block.py` mines a block with ML-DSA-65
 spends and vault spends (ML-DSA-87 plus SLH-DSA) and checks that the proof is
 accepted for its block and refused when changed, truncated or given another
-block's claims. On a 4-input block it reported 5 ML-DSA signatures (19,181
+block's claims. On a 4-input block, before vault inputs were left out of
+the proof, it reported 5 ML-DSA signatures (19,181
 bytes) and 2 SLH-DSA signatures; proof 856,875 bytes, 0.56 s to prove, 0.09 s
 to check. The block was 47,107 bytes, its stripped form 32,318 bytes. A
 changed commitment, a changed key tag, a full block in place of the
