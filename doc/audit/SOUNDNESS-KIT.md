@@ -32,8 +32,8 @@ Together with the specialist's written opinion on the constraints (section
 **Result of the reference run (section 11): no soundness hole found.**
 Every check that could be run there passed. Three things were not completed
 there and are for the reviewer: Miri (nightly Rust could not be installed on
-that machine), mutation testing beyond a sample of 48 of about 720 mutants
-(taken before the last change to the constraints and not repeated since),
+that machine), mutation testing beyond samples (48 of about 720 mutants before the last
+change to the constraints, 47 after it, the new lines among them),
 and fuzzing beyond a few minutes per target. Section 9 lists what the kit
 turned up that is not a hole but that the specialist review should look at,
 first among them that the claimed 128 bits rest on a recent bound and are
@@ -865,8 +865,13 @@ Not run, or only in part:
   before it was stopped for time. 39 mutants caught in all, none missed.
   About 670 mutants are untested; `mutants-accepted.txt` is empty. This
   sample was taken at commit `c5b0512`, before the remainder comparison
-  was added to `airs.rs` and `trace.rs`, and has not been repeated: the
-  new lines have not been through cargo-mutants at all.
+  was added to `airs.rs` and `trace.rs`. At commit `afcfe8f` the first
+  shard was run again (the same 17 mutants: 8 caught, 9 did not build, 0
+  missed) and so were the 30 mutants of the new lines alone
+  (`mutants.sh --file src/airs.rs --file src/trace.rs --re
+  'airs.rs:48[01]:|trace.rs:(169|17[0-2]):'`): 26 caught, 4 did not build,
+  0 missed, 0 timed out. The rest of the two files has not been through
+  cargo-mutants since the change.
 - **Fuzzing: minutes, not the 24 hours of the pass criterion.** Fuzzing ran
   with the stable compiler and `RUSTC_BOOTSTRAP=1` in place of nightly.
 - **Full mode: not run** (larger batches, every edge value, every byte of
