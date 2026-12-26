@@ -617,8 +617,8 @@ three systems.
   (ML-DSA-87), the SLH-DSA sets and "Vault: both must sign".
 - **Mining address.** The Mining tab keeps paying the address it made at the
   first start, so that address is used many times and the wallet marks it as
-  used. "New address" makes another; a running miner switches to it after a
-  restart of the miner.
+  used. "New address" makes another, and a running miner is restarted to pay
+  it.
 - **Tests.** `test_quidpay-qt` (wallet tests) checks the Receive tab's
   address type and a vault address made from it.
   `contrib/devtools/desktop_wallet_roundtrip.py` runs `quidpay-qt` without a
