@@ -610,6 +610,25 @@ three systems.
   `startmining "address" threads`, `stopmining` and `getminerstatus`.
   `test/functional/mining_internal_miner.py` tests them.
 
+- **Addresses.** The Receive tab, the address book and the Mining tab make
+  `bech32pq` addresses only and ask for that type by name, whatever
+  `-addresstype` says. The Receive tab's list of older address types is gone.
+  Its "Signature type" list is the node's: everyday (ML-DSA-65), large amounts
+  (ML-DSA-87), the SLH-DSA sets and "Vault: both must sign".
+- **Mining address.** The Mining tab keeps paying the address it made at the
+  first start, so that address is used many times and the wallet marks it as
+  used. "New address" makes another; a running miner switches to it after a
+  restart of the miner.
+- **Tests.** `test_quidpay-qt` (wallet tests) checks the Receive tab's
+  address type and a vault address made from it.
+  `contrib/devtools/desktop_wallet_roundtrip.py` runs `quidpay-qt` without a
+  screen next to a separate `quidpayd` on a private chain with the real
+  network's wallet rules: receiving on everyday, large-amount and vault
+  addresses, paying, change to a new `bech32pq` address, the fee, the
+  used-address warning, a vault spend and the built-in miner. The functional
+  tests also run against the desktop wallet when `QUIDPAYD` points at
+  `quidpay-qt` and `QT_QPA_PLATFORM=offscreen` is set.
+
 The miner and the two pages were added after the independent audit, so they
 were not part of it.
 
