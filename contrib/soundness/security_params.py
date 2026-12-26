@@ -199,7 +199,7 @@ def main():
     c = read_code()
     claimed, where = read_claim()
     print("Read from the code:")
-    print(f"  base field       Goldilocks, p = 2^64 - 2^32 + 1")
+    print("  base field       Goldilocks, p = 2^64 - 2^32 + 1")
     print(f"  challenge field  {c['extension']}, degree {c['degree']}, about {c['field_bits']:.1f} bits")
     print(f"  hash             Keccak, {c['digest_bits']}-bit digests: {c['digest_bits'] // 2} bits against collisions")
     print(f"  transcript label {c['separator']!r}")
