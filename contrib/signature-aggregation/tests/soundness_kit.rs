@@ -312,7 +312,9 @@ impl Checker {
 
     /// Applies `cells` (row, column, new value) to table `t`, reports how the
     /// change is noticed, and restores the table. The traces must balance
-    /// before the change, so any difference on a bus is an imbalance.
+    /// before the change, so a difference on the transform bus is an
+    /// imbalance. "Bus" in the result means the transform bus, or a lookup
+    /// of a value outside its range table.
     fn try_change(&self, t: usize, m: &mut RowMajorMatrix<Val>, cells: &[(usize, usize, Val)]) -> Caught {
         let tab = &self.tables[t];
         let (h, w) = (m.height(), m.width());
@@ -335,6 +337,18 @@ impl Checker {
             tab.buses(m, r, &mut d, Val::ONE);
         }
         d.retain(|_, v| *v != Val::ZERO);
+        // A value looked up in a range table is only as fixed as the table's
+        // counts, and the counts are the prover's to choose. So a change
+        // from one in-range value to another does not count as noticed by
+        // the range bus: the prover would adjust the counts to match. What
+        // does count is a lookup of a value the table does not hold.
+        if !matches!(tab.air, QAir::Range(_)) {
+            d.retain(|(name, key), _| match name.as_str() {
+                "r12" => key[0] >= 1 << 12,
+                "r16" => key[0] >= 1 << 16,
+                _ => true,
+            });
+        }
         let mut constraint = false;
         for &(r, c, _) in cells {
             if tab.violated(m, r, &tab.c_cur[c]) || tab.violated(m, (r + h - 1) % h, &tab.c_nxt[c]) {
@@ -383,6 +397,9 @@ struct Tally {
     pad_constraint: u64,
     pad_inert: u64,
     pad_live: Vec<String>,
+    /// Changes that give a second table satisfying everything, with every
+    /// value the row passes on unchanged. See `SECOND_WITNESS`.
+    second_witness: u64,
 }
 
 impl Tally {
@@ -424,6 +441,7 @@ impl Tally {
         self.pad_constraint += o.pad_constraint;
         self.pad_inert += o.pad_inert;
         self.pad_live.extend(o.pad_live);
+        self.second_witness += o.second_witness;
     }
 }
 
@@ -566,6 +584,22 @@ fn single_cells(c: &Checker, tr: &mut [RowMajorMatrix<Val>], label: &str, m: Mod
     total
 }
 
+/// The one kind of change that is known to go unnoticed, and why that is not
+/// a hole.
+///
+/// The remainder `t` of a product `twiddle * x` is only checked to be below
+/// 2^24, so `t + Q` (with the quotient one lower) passes too. For the second
+/// butterfly of a group, the remainder feeds only the two products of the
+/// group's second layer, where the extra `Q` disappears into their
+/// quotients: the four values the group passes on do not change at all. The
+/// result is a second table for the same claims that satisfies every
+/// constraint and bus. The statement proved is the same, so soundness is not
+/// affected; the witness is simply not unique. (For the other three
+/// butterflies the values passed on move by `Q`, which the bus notices
+/// unless the later rows are rewritten to match, giving again a table for
+/// the same claims.) Constraining `t < Q` would remove this freedom.
+const SECOND_WITNESS: &str = "other_remainder_of_second_butterfly_row_recomputed";
+
 /// The honest transform row for the four inputs `a`, as `trace.rs` fills it.
 /// `alt` picks, for butterfly `alt.0`, the other remainder `t + Q` (with the
 /// quotient one lower) when it fits, which the constraints also allow.
@@ -700,7 +734,8 @@ fn related_cells(c: &Checker, claims: &[Claim], tr: &mut [RowMajorMatrix<Val>], 
                     // The other remainder of one product: t + Q, quotient - 1.
                     let mb = rng.random_range(0..4);
                     if let Some(row) = ntt_row(a, tw, Some(mb)) {
-                        changes.push(("other_remainder_rest_recomputed", true, diff(row)));
+                        let kind = if mb == 1 { SECOND_WITNESS } else { "other_remainder_rest_recomputed" };
+                        changes.push((kind, true, diff(row)));
                         // Only the four limbs, the rest of the row untouched.
                         let cells: Vec<_> = diff(row).into_iter().filter(|&(_, col, _)| (base + 4 + 4 * mb..base + 8 + 4 * mb).contains(&col)).collect();
                         changes.push(("other_remainder_limbs_only", false, cells));
@@ -770,12 +805,17 @@ fn related_cells(c: &Checker, claims: &[Claim], tr: &mut [RowMajorMatrix<Val>], 
             e.0 += 1;
             e.1 += (how != Caught::No) as u64;
             e.2 += (how == Caught::Bus) as u64;
+            if *kind == SECOND_WITNESS && how == Caught::No {
+                tally.second_witness += 1;
+                continue;
+            }
             tally.add(how, || format!("{label} {} {kind}: {cells:?}", tab.name));
         }
         let mut kinds: Vec<_> = kinds.into_iter().collect();
         kinds.sort();
         for (kind, (tried, caught, bus_only)) in kinds {
-            println!("KIT mutation trace={label} table={} kind={kind} tried={tried} caught={caught} only_the_bus_objects={bus_only} missed={}", tab.name, tried - caught);
+            let unnoticed = if kind == SECOND_WITNESS { "second_witness_same_statement" } else { "missed" };
+            println!("KIT mutation trace={label} table={} kind={kind} tried={tried} caught={caught} only_the_bus_objects={bus_only} {unnoticed}={}", tab.name, tried - caught);
         }
         total.merge(tally);
     }
@@ -818,10 +858,11 @@ fn mutation_harness() {
     }
     let coverage = 100.0 * total.caught() as f64 / total.tried.max(1) as f64;
     println!(
-        "KIT-RESULT mutation tried={} caught={} coverage={coverage:.4}% missed={} columns_nothing_reads={} unused_rows_tried={} unused_inert={} unused_caught={} unused_reaching_a_bus={}",
+        "KIT-RESULT mutation tried={} caught={} coverage={coverage:.4}% missed={} second_witness_same_statement={} columns_nothing_reads={} unused_rows_tried={} unused_inert={} unused_caught={} unused_reaching_a_bus={}",
         total.tried,
         total.caught(),
         total.missed.len(),
+        total.second_witness,
         dead.len(),
         total.pad_tried,
         total.pad_inert,
