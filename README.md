@@ -19,15 +19,17 @@ Ashar Iqbal, Independent Blockchain Security Auditor.
 
 | Layer | Algorithm | Standard |
 |---|---|---|
-| Default signatures | ML-DSA-87 | NIST FIPS 204 |
-| Other signatures | Falcon-512/1024, ML-DSA-44/65 | FIPS 204; FN-DSA (FIPS 206) in preparation |
-| Hash-based backup signatures | SLH-DSA-SHAKE-128s | NIST FIPS 205 |
-| P2P transport encryption | ML-KEM-1024 | NIST FIPS 203 |
+| Default signatures | ML-DSA-65 | NIST FIPS 204 |
+| Larger security margin | ML-DSA-87 | NIST FIPS 204 |
+| Hash-based signatures and recovery keys | SLH-DSA-SHAKE-128s, 192s and 256s | NIST FIPS 205 |
+| P2P transport encryption | ML-KEM-1024 with X25519 | NIST FIPS 203, RFC 7748 |
 | Default address scripts | SHA-512 witness script hash | NIST FIPS 180-4 |
 | Wallet key derivation | PQHD (hardened-only, hash-based) | |
 
-All of these are designed to resist known quantum attacks and were covered by
-the independent audit. See the checklist in
+All of these are designed to resist known quantum attacks. X25519 on its own is
+not; it is there so that breaking ML-KEM alone is not enough to read traffic
+between nodes. The independent audit covered version 1.0.0. The code added
+since then still has to be reviewed. See the checklist in
 [doc/quidpay.md](doc/quidpay.md).
 
 Quidpay is not a privacy coin. Amounts, addresses and payments are all public.

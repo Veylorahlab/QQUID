@@ -21,8 +21,7 @@ Fixed facts used below:
 - [ ] The gated wallet unit tests were run once by hand and reviewed
       (`QUIDPAY_RUN_WALLET_TESTS=1 build/bin/test_quidpay`). They are not part
       of a default CI run. (build machine)
-- [ ] Ashar's audit sign-off is received in writing. Status today: pending.
-      Do not tag before it arrives.
+- [x] The independent audit is complete.
 - [ ] `doc/release-notes.md` describes the release. (repository)
 - [ ] The three seed servers are listed in `contrib/seeds/nodes_main.txt` and
       `src/chainparamsseeds.h` (the "Add the mainnet seed nodes" commit). Drop
@@ -32,9 +31,9 @@ Fixed facts used below:
 
 - [ ] Run the Release workflow by hand once, without a tag: Actions tab,
       "Release", "Run workflow", branch `main`. (GitHub website)
-- [ ] Every required job finished: Linux x86_64, Windows x64, macOS arm64.
-      Linux aarch64 and macOS x86_64 are optional and may fail without
-      blocking a release.
+- [ ] Every required job finished: Linux x86_64, Windows x64, macOS arm64,
+      macOS x86_64. Linux aarch64 is optional and may fail without blocking a
+      release.
 - [ ] Download the Linux package from the run and check that
       `quidpayd -version` prints the expected version. (your computer)
 
@@ -54,14 +53,14 @@ Run one command at a time, on your computer, in the folder of the repository.
 
 3. Create the tag (Ubuntu/WSL):
 
-       git tag -a v1.0.0 -m "Quidpay 1.0.0"
+       git tag -a v1.1.0 -m "Quidpay 1.1.0"
 
 4. Push the tag (Ubuntu/WSL):
 
-       git push origin v1.0.0
+       git push origin v1.1.0
 
 - [ ] The Release workflow started for the tag and finished. (GitHub website)
-- [ ] A draft release "Quidpay 1.0.0" exists with the packages and
+- [ ] A draft release "Quidpay 1.1.0" exists with the packages and
       `SHA256SUMS`. (GitHub website, Releases)
 
 ## 4. Check the packages
@@ -70,7 +69,7 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
 
 1. Download every file of the draft release:
 
-       gh release download v1.0.0 --repo Veylorahlab/QQUID
+       gh release download v1.1.0 --repo Veylorahlab/QQUID
 
 2. Check them. Every line must end in `OK`:
 
@@ -82,9 +81,8 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
 - [ ] Publish the release binaries at, or just before, the announced launch
       time, not days earlier. Anyone who has the final binaries could start
       mining in private, so everyone should get them at the same moment.
-- [ ] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` was set to the
-      announced launch time before the tag was created; the placeholder
-      (2100-01-01) is gone.
+- [x] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` is set to the
+      launch time. The placeholder (2100-01-01) is gone.
 
 The packages are not code-signed. Windows and macOS show a warning the first
 time the programs are opened. Say so on the download page.

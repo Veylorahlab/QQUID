@@ -31,7 +31,7 @@ bool WitnessV1SpendsAllowed(const CWallet& wallet);
 /** Get the marginal bytes if spending the specified output from this transaction.
  * Use CoinControl to determine whether to expect signature grinding when calculating the size of the input spend. */
 int CalculateMaximumSignedInputSize(const CTxOut& txout, const CWallet* pwallet, const CCoinControl* coin_control);
-int CalculateMaximumSignedInputSize(const CTxOut& txout, const COutPoint outpoint, const SigningProvider* pwallet, bool can_grind_r, const CCoinControl* coin_control);
+int CalculateMaximumSignedInputSize(const CTxOut& txout, const COutPoint outpoint, const SigningProvider* pwallet, bool can_grind_r, const CCoinControl* coin_control, bool use_recovery_key = false);
 struct TxSize {
     int64_t vsize{-1};
     int64_t weight{-1};
@@ -223,13 +223,21 @@ util::Result<TransactionPreview> PreviewTransaction(CWallet& wallet, const std::
 
 /**
  * Count inputs signed with SLH-DSA-SHAKE-128s (hash-based backup scheme).
- * SLH-DSA signing takes about 1 second per input, so callers use this to warn
+ * SLH-DSA signing takes 1 to 3 seconds per input, so callers use this to warn
  * users about slow spends.
  */
 size_t CountSLHDSAInputs(const CTransaction& tx);
 
 /** User-facing warning for a transaction with SLH-DSA inputs, or empty. */
 std::optional<bilingual_str> SLHDSASpendWarning(const CTransaction& tx);
+
+/**
+ * One warning for each of the addresses that this wallet has paid, received to
+ * or spent from before. Call it before the new payment is added to the wallet.
+ * The wallet sees only its own transactions, so no warning does not prove that
+ * somebody else's address is new.
+ */
+std::vector<bilingual_str> AddressReuseWarnings(const CWallet& wallet, const std::vector<CTxDestination>& destinations) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet);
 
 struct CreatedTransactionResult
 {

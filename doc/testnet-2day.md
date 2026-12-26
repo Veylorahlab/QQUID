@@ -1,7 +1,7 @@
 # Two-day public testnet
 
 A rehearsal of the mainnet launch on the Quidpay testnet. Testnet has the same
-launch rules as mainnet (launch time, slow start, starting difficulty, short
+launch rules as mainnet (launch time, starting difficulty, short
 early averaging window, per-block difficulty adjustment). Two things differ on
 purpose: block 1 needs about 2,048 hashes instead of about 1,200,000, because
 few machines will mine it, and addresses start with `tqp1` instead of `qp1`.
@@ -30,15 +30,18 @@ anything if port 41420 or 17585 is already in use.
 The launch time is a constant in the source code. Everyone on the testnet must
 run binaries built from the same commit.
 
+The first run's time is already set on the release branch, so go to step 5. For
+another run, set a new time first (steps 1 to 4).
+
 1. **[Your computer]** Open `src/kernel/chainparams.cpp` and set
    `QUIDPAY_TEST_LAUNCH_TIME` to the start time in seconds since 1970 (UTC).
    This prints the value for a start one hour from now:
 
        date -u -d "+1 hour" +%s
 
-2. **[Your computer]** Commit the change on a branch of its own:
+2. **[Your computer]** Make a branch of its own for the change:
 
-       git checkout -b testnet/run-1
+       git checkout -b testnet/run-2
 
 3. **[Your computer]**
 
@@ -46,11 +49,12 @@ run binaries built from the same commit.
 
 4. **[Your computer]**
 
-       git push origin testnet/run-1
+       git push origin testnet/run-2
 
-5. **[Your computer]** Start the build. It creates no release:
+5. **[Your computer]** Start the build on the right branch. It creates no
+   release:
 
-       gh workflow run release.yml --repo Veylorahlab/QQUID --ref testnet/run-1
+       gh workflow run release.yml --repo Veylorahlab/QQUID --ref launch/one-release
 
 6. **[Your computer]** Wait until the run has finished, then note its number:
 
@@ -72,11 +76,11 @@ server with its own address.
 
 1. **[Your computer]** Copy the package to the first server:
 
-       scp PACKAGE.tar.gz root@85.190.118.82:
+       scp PACKAGE.tar.gz administrator@85.190.118.82:
 
 2. **[Your computer]** Copy the kit:
 
-       scp -r contrib/seednode root@85.190.118.82:
+       scp -r contrib/seednode administrator@85.190.118.82:
 
 3. **[On server .82]** Install, naming the other two servers:
 
@@ -84,11 +88,11 @@ server with its own address.
 
 4. **[Your computer]**
 
-       scp PACKAGE.tar.gz root@85.190.124.73:
+       scp PACKAGE.tar.gz administrator@85.190.124.73:
 
 5. **[Your computer]**
 
-       scp -r contrib/seednode root@85.190.124.73:
+       scp -r contrib/seednode administrator@85.190.124.73:
 
 6. **[On server .73]**
 
@@ -96,11 +100,11 @@ server with its own address.
 
 7. **[Your computer]**
 
-       scp PACKAGE.tar.gz root@85.190.118.134:
+       scp PACKAGE.tar.gz administrator@85.190.118.134:
 
 8. **[Your computer]**
 
-       scp -r contrib/seednode root@85.190.118.134:
+       scp -r contrib/seednode administrator@85.190.118.134:
 
 9. **[On server .134]**
 
@@ -170,8 +174,7 @@ is named.
           quidpay-cli getchaintxstats 60
 
       `window_interval` divided by 60 should be near 60.
-- [ ] **Slow start.** The reward of block N is `40 * N / 1440` for the first
-      1,440 blocks, then 40. For block 100 this must print 277777777:
+- [ ] **Full reward from block 1.** For block 100 this must print 4000000000:
 
           quidpay-cli getblockstats 100 '["subsidy"]'
 
@@ -209,24 +212,51 @@ is named.
 
       The payment shows in `quidpay-cli getmempoolinfo` and confirms in the
       next block.
-- [ ] **ML-DSA-87 spend.** New addresses use ML-DSA-87, so the payment above
+- [ ] **Encrypted connections only.** Every peer shows `v2`:
+
+          quidpay-cli getpeerinfo | grep transport_protocol_type
+
+- [ ] **ML-DSA-65 spend.** New addresses use ML-DSA-65, so the payment above
       already is one once `second` sends coins back:
 
           quidpay-cli -rpcwallet=main getnewaddress
 
           quidpay-cli -rpcwallet=second sendtoaddress "ADDRESS_FROM_MAIN" 0.5
 
-- [ ] **ML-DSA-65 spend ("everyday, smaller fees").** The same with an
-      ML-DSA-65 address. Its payments are about a quarter smaller:
+- [ ] **ML-DSA-87 spend, for large amounts.** The same with an ML-DSA-87
+      address:
 
-          quidpay-cli -rpcwallet=second getnewaddress "" "bech32pq" "ml-dsa-65"
+          quidpay-cli -rpcwallet=second getnewaddress "" "bech32pq" "ml-dsa-87"
 
-          quidpay-cli -rpcwallet=main sendtoaddress "MLDSA65_ADDRESS" 1
+          quidpay-cli -rpcwallet=main sendtoaddress "MLDSA87_ADDRESS" 1
+
+- [ ] **Vault spend (both keys must sign).** Pay to a vault address, then spend
+      the whole balance after a block:
+
+          quidpay-cli -rpcwallet=second getnewvaultaddress
+
+          quidpay-cli -rpcwallet=main sendtoaddress "VAULT_ADDRESS" 1
+
+- [ ] **Spend with the recovery keys.** Restart the node with the emergency
+      option, make a payment, then restart it without the option:
+
+          quidpay-cli stop
+
+          quidpayd -daemon -spendwithrecoverykeys
+
+          quidpay-cli loadwallet main
+
+          quidpay-cli -rpcwallet=main sendtoaddress "ADDRESS_FROM_SECOND" 1
+
+- [ ] **Address-reuse warning.** Pay the same address twice. The second payment
+      must come with a warning:
+
+          quidpay-cli -rpcwallet=main -named sendtoaddress address="ADDRESS_FROM_SECOND" amount=1 verbose=true
 
 - [ ] **Scheme choice in the graphical wallet.** In `quidpay-qt -testnet`, the
-      Receive tab offers "Standard (ML-DSA-87)", "Everyday, smaller fees
-      (ML-DSA-65)" and "Long-term savings (SLH-DSA)". Create one address of
-      each and pay to it.
+      Receive tab offers "Everyday (ML-DSA-65)", "Large amounts (ML-DSA-87)",
+      "Long-term savings (SLH-DSA)" in three strengths, and
+      "Vault: both must sign". Create one address of each and pay to it.
 - [ ] **Backup covers every scheme.** A backup made at any time, even before
       the other schemes were used, restores all coins. Make a backup, restore
       it under another name and check the balance is the same:
@@ -250,8 +280,9 @@ is named.
 
           quidpay-cli -rpcwallet=main getaddressinfo "$(quidpay-cli -rpcwallet=main getnewaddress)"
 
-      In the output, the key is the long hex string inside `pk(...)` of
-      `desc`. Do this three times, then build the multisig address:
+      In the output, the key is the first long hex string inside
+      `multi(1,...)` of `desc`, between the first and the second comma and
+      without the part in square brackets. Do this three times, then build the multisig address:
 
           quidpay-cli createmultisig 1 '["KEY1","KEY2","KEY3"]' "bech32pq"
 

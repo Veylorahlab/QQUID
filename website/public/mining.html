@@ -5,10 +5,10 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mining guide | Quidpay</title>
-  <meta name="description" content="Mine Quidpay on your own CPU. A step-by-step guide for Windows and Linux.">
+  <meta name="description" content="Mine Quidpay on your own CPU. A step-by-step guide for Windows, Mac and Linux.">
   <meta name="theme-color" content="#050816">
   <meta property="og:title" content="Mining guide | Quidpay">
-  <meta property="og:description" content="Mine Quidpay on your own CPU. A step-by-step guide for Windows and Linux.">
+  <meta property="og:description" content="Mine Quidpay on your own CPU. A step-by-step guide for Windows, Mac and Linux.">
   <meta property="og:image" content="https://quidpay.org/assets/og-image.png">
   <meta property="og:url" content="https://quidpay.org/mining.html">
   <meta property="og:type" content="website">
@@ -45,158 +45,259 @@
       <div class="wrap">
         <span class="eyebrow">Mining guide</span>
         <h1>Mine Quidpay on <span class="grad">your own computer.</span></h1>
-        <p class="lead">A step-by-step guide for complete beginners on Windows and Linux. One command per step. All you need is an ordinary 64-bit CPU.</p>
+        <p class="lead">A step-by-step guide for complete beginners on Windows, Mac and Linux. One command per step. All you need is an ordinary processor.</p>
       </div>
     </section>
     <div class="wrap article">
       <nav class="toc" aria-label="Contents">
         <a href="#how">How this guide works</a>
-        <a href="#before">Before you start</a>
-        <a href="#a">A. Ubuntu on Windows</a>
-        <a href="#b">B. Get the software</a>
-        <a href="#c">C. Start your node</a>
-        <a href="#d">D. Create your wallet</a>
-        <a href="#e">E. Start mining</a>
-        <a href="#f">F. Check your balance</a>
-        <a href="#g">G. After a restart</a>
+        <a href="#before">What you need</a>
+        <a href="#software">What the software does</a>
+        <a href="#a">A. Windows</a>
+        <a href="#b">B. Mac</a>
+        <a href="#c">C. Linux</a>
+        <a href="#d">D. The full source code</a>
+        <a href="#facts">Good to know</a>
         <a href="#trouble">Troubleshooting</a>
         <a href="#safety">Protect your coins</a>
       </nav>
       <article class="prose">
-        <div class="notice"><strong>Before mainnet launch:</strong> ready-made downloads and their checksums appear on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a> at launch. Until then, use option 2 in section B to build the software from source. The steps after that stay the same.</div>
+        <div class="notice"><strong>Before mainnet launch:</strong> ready-made downloads and their checksums appear on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a> at launch. Until then you can build the software from source (section D). If you start the miner early, it waits and begins by itself at the launch time.</div>
 
         <h2 id="how">How this guide works</h2>
-        <p>Each step has one command. The label shows where to type it:</p>
         <ul>
-          <li><span class="step-label win">PowerShell</span> Windows PowerShell</li>
-          <li><span class="step-label linux">Ubuntu</span> the Ubuntu terminal</li>
-          <li><span class="step-label wallet">Wallet</span> a wallet command, also typed in the Ubuntu terminal</li>
+          <li>Every step has one command in its own box. The label next to each step says where to type it.</li>
+          <li>Copy the command, paste it, press Enter, and wait until it has finished before you do the next step.</li>
+          <li>Do the steps in order. Use the section for your computer: <strong>A</strong> for Windows, <strong>B</strong> for Mac, <strong>C</strong> for Linux.</li>
         </ul>
-        <p>Copy a command, paste it, press Enter and wait for it to finish before the next step. In the Ubuntu window, paste with a right-click or Ctrl+Shift+V.</p>
 
-        <h2 id="before">Before you start</h2>
+        <h2 id="before">What you need</h2>
         <table>
-          <tr><th>Supported</th><td>Windows 10 or 11 through WSL (Ubuntu), and Linux on 64-bit Intel or AMD processors (x86_64). Ubuntu 24.04 or newer.</td></tr>
-          <tr><th>Memory</th><td>4 GB of RAM or more. Each mining thread uses a few megabytes (yespower is memory-hard on purpose).</td></tr>
-          <tr><th>Disk</th><td>At least 20 GB free, more as the chain grows.</td></tr>
-          <tr><th>Not yet supported</th><td>ARM devices, including Apple Silicon Macs and Raspberry Pi.</td></tr>
+          <tr><th>Computer</th><td>Windows 10 or 11 (64-bit), a Mac, or Linux (64-bit, Ubuntu 22.04 or newer)</td></tr>
+          <tr><th>Memory</th><td>4 GB of RAM or more</td></tr>
+          <tr><th>Disk</th><td>20 GB free, more as the chain grows</td></tr>
+          <tr><th>Internet</th><td>Any normal home connection</td></tr>
         </table>
 
-        <h2 id="a">A. Ubuntu on Windows (WSL)</h2>
-        <p>Skip this section if you already run Linux.</p>
-        <h3>Install Ubuntu <span class="step-label win">PowerShell</span></h3>
-        <p>Open PowerShell as administrator (right-click the Start button, choose Terminal (Admin)), then run:</p>
-        <pre><code>wsl --install -d Ubuntu-24.04</code></pre>
-        <p>Restart your computer when it asks. Ubuntu then opens and asks you to choose a user name and password.</p>
-        <h3>Open Ubuntu <span class="step-label win">PowerShell</span></h3>
-        <pre><code>wsl -d Ubuntu-24.04</code></pre>
+        <h2 id="software">What the software does</h2>
+        <p>The download holds three things you will use:</p>
+        <ul>
+          <li><strong>quidpayd</strong>: the node. It connects your computer to the Quidpay network.</li>
+          <li><strong>quidpay-cli</strong>: the tool you type wallet commands into.</li>
+          <li><strong>quidpay-mine</strong>: the miner helper. It starts the node, makes your wallet the first time, waits until the node has caught up with the network, and then mines with the node's built-in miner. Every block you find is paid to your own wallet.</li>
+        </ul>
+        <p>You mine on your own (solo). When you find a block, the whole reward is yours.</p>
 
-        <h2 id="b">B. Get the software</h2>
-        <p>Use the ready-made download once the first release is published. Until then, or if you prefer, build from source further down. Do one or the other, not both.</p>
-        <h3>Check your processor <span class="step-label linux">Ubuntu</span></h3>
+        <h2 id="a">A. Windows</h2>
+        <p>You type the commands in <strong>PowerShell</strong>. To open it: click Start, type <code>PowerShell</code>, press Enter. You do not need administrator rights.</p>
+        <h3>A1. Download Quidpay <span class="step-label win">PowerShell</span></h3>
+        <pre><code>curl.exe -L -o "$HOME\Downloads\quidpay-1.1.0.zip" "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/quidpay-1.1.0-x86_64-w64-mingw32.zip"</code></pre>
+        <h3>A2. Check the download <span class="step-label win">PowerShell</span></h3>
+        <pre><code>Get-FileHash "$HOME\Downloads\quidpay-1.1.0.zip" -Algorithm SHA256</code></pre>
+        <p>It prints a long code. Open <a href="https://github.com/Veylorahlab/QQUID/releases">https://github.com/Veylorahlab/QQUID/releases</a>, open the file <code>SHA256SUMS</code>, and compare your code with the line that ends in <code>x86_64-w64-mingw32.zip</code>. They must be the same (capital or small letters do not matter). If they differ, delete the file and download it again.</p>
+        <h3>A3. Unpack it <span class="step-label win">PowerShell</span></h3>
+        <pre><code>Expand-Archive "$HOME\Downloads\quidpay-1.1.0.zip" -DestinationPath "$HOME\Quidpay"</code></pre>
+        <h3>A4. Go into the Quidpay folder <span class="step-label win">PowerShell</span></h3>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
+        <h3>A5. Start mining <span class="step-label win">PowerShell</span></h3>
+        <pre><code>.\quidpay-mine.cmd</code></pre>
+        <p>What happens:</p>
+        <ol>
+          <li>The node starts in its own small window. Leave that window open.</li>
+          <li>Windows may ask whether Quidpay may use the network. Choose <strong>Allow</strong>.</li>
+          <li>If Windows shows "Windows protected your PC", click <strong>More info</strong>, then <strong>Run anyway</strong>. Some antivirus programs warn about every mining program; that is expected.</li>
+          <li>The first time, the node downloads the block chain. The miner waits and then starts by itself.</li>
+          <li>You see a line each time one of your threads finds a block.</li>
+        </ol>
+        <p>The miner uses all your processor threads except one. To choose the number yourself, put it after the command, for example 4 threads:</p>
+        <p><span class="step-label win">PowerShell</span></p>
+        <pre><code>.\quidpay-mine.cmd 4</code></pre>
+        <p>To stop mining, press <strong>Ctrl+C</strong> in the miner window or close it.</p>
+        <h3>A6. Open a second PowerShell window for your wallet <span class="step-label win">PowerShell</span></h3>
+        <p>Leave the miner running. Open a new PowerShell window and go to the folder again.</p>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
+        <h3>A7. Protect your wallet with a password <span class="step-label win">PowerShell</span></h3>
+        <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
+        <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
+        <h3>A8. Back up your wallet <span class="step-label win">PowerShell</span></h3>
+        <p>Do this after step A7, not before.</p>
+        <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main backupwallet "$HOME\Documents\quidpay-wallet-backup.dat"</code></pre>
+        <p>Copy the file <code>quidpay-wallet-backup.dat</code> from your Documents folder to a USB stick. Keep the stick somewhere other than this computer. Make a fresh backup now and then.</p>
+        <h3>A9. Check your balance <span class="step-label win">PowerShell</span></h3>
+        <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main getbalances</code></pre>
+        <p>New rewards show as <code>immature</code> first. They can be spent after 100 more blocks, about 1 hour and 40 minutes.</p>
+        <h3>A10. Show an address to receive QPAY <span class="step-label win">PowerShell</span></h3>
+        <pre><code>.\bin\quidpay-cli.exe -rpcwallet=main getnewaddress</code></pre>
+        <h3>A11. After you restart your PC <span class="step-label win">PowerShell</span></h3>
+        <p>Open PowerShell and run these two commands.</p>
+        <pre><code>cd "$HOME\Quidpay\quidpay-1.1.0-x86_64-w64-mingw32"</code></pre>
+        <p><span class="step-label win">PowerShell</span></p>
+        <pre><code>.\quidpay-mine.cmd</code></pre>
+        <h3>A12. Stop the node <span class="step-label win">PowerShell</span></h3>
+        <p>Stop the miner first (Ctrl+C), then:</p>
+        <pre><code>.\bin\quidpay-cli.exe stop</code></pre>
+
+        <h2 id="b">B. Mac</h2>
+        <p>You type the commands in <strong>Terminal</strong>. To open it: press Cmd+Space, type <code>Terminal</code>, press Enter.</p>
+        <h3>B1. Check your processor <span class="step-label mac">Mac Terminal</span></h3>
         <pre><code>uname -m</code></pre>
-        <p>It must say <code>x86_64</code>.</p>
+        <p><code>arm64</code> means Apple Silicon (M1 or newer). <code>x86_64</code> means an Intel Mac.</p>
+        <h3>B2. Set the package name <span class="step-label mac">Mac Terminal</span></h3>
+        <p>For Apple Silicon (<code>arm64</code>):</p>
+        <pre><code>PKG=quidpay-1.1.0-arm64-apple-darwin</code></pre>
+        <p>For an Intel Mac (<code>x86_64</code>), use this one instead.</p>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>PKG=quidpay-1.1.0-x86_64-apple-darwin</code></pre>
+        <h3>B3. Go to your home folder <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>cd ~</code></pre>
+        <h3>B4. Download Quidpay <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
+        <h3>B5. Download the checksums <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
+        <h3>B6. Check the download <span class="step-label mac">Mac Terminal</span></h3>
+        <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
+        <pre><code>shasum -a 256 --ignore-missing -c SHA256SUMS</code></pre>
+        <h3>B7. Unpack it <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>tar -xzf "$PKG.tar.gz"</code></pre>
+        <h3>B8. Go into the Quidpay folder <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>cd "$PKG"</code></pre>
+        <h3>B9. Start mining <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>./quidpay-mine.sh</code></pre>
+        <p>The node starts in the background. If the Mac asks whether Quidpay may accept network connections, choose <strong>Allow</strong>. The first time, the node downloads the block chain; the miner waits and then starts by itself. You see a line each time one of your threads finds a block.</p>
+        <p>The miner uses all your processor threads except one. To choose the number yourself, for example 4 threads:</p>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>./quidpay-mine.sh 4</code></pre>
+        <p>To stop mining, press <strong>Ctrl+C</strong>.</p>
+        <h3>B10. Open a second Terminal window for your wallet <span class="step-label mac">Mac Terminal</span></h3>
+        <p>Leave the miner running. Press Cmd+N for a new Terminal window. Use the folder name for your Mac (replace <code>arm64</code> with <code>x86_64</code> on an Intel Mac).</p>
+        <pre><code>cd ~/quidpay-1.1.0-arm64-apple-darwin</code></pre>
+        <h3>B11. Protect your wallet with a password <span class="step-label mac">Mac Terminal</span></h3>
+        <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
+        <h3>B12. Back up your wallet <span class="step-label mac">Mac Terminal</span></h3>
+        <p>Do this after step B11, not before.</p>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main backupwallet ~/Documents/quidpay-wallet-backup.dat</code></pre>
+        <p>Copy that file to a USB stick and keep the stick somewhere other than this computer.</p>
+        <h3>B13. Check your balance <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main getbalances</code></pre>
+        <p>New rewards show as <code>immature</code> first. They can be spent after 100 more blocks, about 1 hour and 40 minutes.</p>
+        <h3>B14. Show an address to receive QPAY <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main getnewaddress</code></pre>
+        <h3>B15. After you restart your Mac <span class="step-label mac">Mac Terminal</span></h3>
+        <pre><code>cd ~/quidpay-1.1.0-arm64-apple-darwin</code></pre>
+        <p><span class="step-label mac">Mac Terminal</span></p>
+        <pre><code>./quidpay-mine.sh</code></pre>
+        <h3>B16. Stop the node <span class="step-label mac">Mac Terminal</span></h3>
+        <p>Stop the miner first (Ctrl+C), then:</p>
+        <pre><code>./bin/quidpay-cli stop</code></pre>
 
-        <h3>Option 1: download the release</h3>
-        <p>Set the version you want. The newest one is listed on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a>.</p>
-        <h3>Set the version <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>VERSION=1.0.0</code></pre>
-        <h3>Download the package <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fsSLO "https://github.com/Veylorahlab/QQUID/releases/download/v${VERSION}/quidpay-${VERSION}-x86_64-pc-linux-gnu.tar.gz"</code></pre>
-        <h3>Download the checksums <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fsSLO "https://github.com/Veylorahlab/QQUID/releases/download/v${VERSION}/SHA256SUMS"</code></pre>
-        <h3>Check the download <span class="step-label linux">Ubuntu</span></h3>
+        <h2 id="c">C. Linux</h2>
+        <p>You type the commands in a terminal. On Ubuntu: press Ctrl+Alt+T.</p>
+        <h3>C1. Check your processor <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>uname -m</code></pre>
+        <p>It should say <code>x86_64</code> (Intel or AMD). If it says <code>aarch64</code> (ARM), use <code>aarch64-linux-gnu</code> in place of <code>x86_64-pc-linux-gnu</code> in the next step, if that file is on the releases page.</p>
+        <h3>C2. Set the package name <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>PKG=quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
+        <h3>C3. Go to your home folder <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>cd ~</code></pre>
+        <h3>C4. Download Quidpay <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
+        <h3>C5. Download the checksums <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
+        <h3>C6. Check the download <span class="step-label linux">Ubuntu</span></h3>
         <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
         <pre><code>sha256sum --ignore-missing -c SHA256SUMS</code></pre>
-        <h3>Unpack it <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>tar -xzf "quidpay-${VERSION}-x86_64-pc-linux-gnu.tar.gz"</code></pre>
-        <h3>Install the programs <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>sudo install -m 755 "quidpay-${VERSION}-x86_64-pc-linux-gnu"/bin/quidpay* /usr/local/bin/</code></pre>
-        <h3>Check the version <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>quidpayd -version</code></pre>
+        <h3>C7. Unpack it <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>tar -xzf "$PKG.tar.gz"</code></pre>
+        <h3>C8. Go into the Quidpay folder <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>cd "$PKG"</code></pre>
+        <h3>C9. Start mining <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>./quidpay-mine.sh</code></pre>
+        <p>The node starts in the background. The first time, it downloads the block chain; the miner waits and then starts by itself. You see a line each time one of your threads finds a block.</p>
+        <p>The miner uses all your processor threads except one. To choose the number yourself, for example 4 threads:</p>
+        <p><span class="step-label linux">Ubuntu</span></p>
+        <pre><code>./quidpay-mine.sh 4</code></pre>
+        <p>To stop mining, press <strong>Ctrl+C</strong>.</p>
+        <h3>C10. Open a second terminal for your wallet <span class="step-label linux">Ubuntu</span></h3>
+        <p>Leave the miner running and open a new terminal window.</p>
+        <pre><code>cd ~/quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
+        <h3>C11. Protect your wallet with a password <span class="step-label linux">Ubuntu</span></h3>
+        <p>Replace the text between the quotation marks with your own long password. Write it down on paper. Without it, the wallet cannot spend, and nobody can reset it for you.</p>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main encryptwallet "put your own long password here"</code></pre>
+        <h3>C12. Back up your wallet <span class="step-label linux">Ubuntu</span></h3>
+        <p>Do this after step C11, not before.</p>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main backupwallet ~/quidpay-wallet-backup.dat</code></pre>
+        <p>Copy that file to a USB stick and keep the stick somewhere other than this computer.</p>
+        <h3>C13. Check your balance <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main getbalances</code></pre>
+        <p>New rewards show as <code>immature</code> first. They can be spent after 100 more blocks, about 1 hour and 40 minutes.</p>
+        <h3>C14. Show an address to receive QPAY <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>./bin/quidpay-cli -rpcwallet=main getnewaddress</code></pre>
+        <h3>C15. After you restart your computer <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>cd ~/quidpay-1.1.0-x86_64-pc-linux-gnu</code></pre>
+        <p><span class="step-label linux">Ubuntu</span></p>
+        <pre><code>./quidpay-mine.sh</code></pre>
+        <h3>C16. Stop the node <span class="step-label linux">Ubuntu</span></h3>
+        <p>Stop the miner first (Ctrl+C), then:</p>
+        <pre><code>./bin/quidpay-cli stop</code></pre>
 
-        <h3>Option 2: build from source</h3>
-        <h3>Update Ubuntu's package list <span class="step-label linux">Ubuntu</span></h3>
+        <h2 id="d">D. The full source code</h2>
+        <p>Quidpay is open source. Anyone can read the code, check it and build it.</p>
+        <ul>
+          <li>Read it online: <a href="https://github.com/Veylorahlab/QQUID">https://github.com/Veylorahlab/QQUID</a></li>
+          <li>Download it as one file: <a href="https://github.com/Veylorahlab/QQUID/archive/refs/heads/main.zip">https://github.com/Veylorahlab/QQUID/archive/refs/heads/main.zip</a></li>
+        </ul>
+        <p>You do not need to build anything to mine; sections A, B and C are enough. If you prefer to build the programs yourself on Ubuntu, do these steps in order.</p>
+        <h3>D1. Update the package list <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>sudo apt update</code></pre>
-        <h3>Install the build tools <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D2. Install the build tools <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>sudo apt install -y build-essential cmake ninja-build pkg-config git libboost-dev libevent-dev libsqlite3-dev</code></pre>
-        <h3>Download the source code <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D3. Download the source code <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>git clone https://github.com/Veylorahlab/QQUID.git quidpay</code></pre>
-        <h3>Prepare the build <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D4. Prepare the build <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>cmake -S quidpay -B quidpay/build -G Ninja -DBUILD_GUI=OFF -DENABLE_IPC=OFF -DBUILD_TESTS=OFF</code></pre>
-        <h3>Build it <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D5. Build it <span class="step-label linux">Ubuntu</span></h3>
         <p>This takes 20 to 40 minutes the first time.</p>
         <pre><code>cmake --build quidpay/build -j"$(nproc)"</code></pre>
-        <h3>Install the programs <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D6. Install the programs <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>sudo cmake --install quidpay/build</code></pre>
-        <h3>Check the version <span class="step-label linux">Ubuntu</span></h3>
+        <h3>D7. Check the version <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>quidpayd -version</code></pre>
+        <h3>D8. Start mining <span class="step-label linux">Ubuntu</span></h3>
+        <pre><code>bash quidpay/website/public/downloads/quidpay-mine.sh</code></pre>
+        <p>For wallet commands after a build from source, type <code>quidpay-cli</code> in place of <code>./bin/quidpay-cli</code> in steps C11 to C16.</p>
 
-        <h2 id="c">C. Start your node</h2>
-        <h3>Start the node <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>quidpayd -daemon</code></pre>
-        <p>The node runs in the background and stores its data in <code>~/.quidpay</code>.</p>
-        <h3>Check that it has synced <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>quidpay-cli getblockchaininfo</code></pre>
-        <p>Wait until <code>"initialblockdownload": false</code> and <code>blocks</code> matches the height on the <a href="index.html#network">live network page</a>. Run the command again every few minutes.</p>
-
-        <h2 id="d">D. Create your wallet</h2>
-        <h3>Create the wallet <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli createwallet main</code></pre>
-        <h3>Protect it with a password <span class="step-label wallet">Wallet</span></h3>
-        <p>Pick a long password you will not forget. Without it, the wallet cannot spend.</p>
-        <pre><code>quidpay-cli -rpcwallet=main encryptwallet "choose-a-long-password"</code></pre>
-        <h3>Back it up <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli -rpcwallet=main backupwallet ~/quidpay-wallet-backup.dat</code></pre>
-        <p>Copy that file to a USB stick or another secure place that is not this computer. Make a fresh backup now and then.</p>
-        <h3>Show a receiving address <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli -rpcwallet=main getnewaddress</code></pre>
-        <p>Quidpay addresses start with <code>qp1</code> and are long, because they are built for post-quantum keys. New addresses use ML-DSA-87 signatures by default.</p>
-
-        <h2 id="e">E. Start mining</h2>
-        <h3>Count your processor threads <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>nproc</code></pre>
-        <p>Leave one or two threads free if you want to keep using the computer.</p>
-        <h3>Let the node handle more requests <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>echo "rpcthreads=32" &gt;&gt; ~/.quidpay/quidpay.conf &amp;&amp; quidpay-cli stop &amp;&amp; sleep 10 &amp;&amp; quidpayd -daemon</code></pre>
-        <h3>Download the miner helper <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fsSLO https://quidpay.org/downloads/quidpay-mine.sh &amp;&amp; chmod +x quidpay-mine.sh</code></pre>
-        <p>You can also <a href="downloads/quidpay-mine.sh">read the script</a> first. It is a short shell script that asks your own node to mine with its built-in yespower miner, one address per thread, and it pays every block to your wallet.</p>
-        <h3>Start mining <span class="step-label linux">Ubuntu</span></h3>
-        <p>Replace 4 with the number of threads you want to use.</p>
-        <pre><code>./quidpay-mine.sh 4 main</code></pre>
-        <p>You will see a line each time one of your threads finds a block. Finding a block can take a long time on a busy network; that is normal.</p>
-        <h3>Stop mining when you want to <span class="step-label linux">Ubuntu</span></h3>
-        <p>Press Ctrl+C in the mining window.</p>
-
-        <h2 id="f">F. Check your balance</h2>
-        <h3>Show the balance <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli -rpcwallet=main getbalances</code></pre>
-        <p>New block rewards show as <code>immature</code> first. They can be spent after 100 more blocks, about 1 hour and 40 minutes.</p>
-        <h3>See blocks you found <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli -rpcwallet=main listtransactions "*" 20</code></pre>
-
-        <h2 id="g">G. After a restart</h2>
-        <h3>Open Ubuntu (Windows only) <span class="step-label win">PowerShell</span></h3>
-        <pre><code>wsl -d Ubuntu-24.04</code></pre>
-        <h3>Start the node <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>quidpayd -daemon</code></pre>
-        <h3>Load your wallet <span class="step-label wallet">Wallet</span></h3>
-        <pre><code>quidpay-cli loadwallet main</code></pre>
-        <h3>Start mining again <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>./quidpay-mine.sh 4 main</code></pre>
+        <h2 id="facts">Good to know</h2>
+        <table>
+          <tr><th>Coin and ticker</th><td>Quidpay, QPAY</td></tr>
+          <tr><th>Smallest unit</th><td>1 quidlet = 0.00000001 QPAY</td></tr>
+          <tr><th>Mining</th><td>CPU only, yespower, on your own node</td></tr>
+          <tr><th>Block time</th><td>About 1 minute</td></tr>
+          <tr><th>Block reward</th><td>40 QPAY, later 10, then 2.5, then 0.625 QPAY per block for good, so miners are always paid.</td></tr>
+          <tr><th>Premine</th><td>None. Every coin comes from public mining.</td></tr>
+          <tr><th>When rewards can be spent</th><td>After 100 more blocks, about 1 hour and 40 minutes</td></tr>
+          <tr><th>Addresses</th><td>Start with <code>qp1</code> and are long, because they are built for post-quantum keys</td></tr>
+          <tr><th>Website and live explorer</th><td><a href="https://quidpay.org">https://quidpay.org</a></td></tr>
+        </table>
+        <p>How often you find a block depends on how many people mine. With few miners you find blocks often. As more people join, it can take hours or days between blocks; that is normal for mining on your own.</p>
 
         <h2 id="trouble">Troubleshooting</h2>
-        <details class="faq"><summary>"Could not connect to the server"</summary><p>The node is not running. Start it with <code>quidpayd -daemon</code> and wait ten seconds.</p></details>
-        <details class="faq"><summary>"Your node is still syncing"</summary><p>The node must catch up with the network before it can mine. Leave it running and check <code>quidpay-cli getblockchaininfo</code>.</p></details>
-        <details class="faq"><summary>"Wallet file not specified" or "Requested wallet does not exist"</summary><p>Load the wallet with <code>quidpay-cli loadwallet main</code>.</p></details>
-        <details class="faq"><summary>My computer is slow while mining</summary><p>Stop with Ctrl+C and start again with fewer threads.</p></details>
-        <details class="faq"><summary>Can I use a GPU or a pool?</summary><p>Quidpay is designed for CPUs. Its yespower settings are unique to Quidpay, so general-purpose miners need Quidpay support before they work. A public pool is not available yet.</p></details>
+        <details class="faq"><summary>"Your node is still syncing or has no connections yet"</summary><p>Leave it running. The miner starts by itself when the node has caught up. Check your internet connection if it stays like this for more than an hour.</p></details>
+        <details class="faq"><summary>"The network has not launched yet"</summary><p>You are early. Leave it running; mining starts by itself at the launch time. Make sure your computer's clock is right.</p></details>
+        <details class="faq"><summary>"The node did not start"</summary><p>If the Quidpay wallet program is open, close it and start the miner again.</p></details>
+        <details class="faq"><summary>"Cannot find quidpay-cli"</summary><p>Run the miner from inside the unpacked Quidpay folder (step A4, B8 or C8).</p></details>
+        <details class="faq"><summary>"work queue depth exceeded"</summary><p>Stop the miner, stop the node (the last step of your section), and start the miner again.</p></details>
+        <details class="faq"><summary>"running scripts is disabled on this system" (Windows)</summary><p>Start the miner with <code>.\quidpay-mine.cmd</code>, not with the <code>.ps1</code> file.</p></details>
+        <details class="faq"><summary>Nothing is printed for a long time</summary><p>That is normal. A line appears when you find a block, and a short "still mining" line every ten minutes.</p></details>
+        <details class="faq"><summary>The computer is slow while mining</summary><p>Stop with Ctrl+C and start again with a smaller number of threads.</p></details>
+        <details class="faq"><summary>Antivirus removes or blocks the files</summary><p>Check the download against <code>SHA256SUMS</code> (step A2, B6 or C6). If it matches, add the Quidpay folder as an exception in your antivirus.</p></details>
+        <details class="faq"><summary>Can I use a graphics card or a pool?</summary><p>Quidpay is made for ordinary processors. A public pool is not available yet.</p></details>
 
         <h2 id="safety">Protect your coins</h2>
         <ul>
-          <li>Only run software from this website or the official source code, and check published checksums.</li>
-          <li>Never share your wallet file, wallet password or private keys. Nobody from Quidpay will ever ask for them.</li>
+          <li>Only download Quidpay from <a href="https://quidpay.org">https://quidpay.org</a> or <a href="https://github.com/Veylorahlab/QQUID">https://github.com/Veylorahlab/QQUID</a>, and check the download against <code>SHA256SUMS</code>.</li>
+          <li>Never share your wallet file, your wallet password or your private keys. Nobody from Quidpay will ever ask for them.</li>
+          <li>Back up your wallet after you set the password, and again now and then. Keep the backup away from your computer.</li>
           <li>Quidpay addresses only work on the Quidpay network. Do not send QPAY to an address from another coin.</li>
           <li>Mining uses electricity and makes your computer warm. Keep it well ventilated.</li>
         </ul>
@@ -227,6 +328,12 @@
         <a href="whitepaper.html">Whitepaper</a>
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
+      </div>
+      <div>
+        <h4>Official channels</h4>
+        <a href="https://quidpay.org">quidpay.org</a>
+        <a href="https://t.me/Veylorah" rel="noopener">Telegram</a>
+        <a href="https://github.com/Veylorahlab/QQUID" rel="noopener">GitHub</a>
       </div>
       <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>

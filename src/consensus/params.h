@@ -167,6 +167,17 @@ struct Params {
     /** Quidpay fair launch: a block at height 1 or above is invalid when its
      *  timestamp is earlier than this (seconds since the epoch). 0 means no rule. */
     int64_t nLaunchTime{0};
+    /** Quidpay: only the stronger signature schemes may be used for new keys.
+     *  Falcon-512 and ML-DSA-44 (NIST categories 1 and 2) are left out. */
+    bool fPQStrongSchemesOnly{false};
+    /** Quidpay: wallets on this network issue only bech32pq addresses, for
+     *  receiving and for change. Wallet behaviour, not a consensus rule: the
+     *  older address types stay valid to pay to and to spend from. */
+    bool fPQAddressesOnly{false};
+    /** Quidpay: a new ML-DSA or Falcon bech32pq address, for receiving or for
+     *  change, also accepts an SLH-DSA recovery key derived from the same
+     *  wallet seed. Wallet behaviour, not a consensus rule. */
+    bool fPQRecoveryKeys{false};
     /** Quidpay fair launch: the subsidy of heights 1..nSubsidySlowStartBlocks
      *  rises in equal steps up to the full subsidy. 0 means no slow start. */
     int nSubsidySlowStartBlocks{0};

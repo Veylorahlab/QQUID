@@ -241,7 +241,7 @@ BOOST_FIXTURE_TEST_CASE(reload_wallet_preserves_descriptor_lookup_for_historical
         const auto policy = wallet->GetPQHDPolicy();
         BOOST_REQUIRE(policy);
         expected_scheme_prefix = policy->default_receive_scheme;
-        dest = *Assert(wallet->GetNewDestination(OutputType::BECH32, "reload-probe"));
+        dest = *Assert(wallet->GetNewDestination(OutputType::BECH32PQ, "reload-probe"));
     }
 
     auto database_copy = DuplicateMockDatabase(wallet->GetDatabase());
@@ -666,13 +666,15 @@ BOOST_FIXTURE_TEST_CASE(BasicOutputTypesTest, ListCoinsTest)
     // We will create a self transfer for each of the OutputTypes and
     // verify it is put in the correct bucket after running GetAvailablecoins
     //
-    // For each OutputType, We expect 2 UTXOs in our wallet following the self transfer:
-    //   1. One UTXO as the recipient
-    //   2. One UTXO from the change, due to payment address matching logic
+    // Each self transfer adds 2 UTXOs to our wallet:
+    //   1. One UTXO as the recipient, of the requested type
+    //   2. One UTXO from the change. Quidpay keeps change on the default
+    //      bech32pq type, whatever the type of the payment address.
 
     for (const auto& out_type : OUTPUT_TYPES) {
         if (out_type == OutputType::UNKNOWN) continue;
-        expected_coins_sizes[out_type] = 2U;
+        expected_coins_sizes[out_type] += 1U;
+        expected_coins_sizes[OutputType::BECH32PQ] += 1U;
         TestCoinsResult(*this, out_type, 1 * COIN, expected_coins_sizes);
     }
 }

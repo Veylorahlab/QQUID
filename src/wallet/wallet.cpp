@@ -1110,6 +1110,32 @@ void CWallet::SetSpentKeyState(WalletBatch& batch, const Txid& hash, unsigned in
     }
 }
 
+std::map<CTxDestination, CWallet::AddressUse> CWallet::GetAddressUse(const std::set<CTxDestination>& destinations) const
+{
+    AssertLockHeld(cs_wallet);
+    std::map<CScript, CTxDestination> scripts;
+    for (const CTxDestination& dest : destinations) {
+        if (IsValidDestination(dest)) scripts.emplace(GetScriptForDestination(dest), dest);
+    }
+    std::map<CTxDestination, AddressUse> result;
+    if (scripts.empty()) return result;
+    for (const auto& [txid, wtx] : mapWallet) {
+        if (wtx.isAbandoned() || wtx.isBlockConflicted() || wtx.isMempoolConflicted()) continue;
+        for (uint32_t n = 0; n < wtx.tx->vout.size(); ++n) {
+            const auto it{scripts.find(wtx.tx->vout[n].scriptPubKey)};
+            if (it == scripts.end()) continue;
+            if (IsMine(it->second)) {
+                AddressUse& use{result[it->second]};
+                use.received = true;
+                if (IsSpent(COutPoint{txid, n})) use.spent_from = true;
+            } else if (IsFromMe(*wtx.tx)) {
+                result[it->second].paid = true;
+            }
+        }
+    }
+    return result;
+}
+
 bool CWallet::IsSpentKey(const CScript& scriptPubKey) const
 {
     AssertLockHeld(cs_wallet);
@@ -2325,15 +2351,17 @@ std::optional<uint64_t> ParsePQSchemeName(std::string_view input)
     if (normalized == "slhdsa128s" || normalized == "slhdsashake128s" || normalized == "slhdsa") {
         return static_cast<uint64_t>(pq::SchemeId::SLHDSA_128S);
     }
+    if (normalized == "slhdsa192s" || normalized == "slhdsashake192s") return static_cast<uint64_t>(pq::SchemeId::SLHDSA_192S);
+    if (normalized == "slhdsa256s" || normalized == "slhdsashake256s") return static_cast<uint64_t>(pq::SchemeId::SLHDSA_256S);
     return std::nullopt;
 }
 
 uint8_t CWallet::DefaultSchemeForNewPolicy() const
 {
     if (m_default_scheme_override) return *m_default_scheme_override;
-    // ML-DSA-87 is only unavailable before the PQ rule era, which exists only on
-    // regtest with -auxpowactivationheight.
-    return pq::IsSchemeAllowedAtHeight(pq::SchemeId::MLDSA_87, Params().GetConsensus(), GetTargetHeightForOutputs())
+    // The default scheme is only unavailable before the PQ rule era, which
+    // exists only on regtest with -auxpowactivationheight.
+    return pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(pq::kDefaultWalletSchemePrefix), Params().GetConsensus(), GetTargetHeightForOutputs())
         ? pq::kDefaultWalletSchemePrefix
         : pq::kSchemePrefixFalcon512;
 }
@@ -2892,6 +2920,12 @@ SigningResult CWallet::SignMessage(const std::string& message, const PKHash& pkh
 
 OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& change_type, const std::vector<CRecipient>& vecSend) const
 {
+    // Quidpay: on networks that issue only bech32pq addresses, change goes
+    // there whatever was asked for.
+    if (Params().GetConsensus().fPQAddressesOnly) {
+        return OutputType::BECH32PQ;
+    }
+
     // If -changetype is specified, always use that change type.
     if (change_type) {
         return *change_type;
@@ -2900,6 +2934,14 @@ OutputType CWallet::TransactionChangeType(const std::optional<OutputType>& chang
     // if m_default_address_type is legacy, use legacy address as change.
     if (m_default_address_type == OutputType::LEGACY) {
         return OutputType::LEGACY;
+    }
+
+    // Quidpay: a wallet whose default is the quantum-resistant address type
+    // keeps its change there, whatever address types the recipients use.
+    // Matching the recipient's type would put change behind a 160-bit hash.
+    if (DefaultAddressTypeForTarget() == OutputType::BECH32PQ &&
+        GetScriptPubKeyMan(OutputType::BECH32PQ, /*internal=*/true)) {
+        return OutputType::BECH32PQ;
     }
 
     bool any_wpkh{false};
@@ -3225,6 +3267,7 @@ util::Result<CTxDestination> CWallet::GetNewDestination(const OutputType type, c
 }
 
 static std::optional<bilingual_str> SchemeOverrideError(std::optional<uint8_t> scheme_override,
+                                                       OutputType type,
                                                        const Consensus::Params& params,
                                                        int target_height)
 {
@@ -3236,6 +3279,9 @@ static std::optional<bilingual_str> SchemeOverrideError(std::optional<uint8_t> s
     if (!pq::IsSchemeAllowedAtHeight(scheme->id, params, target_height)) {
         return strprintf(_("Scheme %s is not allowed before auxpow activation (height %d)."),
                          scheme->name, params.nPQRulesStartHeight);
+    }
+    if (type != OutputType::BECH32PQ && pq::IsLargeSignatureScheme(scheme->prefix)) {
+        return strprintf(_("Scheme %s can only be used with bech32pq addresses."), scheme->name);
     }
     return std::nullopt;
 }
@@ -3250,15 +3296,99 @@ static std::optional<bilingual_str> OutputTypePolicyError(OutputType type,
                      FormatOutputType(type), params.nPQRulesStartHeight);
 }
 
+/** Networks that set fPQAddressesOnly issue no address behind a 160-bit or
+ *  256-bit hash, even when one is asked for by name. */
+static std::optional<bilingual_str> OldAddressTypeError(OutputType type, const Consensus::Params& params)
+{
+    if (!params.fPQAddressesOnly || type == OutputType::BECH32PQ) return std::nullopt;
+    return strprintf(_("%s addresses are not available on this network. Use the default address type (%s)."),
+                     FormatOutputType(type), FormatOutputType(OutputType::BECH32PQ));
+}
+
+util::Result<CTxDestination> CWallet::GetNewTwoKeyDestination(uint8_t choice, const std::string& label)
+{
+    AssertLockHeld(cs_wallet);
+    const bool vault{choice == ADDRESS_CHOICE_VAULT};
+    if (!vault && choice != ADDRESS_CHOICE_RECOVERY) return util::Error{_("Unknown address choice.")};
+    // Vault: 2-of-2 of ML-DSA-87 and SLH-DSA, under account 0. Recovery:
+    // 1-of-2 of ML-DSA-65 and SLH-DSA, see PQHDRecoveryDescriptor(). No key is
+    // shared between two kinds of script.
+    const uint8_t first_scheme{vault ? pq::kSchemePrefixMLDSA87 : pq::kSchemePrefixMLDSA65};
+    const uint8_t second_scheme{pq::kSchemePrefixSLHDSA128S};
+
+    if (!IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) || IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) ||
+        IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
+        return util::Error{_("This address type needs a wallet that holds its own seed.")};
+    }
+    const auto policy{GetPQHDPolicy()};
+    if (!policy || policy->default_seed_id.IsNull() || !HavePQHDSeed(policy->default_seed_id)) {
+        return util::Error{_("This wallet has no seed to derive the address from.")};
+    }
+    const Consensus::Params& consensus{Params().GetConsensus()};
+    const int target_height{GetTargetHeightForOutputs()};
+    for (const uint8_t scheme : {first_scheme, second_scheme}) {
+        if (!pq::IsSchemeAllowedAtHeight(static_cast<pq::SchemeId>(scheme), consensus, target_height)) {
+            return util::Error{_("This address type is not available at this height.")};
+        }
+    }
+    if (IsLocked()) {
+        return util::Error{_("Unlock the wallet to create this kind of address.")};
+    }
+
+    const std::string seed{policy->default_seed_id.ToString()};
+    const uint32_t coin{Params().PQHDCoinType()};
+    const std::string descriptor{vault ? strprintf("wsh512(multi(2,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h,pqhd(%s)/%uh/%uh/%uh/0h/0h/*h))",
+                                                   seed, pqhd::PURPOSE_GENERIC, coin, unsigned{first_scheme},
+                                                   seed, pqhd::PURPOSE_GENERIC, coin, unsigned{second_scheme}) :
+                                         PQHDRecoveryDescriptor(policy->default_seed_id, first_scheme, /*internal=*/false)};
+    FlatSigningProvider keys;
+    std::string error;
+    auto parsed{Parse(descriptor, keys, error, /*require_checksum=*/false)};
+    if (parsed.size() != 1) {
+        return util::Error{Untranslated(strprintf("Could not build the descriptor: %s", error))};
+    }
+    // The range is filled by the first top-up, which knows how slow these keys are.
+    WalletDescriptor w_desc(std::move(parsed.at(0)), GetTime(), 0, 0, 0);
+
+    DescriptorScriptPubKeyMan* manager{GetDescriptorScriptPubKeyMan(w_desc)};
+    if (!manager) {
+        const bool committed{RunWithinTxn(GetDatabase(), "two-key descriptor", [&](WalletBatch& batch) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet) {
+            auto added{AddWalletDescriptor(w_desc, keys, /*label=*/"", /*internal=*/false, &batch)};
+            if (!added) {
+                error = util::ErrorString(added).original;
+                return false;
+            }
+            manager = &added->get();
+            return true;
+        })};
+        if (!committed || !manager) {
+            return util::Error{Untranslated(strprintf("Could not add the descriptor: %s", error))};
+        }
+    }
+
+    auto dest{manager->GetNewDestination(OutputType::BECH32PQ)};
+    if (dest) SetAddressBook(*dest, label, AddressPurpose::RECEIVE);
+    return dest;
+}
+
 util::Result<CTxDestination> CWallet::GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override)
 {
     LOCK(cs_wallet);
+    if (auto old_type_error = OldAddressTypeError(type, Params().GetConsensus())) {
+        return util::Error{*old_type_error};
+    }
+    if (scheme_override && (*scheme_override == ADDRESS_CHOICE_VAULT || *scheme_override == ADDRESS_CHOICE_RECOVERY)) {
+        if (type != OutputType::BECH32PQ) {
+            return util::Error{_("Vault and recovery addresses are bech32pq addresses.")};
+        }
+        return GetNewTwoKeyDestination(*scheme_override, label);
+    }
     auto spk_man = GetScriptPubKeyMan(type, /*internal=*/false, scheme_override);
     if (!spk_man) {
         if (auto type_error = OutputTypePolicyError(type, Params().GetConsensus(), GetTargetHeightForOutputs())) {
             return util::Error{*type_error};
         }
-        if (auto scheme_error = SchemeOverrideError(scheme_override, Params().GetConsensus(), GetTargetHeightForOutputs())) {
+        if (auto scheme_error = SchemeOverrideError(scheme_override, type, Params().GetConsensus(), GetTargetHeightForOutputs())) {
             return util::Error{*scheme_error};
         }
         return util::Error{strprintf(_("Error: No %s addresses available."), FormatOutputType(type))};
@@ -3280,6 +3410,9 @@ util::Result<CTxDestination> CWallet::GetNewChangeDestination(const OutputType t
 util::Result<CTxDestination> CWallet::GetNewChangeDestination(const OutputType type, std::optional<uint8_t> scheme_override)
 {
     LOCK(cs_wallet);
+    if (auto old_type_error = OldAddressTypeError(type, Params().GetConsensus())) {
+        return util::Error{*old_type_error};
+    }
 
     ReserveDestination reservedest(this, type, scheme_override);
     auto op_dest = reservedest.GetReservedDestination(true);
@@ -3350,7 +3483,7 @@ util::Result<CTxDestination> ReserveDestination::GetReservedDestination(bool int
         if (auto type_error = OutputTypePolicyError(type, Params().GetConsensus(), pwallet->GetTargetHeightForOutputs())) {
             return util::Error{*type_error};
         }
-        if (auto scheme_error = SchemeOverrideError(m_scheme_override, Params().GetConsensus(), pwallet->GetTargetHeightForOutputs())) {
+        if (auto scheme_error = SchemeOverrideError(m_scheme_override, type, Params().GetConsensus(), pwallet->GetTargetHeightForOutputs())) {
             return util::Error{*scheme_error};
         }
         return util::Error{strprintf(_("Error: No %s addresses available."), FormatOutputType(type))};
@@ -3813,6 +3946,9 @@ std::shared_ptr<CWallet> CWallet::Create(WalletContext& context, const std::stri
 
         walletInstance->m_min_fee = CFeeRate{min_tx_fee.value()};
     }
+
+    walletInstance->m_spend_with_recovery_keys = args.GetBoolArg("-spendwithrecoverykeys", DEFAULT_SPEND_WITH_RECOVERY_KEYS);
+    walletInstance->m_fewest_inputs = args.GetBoolArg("-fewestinputs", DEFAULT_FEWEST_INPUTS);
 
     if (const auto arg{args.GetArg("-maxapsfee")}) {
         const std::string& max_aps_fee{*arg};
@@ -4298,6 +4434,7 @@ DescriptorScriptPubKeyMan* CWallet::FindPQHDDescriptorForPath(const OutputType& 
     AssertLockHeld(cs_wallet);
 
     const uint32_t scheme_u32 = scheme_prefix;
+    const bool with_recovery_key{type == OutputType::BECH32PQ && SchemeUsesRecoveryKey(scheme_prefix, Params().GetConsensus())};
     auto matches = [&](DescriptorScriptPubKeyMan* desc_spk_man) -> bool {
         if (desc_spk_man == nullptr) return false;
         WalletDescriptor wallet_desc;
@@ -4308,6 +4445,11 @@ DescriptorScriptPubKeyMan* CWallet::FindPQHDDescriptorForPath(const OutputType& 
         if (!wallet_desc.descriptor) return false;
         const auto out_type = wallet_desc.descriptor->GetOutputType();
         if (!out_type || *out_type != type) return false;
+        if (with_recovery_key) {
+            const auto main{GetRecoveryDescriptorMainPath(*wallet_desc.descriptor)};
+            return main && main->seed_id == seed_id && (main->path[2] & 0x7FFFFFFFUL) == scheme_u32 &&
+                   (main->path[4] & 0x7FFFFFFFUL) == (internal ? 1U : 0U);
+        }
         const auto info = wallet_desc.descriptor->GetPQHDKeyPathInfo();
         if (!info || !info->is_range) return false;
         if (info->seed_id != seed_id) return false;
@@ -4471,6 +4613,8 @@ PQHDResult<bool> CWallet::SyncActiveScriptPubKeyMansWithPQHDPolicy(WalletBatch& 
                     continue;
                 }
             }
+            // The larger SLH-DSA sets exist only as bech32pq addresses.
+            if (type != OutputType::BECH32PQ && pq::IsLargeSignatureScheme(scheme_prefix)) continue;
             DescriptorScriptPubKeyMan* desired = FindPQHDDescriptorForPath(type, internal, seed_id, scheme_prefix);
             // Keep existing policy bindings even below activation. Do not
             // generate a missing ineligible descriptor; issuance remains gated.
@@ -4528,16 +4672,25 @@ ScriptPubKeyMan* CWallet::GetScriptPubKeyMan(const OutputType& type, bool intern
     return it->second;
 }
 
+std::optional<uint8_t> CWallet::RecoveryModeScheme(OutputType type) const
+{
+    // Coins moved with a recovery key must not go back to an ML-DSA address.
+    if (!m_spend_with_recovery_keys || type != OutputType::BECH32PQ) return std::nullopt;
+    return pq::kSLHDSA128SInfo.prefix;
+}
+
 std::optional<CScript> CWallet::GetChangeScriptForPreview(OutputType type, std::optional<uint8_t> scheme_override) const
 {
     AssertLockHeld(cs_wallet);
     if (OutputTypePolicyError(type, Params().GetConsensus(), GetTargetHeightForOutputs())) return {};
+    if (!scheme_override && m_pqhd_policy) scheme_override = RecoveryModeScheme(type);
     ScriptPubKeyMan* manager = scheme_override ? nullptr : GetScriptPubKeyMan(type, /*internal=*/true);
     if (!manager) {
         if (!m_pqhd_policy) return {};
         const uint8_t scheme = scheme_override.value_or(m_pqhd_policy->default_change_scheme);
         const auto* info = pq::SchemeFromPrefix(scheme);
         if (!info || !pq::IsSchemeAllowedAtHeight(info->id, Params().GetConsensus(), GetTargetHeightForOutputs())) return {};
+        if (type != OutputType::BECH32PQ && pq::IsLargeSignatureScheme(scheme)) return {};
         manager = FindPQHDDescriptorForPath(type, /*internal=*/true, m_pqhd_policy->default_change_seed_id, scheme);
     }
     auto* descriptor = dynamic_cast<DescriptorScriptPubKeyMan*>(manager);
@@ -4555,6 +4708,7 @@ ScriptPubKeyMan* CWallet::GetScriptPubKeyMan(const OutputType& type, bool intern
     AssertLockHeld(cs_wallet);
     const int target_height = GetTargetHeightForOutputs();
 
+    if (!scheme_override && m_pqhd_policy) scheme_override = RecoveryModeScheme(type);
     if (!scheme_override) {
         // Respect explicit active imports. If this output type has no binding
         // (for example, it just became eligible after activation), use policy
@@ -4582,6 +4736,9 @@ ScriptPubKeyMan* CWallet::GetScriptPubKeyMan(const OutputType& type, bool intern
     }
 
     if (!pq::IsSchemeAllowedAtHeight(scheme->id, Params().GetConsensus(), target_height)) {
+        return nullptr;
+    }
+    if (type != OutputType::BECH32PQ && pq::IsLargeSignatureScheme(scheme->prefix)) {
         return nullptr;
     }
 

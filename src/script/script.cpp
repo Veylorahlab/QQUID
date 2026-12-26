@@ -237,7 +237,11 @@ bool CScript::IsWitnessProgram(int& version, std::vector<unsigned char>& program
         if (program.size() >= 2 && program.size() <= 40) {
             return true;
         }
-        if (version == 1 && program.size() == 64) {
+        // Quidpay: a 64-byte program is a witness program for every version
+        // from 1 up. Version 1 is the SHA-512 script hash in use; versions 2
+        // to 16 are reserved, so that a later soft fork can define new output
+        // types that commit with a 512-bit hash.
+        if (version >= 1 && program.size() == 64) {
             return true;
         }
     }

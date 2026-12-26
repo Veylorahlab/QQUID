@@ -10,7 +10,7 @@ described in `doc/quidpay.md` and in `src/script/interpreter.h`.
 Each input may spend a budget of `S + 8000`, where `S` is the size in bytes of
 its scriptSig and witness. Every signature check that is actually run costs the
 size of the public key (2,592 for ML-DSA-87), or a fixed larger weight for
-SLH-DSA. A check that repeats an earlier one in the same input (same signature,
+SLH-DSA: 4,000 for the 128s set and 8,000 for the 192s and 256s sets. A check that repeats an earlier one in the same input (same signature,
 key, script code and version) reuses the earlier result and costs nothing. The
 budget was left unchanged after review so that ordinary multisig spends keep
 working.
@@ -34,6 +34,14 @@ working.
 | --- | --- |
 | ML-DSA-87 | 0.26 to 0.47 ms |
 | SLH-DSA-SHAKE-128s | 0.70 to 1.29 ms |
+
+SLH-DSA-192s and -256s checks were measured on another shared machine, with
+ranges as wide as this over repeated runs: 1.05 to 2.1 ms for 128s, 1.9 to 2.9 ms
+for 192s and 2.3 to 4.0 ms for 256s. A steadier comparison is the number of hash
+calls in one check, on average about 2,080, 3,000 and 4,400: 1.4 times as many
+for 192s as for 128s, and 2.1 times as many for 256s. The weight of 8,000 is twice
+that of 128s, so a hostile block of either set takes about as long as one of 128s
+checks. The block figures below were not measured again for them.
 
 ## Ordinary spends: every signature different
 

@@ -8,6 +8,11 @@
 
 #include <validation.h>
 
+#include <sigagg/commitment.h>
+#ifdef ENABLE_SIGAGG
+#include <sigagg/block.h>
+#endif
+
 #include <arith_uint256.h>
 #include <chain.h>
 #include <checkqueue.h>
@@ -278,14 +283,16 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
 }
 
 // Returns the script flags which should be checked for a given block
-static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
 
 static constexpr unsigned int AUXPOW_SCRIPT_FLAGS{SCRIPT_VERIFY_PQ_STRICT | SCRIPT_VERIFY_WITNESS_V1_512 | SCRIPT_VERIFY_SHA512};
 static constexpr unsigned int NONMALLEABLE_SCRIPT_FLAGS{SCRIPT_VERIFY_SIGPUSHONLY | SCRIPT_VERIFY_MINIMALDATA | SCRIPT_VERIFY_CLEANSTACK};
 
 static unsigned int GetAuxpowScriptFlags(int height, const Consensus::Params& params)
 {
-    return height >= params.nPQRulesStartHeight ? AUXPOW_SCRIPT_FLAGS : 0;
+    if (height < params.nPQRulesStartHeight) return 0;
+    unsigned int flags{AUXPOW_SCRIPT_FLAGS};
+    if (params.fPQStrongSchemesOnly) flags |= SCRIPT_VERIFY_PQ_STRONG_SCHEMES;
+    return flags;
 }
 
 static unsigned int GetScriptSigRuleFlags(int height, const Consensus::Params& params)
@@ -297,7 +304,7 @@ static unsigned int GetMempoolScriptFlags(const CBlockIndex& tip, const Chainsta
 {
     // Mempool transactions target the next block, so height-activated rules use
     // tip height + 1.
-    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~AUXPOW_SCRIPT_FLAGS) |
+    unsigned int flags{(GetBlockScriptFlags(tip, chainman) & ~(AUXPOW_SCRIPT_FLAGS | SCRIPT_VERIFY_PQ_STRONG_SCHEMES)) |
                        GetAuxpowScriptFlags(tip.nHeight + 1, chainman.GetConsensus())};
     // CLEANSTACK requires P2SH and WITNESS.
     if ((flags & SCRIPT_VERIFY_P2SH) && (flags & SCRIPT_VERIFY_WITNESS)) {
@@ -2397,7 +2404,7 @@ DisconnectResult Chainstate::DisconnectBlock(const CBlock& block, const CBlockIn
     return fClean ? DISCONNECT_OK : DISCONNECT_UNCLEAN;
 }
 
-static unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman)
+unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman)
 {
     const Consensus::Params& consensusparams = chainman.GetConsensus();
 
@@ -2667,6 +2674,14 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     std::optional<CCheckQueueControl<CScriptCheck>> control;
     if (auto& queue = m_chainman.GetCheckQueue(); queue.HasThreads() && fScriptChecks) control.emplace(queue);
 
+    // A proved block may carry short forms in place of ML-DSA signatures. The
+    // scripts of transactions that may hold them are checked after the loop,
+    // from the spent outputs in the undo data, together with the proof.
+    const int proof_commitment{sigagg::GetProofCommitmentIndex(*block.vtx[0])};
+    const bool proved_block{proof_commitment >= 0};
+    std::vector<bool> proof_txs;
+    if (proved_block) proof_txs.reserve(block.vtx.size());
+
     std::vector<int> prevheights;
     CAmount nFees = 0;
     int nInputs = 0;
@@ -2722,7 +2737,11 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
             break;
         }
 
-        if (!tx.IsCoinBase() && fScriptChecks)
+        // In a proved block, transactions that may hold short forms are
+        // checked after the loop, with the proof; the others as usual.
+        const bool deferred_to_proof{proved_block && !tx.IsCoinBase() && sigagg::MayHoldShortForms(tx)};
+        if (proved_block) proof_txs.push_back(deferred_to_proof);
+        if (!tx.IsCoinBase() && fScriptChecks && !deferred_to_proof)
         {
             bool fCacheResults = fJustCheck; /* Don't cache results if we're actually connecting blocks (still consult the cache, though) */
             bool tx_ok;
@@ -2770,6 +2789,17 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
         if (parallel_result.has_value() && state.IsValid()) {
             state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, strprintf("block-script-verify-flag-failed (%s)", ScriptErrorString(parallel_result->first)), parallel_result->second);
         }
+    }
+    if (proved_block && fScriptChecks && state.IsValid()) {
+#ifdef ENABLE_SIGAGG
+        std::string error;
+        const auto& cb_witness{block.vtx[0]->vin[0].scriptWitness.stack};
+        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs)) {
+            state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-proof", error);
+        }
+#else
+        state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-unsupported", "this build cannot check proved blocks");
+#endif
     }
     if (!state.IsValid()) {
         LogInfo("Block validation error: %s", state.ToString());
@@ -3155,7 +3185,16 @@ bool Chainstate::DisconnectTip(BlockValidationState& state, DisconnectedBlockTra
     if (disconnectpool && m_mempool) {
         // Save transactions to re-add to mempool at end of reorg. If any entries are evicted for
         // exceeding memory limits, remove them and their descendants from the mempool.
-        for (auto&& evicted_tx : disconnectpool->AddTransactionsFromBlock(block.vtx)) {
+        // A proved block's transactions with short forms go back in their
+        // full-signature versions where those were kept.
+        std::vector<CTransactionRef> vtx{block.vtx};
+        for (auto& tx : vtx) {
+            if (auto it{m_full_witness_txs.find(tx->GetHash())}; it != m_full_witness_txs.end()) {
+                tx = it->second.second;
+                m_full_witness_txs.erase(it);
+            }
+        }
+        for (auto&& evicted_tx : disconnectpool->AddTransactionsFromBlock(vtx)) {
             m_mempool->removeRecursive(*evicted_tx, MemPoolRemovalReason::REORG);
         }
     }
@@ -3287,6 +3326,18 @@ bool Chainstate::ConnectTip(
              Ticks<MillisecondsDouble>(m_chainman.time_chainstate) / m_chainman.num_blocks_total);
     // Remove conflicting transactions from the mempool.;
     if (m_mempool) {
+        // Keep full-signature versions of a proved block's transactions with
+        // short forms, for a reorg (see m_full_witness_txs), for 10 blocks.
+        static constexpr int FULL_WITNESS_KEEP_BLOCKS{10};
+        std::erase_if(m_full_witness_txs, [&](const auto& e) { return e.second.first <= pindexNew->nHeight - FULL_WITNESS_KEEP_BLOCKS; });
+        if (sigagg::GetProofCommitmentIndex(*block_to_connect->vtx[0]) >= 0) {
+            for (const auto& tx : block_to_connect->vtx) {
+                if (tx->IsCoinBase() || !sigagg::MayHoldShortForms(*tx)) continue;
+                if (auto full{m_mempool->get(tx->GetHash())}; full && full->GetWitnessHash() != tx->GetWitnessHash()) {
+                    m_full_witness_txs[tx->GetHash()] = {pindexNew->nHeight, full};
+                }
+            }
+        }
         m_mempool->removeForBlock(block_to_connect->vtx, pindexNew->nHeight);
         disconnectpool.removeForBlock(block_to_connect->vtx);
     }
@@ -4233,11 +4284,23 @@ static bool CheckWitnessMalleation(const CBlock& block, bool expect_witness_comm
             assert(!block.vtx.empty() && !block.vtx[0]->vin.empty());
             const auto& witness_stack{block.vtx[0]->vin[0].scriptWitness.stack};
 
-            if (witness_stack.size() != 1 || witness_stack[0].size() != 32) {
+            // Quidpay (research): a proved block carries its aggregate signature
+            // proof as a second coinbase witness item, committed by its hash in
+            // a coinbase output (see sigagg/commitment.h).
+            const int proofpos{sigagg::GetProofCommitmentIndex(*block.vtx[0])};
+            if (proofpos == sigagg::SEVERAL_PROOF_COMMITMENTS) {
+                return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-commitments", "more than one proof commitment");
+            }
+            const size_t expected_items{proofpos == sigagg::NO_PROOF_COMMITMENT ? 1u : 2u};
+            if (witness_stack.size() != expected_items || witness_stack[0].size() != 32) {
                 return state.Invalid(
                     /*result=*/BlockValidationResult::BLOCK_MUTATED,
                     /*reject_reason=*/"bad-witness-nonce-size",
                     /*debug_message=*/strprintf("%s : invalid witness reserved value size", __func__));
+            }
+            if (proofpos != sigagg::NO_PROOF_COMMITMENT &&
+                !sigagg::ProofMatchesCommitment(block.vtx[0]->vout[proofpos].scriptPubKey, witness_stack[1])) {
+                return state.Invalid(BlockValidationResult::BLOCK_MUTATED, "bad-sigagg-proof-hash", "proof does not match its commitment");
             }
 
             // The malleation check is ignored; as the transaction tree itself
@@ -4256,6 +4319,10 @@ static bool CheckWitnessMalleation(const CBlock& block, bool expect_witness_comm
             block.m_checked_witness_commitment = true;
             return true;
         }
+    }
+
+    if (!block.vtx.empty() && sigagg::GetProofCommitmentIndex(*block.vtx[0]) != sigagg::NO_PROOF_COMMITMENT) {
+        return state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-no-witness", "proof commitment without a witness commitment");
     }
 
     // No witness data is allowed in blocks that don't commit to witness data, as this would otherwise leave room for spam

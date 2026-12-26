@@ -59,15 +59,6 @@ int getConfTargetForIndex(int index) {
 
 namespace {
 
-constexpr std::array<const pq::SchemeInfo*, 6> kSchemeOptions{
-    &pq::kFalcon512Info,
-    &pq::kFalcon1024Info,
-    &pq::kMLDSA44Info,
-    &pq::kMLDSA65Info,
-    &pq::kMLDSA87Info,
-    &pq::kSLHDSA128SInfo,
-};
-
 QString WalletDefaultSchemeLabel(std::optional<uint8_t> scheme_prefix)
 {
     if (scheme_prefix) {
@@ -83,7 +74,9 @@ void PopulateChangeSchemeCombo(QComboBox* combo, std::optional<uint8_t> default_
     if (!combo) return;
     combo->clear();
     combo->addItem(WalletDefaultSchemeLabel(default_scheme), QVariant());
-    for (const auto* scheme : kSchemeOptions) {
+    for (const auto* scheme : pq::kKnownSchemes) {
+        // Schemes this network does not accept are not offered.
+        if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(scheme->prefix)) continue;
         combo->addItem(QString::fromLatin1(scheme->name), static_cast<int>(scheme->prefix));
     }
     combo->setCurrentIndex(0);
@@ -404,6 +397,15 @@ bool SendCoinsDialog::PrepareSendText(QString& question_string, QString& informa
         question_string.append(tr("Please, review your transaction."));
     }
     question_string.append("</span>%1");
+
+    // Say so when an address was used before.
+    std::vector<CTxDestination> destinations;
+    for (const SendCoinsRecipient& rcp : m_current_transaction->getRecipients()) {
+        destinations.push_back(DecodeDestination(rcp.address.toStdString()));
+    }
+    for (const bilingual_str& warning : model->wallet().addressReuseWarnings(destinations)) {
+        question_string.append("<hr /><span style='color:#aa0000; font-size:10pt;'>" + tr("Warning: %1").arg(GUIUtil::HtmlEscape(warning.translated)) + "</span>");
+    }
 
     if(txFee > 0)
     {

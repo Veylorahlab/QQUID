@@ -1,0 +1,39 @@
+[package]
+name = "qsagg"
+version = "0.0.1"
+publish = false
+edition = "2024"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+p3-field="0.8"
+p3-goldilocks="0.8"
+p3-uni-stark="0.8"
+p3-batch-stark="0.8"
+p3-lookup="0.8"
+p3-keccak="0.8"
+p3-air="0.8"
+p3-matrix="0.8"
+p3-fri="0.8"
+p3-merkle-tree="0.8"
+p3-dft="0.8"
+p3-commit="0.8"
+p3-challenger="0.8"
+p3-symmetric="0.8"
+p3-maybe-rayon = "0.8"
+sha3 = "0.10"
+postcard = { version = "1.2.0", features = ["use-std"] }
+p3-security = "0.8"
+rand = "0.10.5"
+
+[features]
+# Several threads for proving. Off in sanitizer builds of the node, which
+# cannot see the threads' memory accesses.
+default = ["parallel"]
+parallel = ["p3-maybe-rayon/parallel"]
+
+[profile.release]
+opt-level = 3
+debug = 0

@@ -5,7 +5,6 @@
 
 #include <bench/bench.h>
 #include <consensus/validation.h>
-#include <crypto/sha256.h>
 #include <crypto/sha512.h>
 #include <key.h>
 #include <pq/pq_api.h>
@@ -14,6 +13,7 @@
 #include <pubkey.h>
 #include <script/interpreter.h>
 #include <script/script.h>
+#include <uint512.h>
 #include <test/util/transaction_utils.h>
 
 #include <array>
@@ -62,9 +62,10 @@ void Run(benchmark::Bench& bench, pq::SchemeId scheme, Shape shape)
 {
     const CKey key{MakeKey(scheme)};
     const CScript witness_script{AttackScript(key, shape)};
-    uint256 program;
-    CSHA256().Write(witness_script.data(), witness_script.size()).Finalize(program.begin());
-    const CScript script_pubkey{CScript() << OP_0 << ToByteVector(program)};
+    // Witness v1 (bech32pq), the only place where every scheme's signature fits.
+    uint512 program;
+    CSHA512().Write(witness_script.data(), witness_script.size()).Finalize(program.begin());
+    const CScript script_pubkey{CScript() << OP_1 << ToByteVector(program)};
     const CMutableTransaction credit{BuildCreditingTransaction(script_pubkey, 1)};
     CMutableTransaction spend{BuildSpendingTransaction(CScript(), CScriptWitness(), CTransaction(credit))};
 
@@ -75,14 +76,18 @@ void Run(benchmark::Bench& bench, pq::SchemeId scheme, Shape shape)
         if (op == OP_CODESEPARATOR) last = pc;
     }
     const CScript script_code(last, witness_script.end());
+    PrecomputedTransactionData txdata;
+    txdata.Init(spend, {credit.vout[0]}, /*force=*/true);
     std::vector<unsigned char> sig;
-    const bool signed_ok{key.Sign(SignatureHash(script_code, spend, 0, SIGHASH_ALL, credit.vout[0].nValue, SigVersion::WITNESS_V0), sig)};
+    uint512 sighash;
+    const bool hashed_ok{SignatureHash512(sighash, script_code, spend, 0, SIGHASH_ALL, credit.vout[0].nValue, &txdata)};
+    assert(hashed_ok);
+    const bool signed_ok{key.Sign512(sighash, sig)};
     assert(signed_ok);
     sig.push_back(static_cast<unsigned char>(SIGHASH_ALL));
     spend.vin[0].scriptWitness.stack = {sig, std::vector<unsigned char>(witness_script.begin(), witness_script.end())};
 
-    const unsigned int flags{SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_PQ_STRICT};
-    const PrecomputedTransactionData txdata{CTransaction{spend}};
+    const unsigned int flags{SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_PQ_STRICT | SCRIPT_VERIFY_WITNESS_V1_512};
     bench.run([&] {
         ScriptError err;
         const bool ok{VerifyScript(spend.vin[0].scriptSig, credit.vout[0].scriptPubKey, &spend.vin[0].scriptWitness, flags,
@@ -108,3 +113,5 @@ SIG_CHECK_BENCHES(MLDSA44, MLDSA_44)
 SIG_CHECK_BENCHES(MLDSA65, MLDSA_65)
 SIG_CHECK_BENCHES(MLDSA87, MLDSA_87)
 SIG_CHECK_BENCHES(SLHDSA128S, SLHDSA_128S)
+SIG_CHECK_BENCHES(SLHDSA192S, SLHDSA_192S)
+SIG_CHECK_BENCHES(SLHDSA256S, SLHDSA_256S)
