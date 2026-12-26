@@ -41,14 +41,14 @@ Future<WalletEngine> _engine() async {
   const net = QuidpayNetwork.mainnet;
   final chains = <String, List<WalletScript>>{};
   var n = 0;
-  for (final s in SigScheme.values) {
-    for (final c in [0, 1]) {
-      chains['${s.prefix}/$c'] = [
-        for (var i = 0; i < 3; i++) WalletScript(scheme: s, change: c, index: i, witnessScript: _fake(n++, 40))
+  for (final s in AddressKind.values) {
+    for (final c in [0, if (s.hasChange) 1]) {
+      chains['${s.id}/$c'] = [
+        for (var i = 0; i < 3; i++) WalletScript(kind: s, change: c, index: i, witnessScript: _fake(n++, 40))
       ];
     }
   }
-  final recv = chains['11/0']!, change = chains['11/1']!;
+  final recv = chains['1/0']!, change = chains['1/1']!;
   final external = Uint8List.fromList([0x51, 64, ..._fake(99, 64)]);
   final tx1 = Transaction(inputs: [TxIn(txid: 'ab' * 32, vout: 0)], outputs: [TxOut(250 * quidletsPerQpay, recv[0].scriptPubKey)]);
   final tx2 = Transaction(inputs: [TxIn(txid: '00' * 32, vout: 0xffffffff)], outputs: [TxOut(40 * quidletsPerQpay, recv[1].scriptPubKey)]);
@@ -69,6 +69,7 @@ Future<WalletEngine> _engine() async {
   final store = MemoryStore();
   await store.write(jsonEncode({
     'net': net.id,
+    'v': 2,
     'tip': 1300,
     'chains': chains.map((k, v) => MapEntry(k, [for (final s in v) s.toJson()])),
     'status': {for (final k in hist.keys) k: 'x'},

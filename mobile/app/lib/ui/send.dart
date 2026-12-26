@@ -226,9 +226,13 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           const SizedBox(height: 4),
           Text('${p.vsize} virtual bytes at ${p.feeRate} quidlet${p.feeRate == 1 ? '' : 's'} each',
               textAlign: TextAlign.right, style: const TextStyle(color: QpColors.muted, fontSize: 12)),
+          for (final w in p.warnings) ...[
+            const SizedBox(height: 10),
+            Text(w, style: const TextStyle(color: QpColors.gold, fontSize: 12.5)),
+          ],
           if (p.slowToSign) ...[
             const SizedBox(height: 10),
-            const Text('This payment uses long-term savings coins. Signing can take up to a minute on a phone.',
+            const Text('This payment uses savings or vault coins. Signing can take up to a minute on a phone.',
                 style: TextStyle(color: QpColors.gold, fontSize: 12.5)),
           ],
           if (_error != null) ...[

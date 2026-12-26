@@ -85,6 +85,7 @@ class PaymentPlan {
     required this.changeScript,
     required this.vsize,
     required this.feeRate,
+    this.warnings = const [],
   });
   final List<OwnedOutput> inputs;
   final Uint8List destination;
@@ -99,11 +100,19 @@ class PaymentPlan {
 
   int get total => amount + fee;
 
-  /// True when one of the coins uses the slow hash-based scheme.
-  bool get slowToSign => inputs.any((i) => i.script.scheme == SigScheme.slhdsa128s);
+  /// Things the user should read before confirming, such as an address that
+  /// was used before. Empty for an ordinary payment.
+  final List<String> warnings;
+
+  /// True when one of the coins needs a slow hash-based signature.
+  bool get slowToSign => inputs.any((i) => i.script.kind.slowToSign);
 }
 
-String _chainKey(SigScheme s, int change) => '${s.prefix}/$change';
+String _chainKey(AddressKind k, int change) => '${k.id}/$change';
+
+/// Version of the cache layout. A cache with another number is dropped and
+/// rebuilt from the server.
+const int _cacheVersion = 2;
 
 class WalletEngine {
   WalletEngine(this.net, this.store);
@@ -111,7 +120,7 @@ class WalletEngine {
   final QuidpayNetwork net;
   final WalletStore store;
 
-  /// Derived scripts per chain ("scheme/change"), in index order.
+  /// Derived scripts per chain ("kind/change"), in index order.
   final Map<String, List<WalletScript>> _chains = {};
   final Map<String, WalletScript> _byScriptHash = {};
   final Map<String, WalletScript> _byScriptHex = {};
@@ -151,7 +160,7 @@ class WalletEngine {
     if (text == null) return;
     try {
       final j = jsonDecode(text) as Map<String, dynamic>;
-      if (j['net'] != net.id) return;
+      if (j['net'] != net.id || j['v'] != _cacheVersion) return;
       (j['chains'] as Map<String, dynamic>).forEach((k, v) {
         _chains[k] = [for (final e in v as List) WalletScript.fromJson(Map<String, dynamic>.from(e as Map))];
       });
@@ -176,6 +185,7 @@ class WalletEngine {
 
   Future<void> _save() => store.write(jsonEncode({
         'net': net.id,
+        'v': _cacheVersion,
         'tip': tipHeight,
         'chains': _chains.map((k, v) => MapEntry(k, [for (final s in v) s.toJson()])),
         'status': _status,
@@ -199,11 +209,18 @@ class WalletEngine {
 
   // ---- derivation ---------------------------------------------------------
 
-  int _usedCount(SigScheme scheme, int change) {
-    final list = _chains[_chainKey(scheme, change)] ?? const [];
+  /// Change addresses of payments this wallet has just sent. They count as
+  /// used at once, so the next payment gets a fresh one even before the
+  /// server has reported the first.
+  final Set<String> _handedOut = {};
+
+  bool _isUsed(WalletScript s) => (_histories[s.scriptHash] ?? const []).isNotEmpty || _handedOut.contains(s.scriptHash);
+
+  int _usedCount(AddressKind kind, int change) {
+    final list = _chains[_chainKey(kind, change)] ?? const [];
     var last = -1;
     for (final s in list) {
-      if ((_histories[s.scriptHash] ?? const []).isNotEmpty) last = s.index;
+      if (_isUsed(s)) last = s.index;
     }
     return last + 1;
   }
@@ -213,47 +230,92 @@ class WalletEngine {
   /// background isolate so the screen stays responsive.
   Future<bool> _extendChains(Uint8List seed) async {
     var added = false;
-    for (final scheme in SigScheme.values) {
-      for (final change in [0, 1]) {
-        final key = _chainKey(scheme, change);
+    for (final kind in AddressKind.values) {
+      for (final change in [0, if (kind.hasChange) 1]) {
+        final key = _chainKey(kind, change);
         final list = _chains.putIfAbsent(key, () => []);
-        final want = _usedCount(scheme, change) + scheme.gapLimit;
+        final want = _usedCount(kind, change) + (change == 0 ? kind.gapLimit : kind.changeGapLimit);
         if (list.length >= want) continue;
         final from = list.length;
         final netId = net.id;
-        final prefix = scheme.prefix;
+        final kindId = kind.id;
         final seedCopy = Uint8List.fromList(seed);
         final scripts = await Isolate.run(() {
           final n = QuidpayNetwork.byId(netId);
-          final s = SigScheme.fromPrefix(prefix);
-          final out = [for (var i = from; i < want; i++) deriveScript(n, seedCopy, s, change, i).witnessScript];
+          final k = AddressKind.fromId(kindId);
+          final out = [for (var i = from; i < want; i++) deriveScript(n, seedCopy, k, change, i).witnessScript];
           seedCopy.fillRange(0, seedCopy.length, 0);
           return out;
         });
         for (var i = 0; i < scripts.length; i++) {
-          list.add(WalletScript(scheme: scheme, change: change, index: from + i, witnessScript: scripts[i]));
+          list.add(WalletScript(kind: kind, change: change, index: from + i, witnessScript: scripts[i]));
         }
         added = true;
+        // Each chain is usable, and kept, as soon as it is made: the kinds
+        // with an SLH-DSA key take seconds each on a phone.
+        _reindexScripts();
+        await _save();
+        if (!_changes.isClosed) _changes.add(null);
       }
     }
-    if (added) _reindexScripts();
     return added;
   }
 
   /// Derives the first addresses of a new or restored wallet.
   Future<void> prepare(Uint8List seed) async {
-    if (await _extendChains(seed)) await _save();
+    await _extendChains(seed);
   }
 
-  /// The next receiving address that has never been paid.
-  WalletScript receiveScript([SigScheme scheme = SigScheme.mldsa87]) => _firstUnused(scheme, 0);
+  /// The next receiving address that has never been paid. Everyday
+  /// (ML-DSA-65 with a recovery key) unless another kind is asked for.
+  WalletScript receiveScript([AddressKind kind = AddressKind.everyday]) => _firstUnused(kind, 0);
 
-  WalletScript _firstUnused(SigScheme scheme, int change) {
-    final list = _chains[_chainKey(scheme, change)] ?? const [];
+  /// False while the addresses of [kind] are still being made (the first
+  /// seconds after a wallet is created or restored).
+  bool hasAddresses(AddressKind kind) => (_chains[_chainKey(kind, 0)] ?? const []).isNotEmpty;
+
+  WalletScript _firstUnused(AddressKind kind, int change) {
+    final list = _chains[_chainKey(kind, change)] ?? const [];
     if (list.isEmpty) throw WalletError('The wallet is still preparing its addresses.');
-    final used = _usedCount(scheme, change);
+    final used = _usedCount(kind, change);
     return list[used < list.length ? used : list.length - 1];
   }
+
+  /// Warnings about an address that was used before, in the words of the
+  /// desktop wallet (AddressReuseWarnings in src/wallet/spend.cpp). The
+  /// wallet knows only its own payments, so no warning does not prove that
+  /// somebody else's address is new.
+  List<String> addressWarnings(String address) {
+    final dest = addressToScript(net, address);
+    if (dest == null) return const [];
+    final out = <String>[];
+    // Addresses are over a hundred characters long: enough of one to recognise it.
+    final full = address.trim();
+    final shown = full.length > 24 ? '${full.substring(0, 12)}…${full.substring(full.length - 8)}' : full;
+    if (dest.length != 66 || dest[0] != 0x51) {
+      out.add('$shown is an older kind of address, behind a 160-bit or 256-bit hash. '
+          'It has less protection against quantum attacks than a ${net.pqHrp}1… address.');
+    }
+    final destHex = hexEncode(dest);
+    final own = _byScriptHex[destHex];
+    if (own != null) {
+      if (_spentFrom.contains(destHex)) {
+        out.add('Address $shown has already been spent from, so its public key is on the chain. '
+            'Create a new address for each payment.');
+      } else if (_isUsed(own)) {
+        out.add('Your address $shown has already received a payment. Create a new address for each payment.');
+      }
+    } else if (_paidBefore.contains(destHex)) {
+      out.add('You have paid address $shown before. Ask the recipient for a new address for each payment. '
+          'Once they spend from an address, its public key is on the chain.');
+    }
+    return out;
+  }
+
+  /// Scripts of other people this wallet has paid, and own scripts it has
+  /// spent from. Rebuilt with the history.
+  final Set<String> _paidBefore = {};
+  final Set<String> _spentFrom = {};
 
   // ---- synchronisation ----------------------------------------------------
 
@@ -421,6 +483,8 @@ class WalletEngine {
     }
     final spent = <String>{};
     final items = <HistoryItem>[];
+    _paidBefore.clear();
+    _spentFrom.clear();
     for (final entry in heights.entries) {
       final tx = _tx(entry.key);
       if (tx == null) continue;
@@ -430,6 +494,7 @@ class WalletEngine {
         final o = owned['${input.txid}:${input.vout}'];
         if (o != null) {
           spent.add('${input.txid}:${input.vout}');
+          _spentFrom.add(hexEncode(o.script.scriptPubKey));
           inOurs += o.value;
         } else {
           allInputsOurs = false;
@@ -437,7 +502,11 @@ class WalletEngine {
       }
       for (var i = 0; i < tx.outputs.length; i++) {
         outAll += tx.outputs[i].value;
-        if (owned.containsKey('${entry.key}:$i')) outOurs += tx.outputs[i].value;
+        if (owned.containsKey('${entry.key}:$i')) {
+          outOurs += tx.outputs[i].value;
+        } else if (inOurs > 0) {
+          _paidBefore.add(hexEncode(tx.outputs[i].script));
+        }
       }
       final isCoinbase = coinbaseTx.contains(entry.key);
       items.add(HistoryItem(
@@ -465,22 +534,22 @@ class WalletEngine {
   // ---- paying -------------------------------------------------------------
 
   /// A sensible fee rate in quidlets per virtual byte, never below the
-  /// network minimum.
+  /// network minimum. While the node has no estimate (a young chain), this
+  /// is the rate the desktop wallet pays in the same situation.
   Future<int> suggestedFeeRate() async {
     final client = _client;
-    if (client == null || !client.isConnected) return minFeeRate;
+    if (client == null || !client.isConnected) return defaultFeeRate;
     try {
       final perKvb = await client.estimateFee(2);
-      if (perKvb <= 0) return minFeeRate;
+      if (perKvb <= 0) return defaultFeeRate;
       final rate = (perKvb * quidletsPerQpay / 1000).ceil();
       return rate.clamp(minFeeRate, 200);
     } catch (_) {
-      return minFeeRate;
+      return defaultFeeRate;
     }
   }
 
-  static ({int sigLen, int witnessScriptLen}) _witnessSize(WalletScript s) =>
-      (sigLen: QpNative.instance.schemeSizes(s.scheme.prefix).sigMax, witnessScriptLen: s.witnessScript.length);
+  static List<int> _witnessItems(WalletScript s) => witnessItemSizes(s.kind, s.witnessScript.length);
 
   /// Works out which coins to spend. Set [sendAll] to empty the wallet into
   /// the destination (the fee comes out of the amount).
@@ -494,10 +563,13 @@ class WalletEngine {
         return b.value.compareTo(a.value);
       });
     if (candidates.isEmpty) throw WalletError('There are no coins to spend yet.');
-    final changeScript = _firstUnused(SigScheme.mldsa87, 1);
+    // Change goes to a fresh everyday address of this wallet (a SHA-512
+    // script hash with a recovery key), whatever the recipient uses.
+    final changeScript = _firstUnused(AddressKind.everyday, 1);
+    final warnings = addressWarnings(address);
 
     int vsizeFor(List<OwnedOutput> ins, bool withChange) => estimateVsize(
-          inputWitnessSizes: [for (final i in ins) _witnessSize(i.script)],
+          inputWitnessItems: [for (final i in ins) _witnessItems(i.script)],
           outputScriptLens: [dest.length, if (withChange) changeScript.scriptPubKey.length],
         );
 
@@ -517,6 +589,7 @@ class WalletEngine {
         changeScript: change > 0 ? changeScript : null,
         vsize: vsize,
         feeRate: feeRate,
+        warnings: warnings,
       );
     }
 
@@ -564,7 +637,7 @@ class WalletEngine {
           value: i.value,
           spk: i.script.scriptPubKey,
           ws: i.script.witnessScript,
-          scheme: i.script.scheme.prefix,
+          kind: i.script.kind.id,
           change: i.script.change,
           index: i.script.index,
         )
@@ -584,20 +657,26 @@ class WalletEngine {
       try {
         for (var k = 0; k < ins.length; k++) {
           final i = ins[k];
-          final scheme = SigScheme.fromPrefix(i.scheme);
-          final pair = native.deriveKeyPair(seedCopy, leafPath(n, scheme, i.change, i.index));
-          try {
-            // The key must be the one the coin is locked to.
-            if (!bytesEqual(witnessScriptFor(pair.pubkey), i.ws)) {
-              throw WalletError('This recovery phrase does not control one of the coins.');
+          final kind = AddressKind.fromId(i.kind);
+          final paths = keyPaths(n, kind, i.change, i.index);
+          final hash = signatureHash512(tx: tx, inputIndex: k, scriptCode: i.ws, spent: spent);
+          final sigs = <Uint8List>[];
+          for (final which in signingKeys(kind)) {
+            final pair = native.deriveKeyPair(seedCopy, paths[which]);
+            try {
+              // The key must be one the coin is locked to.
+              if (!scriptHoldsKey(i.ws, pair.pubkey)) {
+                throw WalletError('This recovery phrase does not control one of the coins.');
+              }
+              final sig = native.sign64(schemeOfPath(paths[which]), pair.seckey, hash);
+              if (!native.verify64(pair.pubkey, hash, sig)) throw WalletError('A signature failed its own check.');
+              sigs.add(Uint8List.fromList([...sig, sighashAll]));
+            } finally {
+              pair.wipe();
             }
-            final hash = signatureHash512(tx: tx, inputIndex: k, scriptCode: i.ws, spent: spent);
-            final sig = native.sign64(scheme.prefix, pair.seckey, hash);
-            if (!native.verify64(pair.pubkey, hash, sig)) throw WalletError('A signature failed its own check.');
-            tx.inputs[k].witness = [Uint8List.fromList([...sig, sighashAll]), i.ws];
-          } finally {
-            pair.wipe();
           }
+          // OP_CHECKMULTISIG takes one extra item, which must be empty.
+          tx.inputs[k].witness = [if (kind.sigsRequired > 0) Uint8List(0), ...sigs, i.ws];
         }
       } finally {
         seedCopy.fillRange(0, seedCopy.length, 0);
@@ -623,6 +702,11 @@ class WalletEngine {
     final raw = hexEncode(tx.serialize());
     final answer = await client.broadcast(raw);
     if (answer != txid) throw WalletError('The wallet server answered with an unexpected transaction id.');
+    // The change address is used from now on.
+    for (final o in tx.outputs) {
+      final own = _byScriptHex[hexEncode(o.script)];
+      if (own != null) _handedOut.add(own.scriptHash);
+    }
     return txid;
   }
 

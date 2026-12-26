@@ -14,18 +14,37 @@ A wallet for Android, iPhone and iPad. One app, one code base.
   platform's protected store (Android Keystore, iOS Keychain). The 24-word
   recovery phrase is that seed written as words.
 - **Same keys as the desktop wallet.** Keys are derived by the node's PQHD
-  code (`src/pq/pqhd_kdf.cpp`, `pqhd_keygen.cpp`) on the default paths
-  `10087h/<coin>h/<scheme>h/0h/<change>h/<index>h`, so the phone produces the
-  same `qp1…` addresses as `quidpayd` for the same seed. The app never carries
-  a second implementation of key generation, signing or verification.
-- **Three address choices**, as on the desktop: ML-DSA-87 (default),
-  ML-DSA-65 and SLH-DSA-SHAKE-128s. All are watched and can be spent.
+  code (`src/pq/pqhd_kdf.cpp`, `pqhd_keygen.cpp`) on the node's own paths
+  (table below), so the phone produces the same `qp1…` addresses as `quidpayd`
+  1.1.0 for the same seed. The app never carries a second implementation of
+  key generation, signing or verification.
+- **Four kinds of address**, as on the desktop's Receive tab. All are watched
+  and can be spent. Every one is a `bech32pq` address (SHA-512 script hash);
+  the app makes no address behind a 160-bit hash.
+
+  | Kind | Script | Key paths (`<coin>` is 6868, or 1 on test networks) |
+  | --- | --- | --- |
+  | Everyday (default) | 1-of-2: ML-DSA-65, or its SLH-DSA recovery key | `10007h/<coin>h/10h/10h/<change>h/<i>h` and `10007h/<coin>h/12h/10h/<change>h/<i>h` |
+  | Large amounts | 1-of-2: ML-DSA-87, or its SLH-DSA recovery key | `10007h/<coin>h/11h/11h/<change>h/<i>h` and `10007h/<coin>h/12h/11h/<change>h/<i>h` |
+  | Long-term savings | one SLH-DSA-SHAKE-128s key | `10087h/<coin>h/12h/0h/<change>h/<i>h` |
+  | Vault: both must sign | 2-of-2: ML-DSA-87 and SLH-DSA | `10007h/<coin>h/11h/0h/0h/<i>h` and `10007h/<coin>h/12h/0h/0h/<i>h` |
+
+- **Change** always goes to a fresh everyday address of the wallet.
+- **Used addresses.** The Receive screen shows a new address after each
+  payment, and the review sheet warns before paying an address the wallet has
+  paid before, or one of its own that was used before, in the desktop wallet's
+  words. It also says so when the recipient's address is one of the older
+  kinds.
 - **A light wallet.** The phone does not hold the chain. It asks a wallet
   server (stock ElectrumX following a `quidpayd` node) for the history of its
   own scripts and hands it signed transactions to broadcast.
 - **Transactions are built and checked on the phone**: witness v1 (64-byte
   program) inputs, the `QuidpaySighashV1_512` signature hash, SIGHASH_ALL.
   Every signature is verified before the payment leaves the phone.
+- **Fees.** The size of a payment is worked out from the fixed signature
+  sizes before signing, so the fee shown on the review sheet is the fee paid.
+  The rate is the node's estimate, or 2 quidlets per virtual byte while the
+  chain has no estimate (the desktop wallet's default), never below 1.
 
 ## Restoring on a computer
 
@@ -36,11 +55,17 @@ stretching). The same 32 bytes, as hex, are what `importpqhdseed` takes:
 quidpay-cli -named createwallet wallet_name=restored blank=true
 quidpay-cli -rpcwallet=restored importpqhdseed <64 hex characters>
 quidpay-cli -rpcwallet=restored setpqhdseed <seed id printed by the line above>
+quidpay-cli -rpcwallet=restored getnewvaultaddress
 quidpay-cli -rpcwallet=restored rescanblockchain
 ```
 
-`app/test/core_test.dart` pins the phone's addresses to ones produced by the
-desktop wallet for a known seed.
+`getnewvaultaddress` is only needed if the phone held vault coins (the node
+makes vault keys when the first one is asked for). On a private test chain the
+node must run with `-pqrecoverykeys=1`, as the real networks always do.
+
+`app/test/core_test.dart` pins the phone's addresses of every kind to ones
+produced by the desktop wallet for a known seed, on the private test chain and
+on the main network's rules.
 
 ## What the server can and cannot do
 
@@ -61,8 +86,18 @@ public ledger, not a privacy coin.
   The seed is protected by the phone's own secure store, not by the PIN.
 - No mining on the phone: app stores do not allow it. The Quidpay tab says
   how to have mined coins paid to the phone's address.
-- No fingerprint or face unlock yet, no fee slider (the fee follows the
-  node's estimate, never below 1 quidlet per vbyte), one account.
+- No fingerprint or face unlock yet, no fee slider, one account.
+- SLH-DSA-192s and SLH-DSA-256s addresses are not offered or watched. Coins
+  sent to such addresses of the same seed by a desktop wallet do not show.
+- The emergency option to spend everyday coins with their recovery key
+  (`-spendwithrecoverykeys` on the desktop) is not in the app yet. Restore the
+  seed on a computer to use it. `native/test/regtest_roundtrip.py` shows that
+  such a spend works with the app's key library.
+- Making a wallet's first addresses takes longer than before (around 75
+  SLH-DSA keys; seconds on a computer, up to a minute on an older phone). The
+  everyday addresses come first and the app is usable while the rest are made.
+- A restore finds coins up to 20 unused everyday or large-amount addresses in
+  a row, 10 for their change, and 5 for savings and vault addresses.
 - The node's audit did not cover this app. It needs its own review before
   it holds real value.
 
@@ -101,6 +136,18 @@ QPWALLET_LIB=/tmp/qpwallet/libqpwallet.so flutter test
 restore cycle against a real node and wallet server on a private chain; its
 header says how to start them. `test/screens_preview_test.dart` renders the
 screens to pictures.
+
+`native/test/regtest_roundtrip.py` needs only Python, the library above and a
+node. It derives every kind of address from a seed, compares them with a node
+wallet restored from the same seed, and has the node accept an everyday spend,
+a mixed ML-DSA-87 and SLH-DSA spend, a vault spend and a recovery-key spend
+that it built and signed with the app's rules. It also checks that a vault
+spend with either signature missing is refused.
+
+```
+quidpayd -regtest -pqrecoverykeys=1 -pqstrongschemes=1 -pqaddressesonly=1 -rpcuser=dev -rpcpassword=devpass -txindex=1
+python3 mobile/native/test/regtest_roundtrip.py --lib /tmp/qpwallet/libqpwallet.so
+```
 
 After changing the source list in `native/src/CMakeLists.txt`, run
 `python3 mobile/native/ios/make_forwarders.py` to update the iPhone side.

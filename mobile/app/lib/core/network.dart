@@ -56,7 +56,7 @@ class QuidpayNetwork {
     p2pkhVersion: 58,
     p2shVersions: [50, 52],
     pqhdCoinType: 6868,
-    genesisHash: 'c885c9e274d5133daed6ff8be0f2e2bed5faa88d96fddf9dcb4504b7dfa3cb36',
+    genesisHash: 'bf43476f7a4a2073825efd7c120eb424ed10aab7b9f6c10899092b078c01967d',
     defaultServer: 'quidpay.org:50002',
     explorerTxUrl: 'https://quidpay.org/explorer.html?q=',
   );
@@ -99,6 +99,10 @@ const int quidletsPerQpay = 100000000;
 
 /// Policy values of the node (src/policy/policy.h).
 const int minFeeRate = 1; // quidlets per virtual byte
+
+/// What the node's own wallet pays while the chain has too few payments to
+/// estimate a fee from (DEFAULT_FALLBACK_FEE in src/wallet/wallet.h).
+const int defaultFeeRate = 2;
 const int maxStandardTxWeight = 800000;
 
 /// Outputs below this are refused by nodes as dust. The node's exact figure

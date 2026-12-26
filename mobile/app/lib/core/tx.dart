@@ -182,21 +182,23 @@ Uint8List signatureHash512({
 int _compactSizeLen(int n) => n < 253 ? 1 : (n <= 0xffff ? 3 : 5);
 
 /// Virtual size of a payment before it is signed, from the sizes of what
-/// will be in it. [inputWitnessSizes] holds, per input, the signature size
-/// (without hash type byte) and witness script size.
+/// will be in it. [inputWitnessItems] holds, per input, the size of each
+/// witness item in order (see witnessItemSizes in keys.dart).
 int estimateVsize({
-  required List<({int sigLen, int witnessScriptLen})> inputWitnessSizes,
+  required List<List<int>> inputWitnessItems,
   required List<int> outputScriptLens,
 }) {
-  final nIn = inputWitnessSizes.length;
+  final nIn = inputWitnessItems.length;
   var base = 4 + _compactSizeLen(nIn) + nIn * (36 + 1 + 4) + _compactSizeLen(outputScriptLens.length) + 4;
   for (final len in outputScriptLens) {
     base += 8 + _compactSizeLen(len) + len;
   }
   var witness = 2;
-  for (final s in inputWitnessSizes) {
-    final sig = s.sigLen + 1;
-    witness += 1 + _compactSizeLen(sig) + sig + _compactSizeLen(s.witnessScriptLen) + s.witnessScriptLen;
+  for (final items in inputWitnessItems) {
+    witness += _compactSizeLen(items.length);
+    for (final len in items) {
+      witness += _compactSizeLen(len) + len;
+    }
   }
   return (base * 4 + witness + 3) ~/ 4;
 }

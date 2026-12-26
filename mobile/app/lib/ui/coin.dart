@@ -20,10 +20,10 @@ class CoinTab extends StatelessWidget {
     ('Premine', 'None'),
     ('Emission', '40 → 10 → 2.5 → 0.625 forever'),
     ('Supply cap', 'None (tail emission)'),
-    ('Default signature', 'ML-DSA-87'),
-    ('P2P encryption', 'ML-KEM-1024'),
+    ('Default signature', 'ML-DSA-65'),
+    ('P2P encryption', 'ML-KEM-1024 with X25519'),
     ('Block size', 'Adaptive: 4 MWU base, 16 MWU ceiling'),
-    ('Minimum fee', '1 quidlet per vbyte'),
+    ('Minimum fee', '1 quidlet per vbyte (wallet default 2)'),
     ('P2P port', '41410'),
     ('Address prefix', 'qp1…'),
     ('Privacy', 'None: a public ledger'),
@@ -38,18 +38,18 @@ class CoinTab extends StatelessWidget {
   ];
 
   static const _security = [
-    ('Default', 'ML-DSA-87 signatures',
-        "New wallets sign with ML-DSA-87 (FIPS 204), NIST's highest security category, from block 0."),
-    ('Backup', 'SLH-DSA hash-based keys',
-        'SLH-DSA (FIPS 205) rests only on a hash function. If lattice maths is ever weakened, savings can move to these addresses.'),
-    ('Network', 'ML-KEM-1024 encrypted P2P',
-        'Nodes encrypt their connections with ML-KEM-1024 (FIPS 203), so traffic recorded today cannot be decrypted later.'),
+    ('Default', 'ML-DSA-65 signatures',
+        'New addresses sign with ML-DSA-65 (FIPS 204, NIST category 3). ML-DSA-87 (category 5) can be chosen for large amounts.'),
+    ('Backup', 'SLH-DSA recovery keys and vaults',
+        'SLH-DSA (FIPS 205) rests only on a hash function. Every everyday address has an SLH-DSA recovery key, and a vault address needs an ML-DSA-87 and an SLH-DSA signature together.'),
+    ('Network', 'ML-KEM-1024 and X25519 encrypted P2P',
+        'Nodes encrypt their connections with ML-KEM-1024 (FIPS 203) and X25519 together, so both would have to be broken to read a recording.'),
     ('Addresses', '512-bit script hashes',
-        'Default qp1… addresses use SHA-512 script hashes, built for the post-quantum era.'),
+        'qp1… addresses use SHA-512 script hashes. This wallet makes no other kind, sends change to a fresh one and warns when an address was used before.'),
     ('Mining', 'yespower on CPUs',
         'Memory-hard yespower with its own Quidpay personalisation. Your laptop is a real miner. No ASICs, no merged mining.'),
-    ('Honest status', 'Independently audited',
-        'Quidpay is designed to resist known quantum attacks. The independent security audit was carried out by Ashar Iqbal, Independent Blockchain Security Auditor. No audit can rule out every flaw.'),
+    ('Honest status', 'Node audited at version 1.0.0',
+        'Quidpay is designed to resist known quantum attacks. The independent security audit of the node by Ashar Iqbal, Independent Blockchain Security Auditor, covered version 1.0.0. Later changes and this app have not been through it. No audit can rule out every flaw.'),
   ];
 
   Widget _heading(String tag, String a, String b) => Padding(
@@ -152,7 +152,7 @@ class CoinTab extends StatelessWidget {
       ),
       const SizedBox(height: 22),
       const Text(
-        'Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. Nothing here is financial advice.',
+        'Quidpay is designed to resist known quantum attacks. The node was independently audited by Ashar Iqbal at version 1.0.0; this app was not part of that audit. Quidpay is a public ledger, not a privacy coin. Nothing here is financial advice.',
         style: TextStyle(color: QpColors.muted, fontSize: 12.5, height: 1.5),
       ),
       const SizedBox(height: 6),

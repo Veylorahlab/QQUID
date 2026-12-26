@@ -3,8 +3,10 @@
 // file COPYING or https://opensource.org/license/mit/.
 
 // Run with QPWALLET_LIB pointing at a desktop build of mobile/native.
-// The expected addresses were produced by the desktop wallet (quidpayd on a
-// private test chain) after `importpqhdseed 000102...1f`.
+// The expected addresses were produced by the desktop wallet after
+// `importpqhdseed 000102...1f`: quidpayd on a private test chain started with
+// -pqrecoverykeys=1, and quidpayd on the main network rules, offline.
+// mobile/native/test/regtest_roundtrip.py --vectors prints the same list.
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -31,30 +33,97 @@ void main() {
     });
 
     test('addresses match the desktop wallet', () {
-      String addr(SigScheme s, int change, int index) => deriveScript(net, seed, s, change, index).address(net);
-      expect(addr(SigScheme.mldsa87, 0, 0),
-          'rq1pq7vjxdkqeytjj8zna8p8nzuejzly8437g5gnx4v3t0ercg57e2xtur69dp3482pck7xhnavcetyhc74hc7zqknq5enndkr60pss3whs6c0suk');
-      expect(addr(SigScheme.mldsa65, 0, 0),
-          'rq1pdg6sn42p0qarsqen7ma4jl659gpl24gypq3pkdhm8al8dv9syj0ark3m69nm6spmvfsvw6gpyrxmeq26dsfkvkhdd2uz2flq5m5pyeqrrnfyr');
-      expect(addr(SigScheme.slhdsa128s, 0, 0),
+      String addr(AddressKind k, int change, int index) => deriveScript(net, seed, k, change, index).address(net);
+      // getnewaddress, twice: ML-DSA-65 with an SLH-DSA recovery key.
+      expect(addr(AddressKind.everyday, 0, 0),
+          'rq1pkhv206whqxg7n9ptsxpe9zhtffxqwstpuqhw80ajmmkyf5p6jluwcwdjawpwf4304n3rafyxs0dpyvytkdsny2usfr4ea46zxvhfc0gsszxde');
+      expect(addr(AddressKind.everyday, 0, 1),
+          'rq1p7ghudu37hcc4g72yjj3042uxmesyxq992cdgmcqgpw57xhcxjnhmxs3xkzff9mm5lt7arvep9gfmdwrzhqex50hmy27gphdcpq7ta5qdg55rh');
+      // getrawchangeaddress
+      expect(addr(AddressKind.everyday, 1, 0),
+          'rq1p3jrajanwrszjpl4th6ae8j9gj07y87d6shhtkpyz0kjscmechrwsw04l3xt6dcsfzhuzge3gzasnyalynplxc9az6tpdfxdrqjrw9tsj4gzda');
+      // getnewaddress "" bech32pq ml-dsa-87
+      expect(addr(AddressKind.large, 0, 0),
+          'rq1p37ncm67gwm8vd2wzu7yxmdftg0z2a2345exaagwdy8z6gpauefu7uc9gxkvlz9jdwk757lj3603mupls673vxp9k90477980lqvq8eg6udvyy');
+      // getnewaddress "" bech32pq slh-dsa-128s
+      expect(addr(AddressKind.savings, 0, 0),
           'rq1pfrzkr66630fp4lzwdqsfcwvn7e255alupfwsy5mj768ectjuzn5zshzvds8plhcqr2ntm56p84hm8aghwudtptv7htpaz55hyt0cl9ctt3u27');
-      expect(addr(SigScheme.mldsa87, 0, 1),
-          'rq1pjmdf4zkdk8x9pnxyaky9ftut8kk48w6qz509rzpd2k30rwy4a0y0s47y5k5ppmhryk644j63e0660cfeqttwe4lu6ftdxhjd25twftgx4xzee');
-      expect(addr(SigScheme.mldsa87, 1, 0),
-          'rq1p2rsja9kqgujmekfh6wr46awkheueaulf4smg9dmaadh20qxlrfm2m3m2y86k48y70exfdfg2gcva0xtyetx3y3s9h74mx3he6g4v66sadak94');
-      expect(addr(SigScheme.mldsa87, 0, 2),
-          'rq1pts662rzy4dnl4d4lv0ft2p8a56a7mh7zf25j2ktghm7fthg0azsz0vyal63nszhtgmnms80kug604ghkntj36j5md8t4fxkl08swlcc9gh52c');
+      // getnewvaultaddress, twice
+      expect(addr(AddressKind.vault, 0, 0),
+          'rq1plzq3uqk7na7plxs8lczlj5qg8m77pav30wd42r2fxuqvllpc7m9as9he4jxrl0u5qvz8gx28uvwgd8m8wfjf2qkplx2ch8jp78nu9kcc92rpl');
+      expect(addr(AddressKind.vault, 0, 1),
+          'rq1pkg7a455k65ekfyw90vsh75xc3fnz5at30nfa4x3w4gydrfhcu687lneh4aq47gle9yk6uumxn79vwrgrtj3vkq868r6we8ht0sv9ngc6nkfde');
     });
 
-    test('sign and verify for every scheme', () {
+    test('main network addresses match the desktop wallet', () {
+      const main = QuidpayNetwork.mainnet;
+      String addr(AddressKind k, int change, int index) => deriveScript(main, seed, k, change, index).address(main);
+      expect(addr(AddressKind.everyday, 0, 0),
+          'qp1p8hllfk08wc7pcq680mcdqff72m5esm6sd5kqp7y5ydx5nlvs7eer0c6cv9wn3wzn7a2quml6fpqxaqn4kqcjxn88cxphdssme63u9rqthftca');
+      expect(addr(AddressKind.everyday, 1, 0),
+          'qp1ph5gakeq4plmtr662fgu6shc4afs2da42nnt47p97c0feh2hlt9v6h0g0ellg804cc0095pks2nrywdjlg4nx4ugu6qrukq8d5my6vzshruaa7');
+      expect(addr(AddressKind.large, 0, 0),
+          'qp1p5j8g55re7fp72uq4v8jtvmnztdyhrexqw44lpmh4lhqnf0ym0wdt85mskwwxm842r53nks9kjmm5wh5w3y4u8rup8q4r7kvt0v0zxyquaft2x');
+      expect(addr(AddressKind.savings, 0, 0),
+          'qp1pnectcqfhwq9msssa5vx2pj7r26wfv5q5z6vjgqk4qxtdhz6tgycq6fwdqm2hyymr5p9egn3tujn49mtdd78rddeu4h9083cfk2399psl32f4q');
+      expect(addr(AddressKind.vault, 0, 0),
+          'qp1pqlflvth4cjg69w2z3j2j50ea4c76valwcgdu53nfwves0kd6rmjzwkuht9f9y0kvmxxd6cauzeyztldvmqwk70t6g69t8g2lgkjc09gavszcq');
+    });
+
+    test('every address is a 64-byte witness v1 program', () {
+      for (final k in AddressKind.values) {
+        final s = deriveScript(net, seed, k, 0, 0);
+        expect(s.scriptPubKey.length, 66, reason: k.title);
+        expect(s.scriptPubKey[0], 0x51, reason: k.title);
+        expect(s.address(net).startsWith('rq1p'), isTrue, reason: k.title);
+      }
+    });
+
+    test('script shapes and witness sizes', () {
+      final everyday = deriveScript(net, seed, AddressKind.everyday, 0, 0).witnessScript;
+      // OP_1 <ML-DSA-65 key> <SLH-DSA key> OP_2 OP_CHECKMULTISIG
+      expect(everyday.first, 0x51);
+      expect(everyday.sublist(everyday.length - 2), [0x52, 0xae]);
+      expect(everyday.length, 1 + 3 + 1953 + 1 + 33 + 2);
+      final vault = deriveScript(net, seed, AddressKind.vault, 0, 0).witnessScript;
+      expect(vault.first, 0x52);
+      expect(vault.sublist(vault.length - 2), [0x52, 0xae]);
+      final savings = deriveScript(net, seed, AddressKind.savings, 0, 0).witnessScript;
+      expect(savings.last, 0xac);
+      expect(witnessItemSizes(AddressKind.everyday, everyday.length), [0, 3310, everyday.length]);
+      expect(witnessItemSizes(AddressKind.vault, vault.length), [0, 4628, 7857, vault.length]);
+      expect(witnessItemSizes(AddressKind.savings, savings.length), [7857, savings.length]);
+      // One everyday coin paying one address with change: what the node counts.
+      expect(
+          estimateVsize(
+              inputWitnessItems: [witnessItemSizes(AddressKind.everyday, everyday.length)], outputScriptLens: [66, 66]),
+          1530);
+    });
+
+    test('a key is recognised in its own script only', () {
+      for (final k in AddressKind.values) {
+        final paths = keyPaths(net, k, 0, 0);
+        final script = deriveScript(net, seed, k, 0, 0).witnessScript;
+        final other = deriveScript(net, seed, k, 0, 1).witnessScript;
+        for (final path in paths) {
+          final pair = QpNative.instance.deriveKeyPair(seed, path);
+          expect(scriptHoldsKey(script, pair.pubkey), isTrue, reason: k.title);
+          expect(scriptHoldsKey(other, pair.pubkey), isFalse, reason: k.title);
+        }
+      }
+    });
+
+    test('sign and verify with every key of every kind', () {
       final msg = Uint8List.fromList(List.generate(64, (i) => 255 - i));
-      for (final s in SigScheme.values) {
-        final pair = QpNative.instance.deriveKeyPair(seed, leafPath(net, s, 0, 0));
-        final sig = QpNative.instance.sign64(s.prefix, pair.seckey, msg);
-        expect(QpNative.instance.verify64(pair.pubkey, msg, sig), isTrue, reason: s.algorithm);
-        msg[0] ^= 1;
-        expect(QpNative.instance.verify64(pair.pubkey, msg, sig), isFalse, reason: s.algorithm);
-        msg[0] ^= 1;
+      for (final k in AddressKind.values) {
+        for (final path in keyPaths(net, k, 0, 0)) {
+          final pair = QpNative.instance.deriveKeyPair(seed, path);
+          final sig = QpNative.instance.sign64(schemeOfPath(path), pair.seckey, msg);
+          expect(QpNative.instance.verify64(pair.pubkey, msg, sig), isTrue, reason: k.algorithm);
+          msg[0] ^= 1;
+          expect(QpNative.instance.verify64(pair.pubkey, msg, sig), isFalse, reason: k.algorithm);
+          msg[0] ^= 1;
+        }
       }
     });
   });
@@ -124,7 +193,14 @@ void main() {
     expect(back.serialize(), raw);
     expect(back.txid, tx.txid);
     expect(back.inputs[0].witness[1].length, 300);
-    expect(
-        estimateVsize(inputWitnessSizes: [(sigLen: 2, witnessScriptLen: 300)], outputScriptLens: [66]), tx.vsize);
+    expect(estimateVsize(inputWitnessItems: [[3, 300]], outputScriptLens: [66]), tx.vsize);
+    // A two-key spend: an empty item, two signatures and the script.
+    final multi = Transaction(
+      inputs: [
+        TxIn(txid: '22' * 32, vout: 0, witness: [Uint8List(0), Uint8List(4628), Uint8List(7857), Uint8List(2630)])
+      ],
+      outputs: [TxOut(5000, Uint8List.fromList([0x51, 0x40, ...List.filled(64, 7)]))],
+    );
+    expect(estimateVsize(inputWitnessItems: [[0, 4628, 7857, 2630]], outputScriptLens: [66]), multi.vsize);
   });
 }

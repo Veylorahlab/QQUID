@@ -51,7 +51,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Designed to resist known quantum attacks. Independently audited by Ashar Iqbal.',
+                'Designed to resist known quantum attacks. The node was independently audited at version 1.0.0; this app was not part of that audit.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: QpColors.muted, fontSize: 12),
               ),
