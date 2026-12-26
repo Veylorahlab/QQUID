@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <new>
 #include <deque>
 #include <iterator>
@@ -470,13 +471,24 @@ void SetProverForTesting(ProverFn prover) { g_prover_for_testing = prover; }
 
 uint64_t ProvingMemoryEstimate(const BlockSignatures& sigs, Profile profile)
 {
-    // Linear in the number of signatures, rounded well up from the measured
-    // figures (9.7 MB per ML-DSA-65 signature with the low-memory settings,
-    // 16.9 MB with the compact ones); ML-DSA-87 has larger tables.
-    const uint64_t per_sig{(profile == Profile::COMPACT ? 20 : 12) * uint64_t{1024} * 1024};
-    uint64_t units{0};
-    for (const auto& s : sigs.mldsa) units += s.scheme == Scheme::MLDSA87 ? 3 : 2;
-    return uint64_t{400} * 1024 * 1024 + per_sig * units / 2;
+    // The prover fills two tables per parameter set, each with a power-of-two
+    // number of rows: 256 rows per signature in one, 64 rows per transform
+    // (11 transforms per ML-DSA-65 signature, 15 per ML-DSA-87 signature) in
+    // the other. Its memory follows the rows, so it goes up in steps and not
+    // with the number of signatures. Measured with the low-memory settings:
+    // about 8.8 KiB per row of either ML-DSA-65 table and 0.1 GiB besides
+    // (0.8 GiB for 64 signatures, 1.8 GiB for 129, 2.9 GiB for 200); the
+    // compact settings take 1.7 times that, and the first table of
+    // ML-DSA-87 is 1.4 times as wide. The figures below are rounded up.
+    const bool compact{profile == Profile::COMPACT};
+    const uint64_t row{(compact ? 18 : 10) * uint64_t{1024}};
+    const uint64_t wide_row{(compact ? 25 : 14) * uint64_t{1024}};
+    uint64_t n65{0}, n87{0};
+    for (const auto& s : sigs.mldsa) ++(s.scheme == Scheme::MLDSA87 ? n87 : n65);
+    uint64_t total{uint64_t{400} * 1024 * 1024};
+    if (n65 > 0) total += row * (std::bit_ceil(256 * n65) + std::bit_ceil(11 * 64 * n65));
+    if (n87 > 0) total += wide_row * std::bit_ceil(256 * n87) + row * std::bit_ceil(15 * 64 * n87);
+    return total;
 }
 
 uint64_t ProofsMade()

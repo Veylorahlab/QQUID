@@ -97,9 +97,11 @@ bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int f
 uint64_t ProofsMade();
 
 //! A rough upper estimate of the memory, in bytes, that proving the ML-DSA
-//! signatures of a block takes. Measured: about 6.8 GB for a full block of
-//! 700 ML-DSA-65 signatures with the low-memory settings, 11.8 GB with the
-//! compact ones.
+//! signatures of a block takes. It goes up in steps, because the prover's
+//! tables have a power-of-two number of rows. Measured before the remainder
+//! comparison was added to the constraints, which costs about 12% more:
+//! about 6.8 GB for a full block of 700 ML-DSA-65 signatures with the
+//! low-memory settings, 11.8 GB with the compact ones.
 uint64_t ProvingMemoryEstimate(const BlockSignatures& sigs, Profile profile);
 
 //! Tests only: replaces the prover. Pass nullptr to restore it.

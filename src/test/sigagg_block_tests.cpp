@@ -290,6 +290,22 @@ BOOST_AUTO_TEST_CASE(mining_carries_on_when_proving_fails)
     BOOST_CHECK_LT(sigagg::ProvingMemoryEstimate(few, sigagg::Profile::LOW_MEMORY), uint64_t{1} << 30);
     BOOST_CHECK_GT(sigagg::ProvingMemoryEstimate(many, sigagg::Profile::LOW_MEMORY), uint64_t{6800} << 20);
     BOOST_CHECK_GT(sigagg::ProvingMemoryEstimate(many, sigagg::Profile::COMPACT), uint64_t{11800} << 20);
+    // The estimate follows the prover's tables, which have a power-of-two
+    // number of rows, and stays above what was measured: 1,836 MiB for 129
+    // ML-DSA-65 signatures and 3,011 MiB for 200, low-memory settings.
+    const auto estimate{[](size_t n65, size_t n87 = 0) {
+        sigagg::BlockSignatures s;
+        s.mldsa.resize(n65, {sigagg::Scheme::MLDSA65, {}, {}, {}});
+        s.mldsa.resize(n65 + n87, {sigagg::Scheme::MLDSA87, {}, {}, {}});
+        return sigagg::ProvingMemoryEstimate(s, sigagg::Profile::LOW_MEMORY);
+    }};
+    BOOST_CHECK_GT(estimate(129), uint64_t{1836} << 20);
+    BOOST_CHECK_GT(estimate(200), uint64_t{3011} << 20);
+    BOOST_CHECK_EQUAL(estimate(200), estimate(256));
+    BOOST_CHECK_LT(estimate(129), estimate(200));
+    BOOST_CHECK_GT(estimate(48, 12), uint64_t{960} << 20);
+    BOOST_CHECK_GT(estimate(0, 64), estimate(64));
+    BOOST_CHECK_EQUAL(estimate(0), uint64_t{400} << 20);
 }
 
 BOOST_AUTO_TEST_CASE(proved_template_and_compact_relay)
