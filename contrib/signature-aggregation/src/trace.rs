@@ -160,10 +160,16 @@ fn fill_ntt(t: &mut [F], input: &Poly, zt: &Poly, ct: &mut Counts) -> Poly {
                 let (x, y) = (at + x * step, at + y * step);
                 let prod = zt[tw] * a[y];
                 let (r, k) = (prod % Q, prod / Q);
+                let cols = &mut row[4 + nt::MW * m..][..nt::MW];
                 for (i, limb) in [r & 0xfff, r >> 12, k & 0xfff, k >> 12].into_iter().enumerate() {
-                    row[4 + 4 * m + i] = F::from_u64(limb);
+                    cols[i] = F::from_u64(limb);
                     bump(if i < 3 { &mut ct.r12 } else { &mut ct.r16 }, limb as i64);
                 }
+                // The remainder is below Q: see `eval_ntt`.
+                let zero = (r & 0xfff == 0) as i64;
+                cols[nt::M_ZERO] = u(zero);
+                bump(&mut ct.r12, 4096 * (1 - zero) - (r & 0xfff) as i64);
+                bump(&mut ct.r12, T_HI_MAX as i64 - 1 + zero - (r >> 12) as i64);
                 let u = a[x];
                 a[x] = u + r;
                 a[y] = u + 3 * Q - r;

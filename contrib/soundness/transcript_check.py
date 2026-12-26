@@ -147,7 +147,7 @@ def main():
     record(re.search(r"Self::Sig \{ digest: true, \.\. \} => DIGEST_LEN", airs) is not None
            and "out.push(Self::Sig { s, n, digest: out.is_empty(), periodic: p });" in airs,
            "the first table declares the digest as its public values")
-    record('from_hasher(b"quidpay-sigagg-proto-2".to_vec(), Keccak256Hash {})' in lib,
+    record('from_hasher(b"quidpay-sigagg-proto-3".to_vec(), Keccak256Hash {})' in lib,
            "the transcript starts from the library's own label")
     vb = between(ffi, "pub fn verify_bytes", "\n}\n")
     ordered(vb, ["parse_claims(claims)", "proof.split_first()", "PROFILES.get(id as usize)", "postcard::from_bytes::<Proof>",

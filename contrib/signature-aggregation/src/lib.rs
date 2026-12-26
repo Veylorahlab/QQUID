@@ -72,7 +72,7 @@ impl Params {
         let mmcs = ValMmcs::new(FieldHash::new(hash), Compress::new(hash), 0);
         let fri = self.fri(ChallengeMmcs::new(mmcs.clone()));
         let pcs = Pcs::new(Radix2DitParallel::default(), mmcs, fri);
-        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-2".to_vec(), Keccak256Hash {}))
+        StarkConfig::new(pcs, Challenger::from_hasher(b"quidpay-sigagg-proto-3".to_vec(), Keccak256Hash {}))
     }
 }
 

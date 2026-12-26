@@ -35,6 +35,9 @@ pub const NTT_ROWS: usize = 4 * 64 / G;
 /// Offset that keeps the pointwise quotient non-negative.
 pub const KAPPA_OFF: u64 = 1 << 28;
 pub const DIGEST_LEN: usize = 8;
+/// High limb of the largest remainder: `Q - 1 = T_HI_MAX * 2^12`.
+pub const T_HI_MAX: u64 = (Q - 1) >> 12;
+const _: () = assert!(T_HI_MAX << 12 == Q - 1);
 
 /// Transforms per signature: `z`, then `w`.
 pub const fn polys(s: &Scheme) -> usize {
@@ -125,8 +128,13 @@ pub mod sig_pre {
 /// Column layout of the `Ntt` table.
 pub mod nt {
     use super::G;
-    /// per group: 4 inputs, then per butterfly t_lo, t_hi, k_lo, k_hi
-    pub const GW: usize = 20;
+    /// Columns per modular product: t_lo, t_hi, k_lo, k_hi, and the flag
+    /// "t_lo is zero" that the comparison of the remainder with Q needs.
+    pub const MW: usize = 5;
+    /// Offset of that flag inside a product's columns.
+    pub const M_ZERO: usize = 4;
+    /// per group: 4 inputs, then the columns of 4 products
+    pub const GW: usize = 4 + 4 * MW;
     pub const WIDTH: usize = G * GW;
     pub mod pre {
         use super::G;
@@ -449,13 +457,28 @@ fn eval_ntt<AB: InteractionBuilder>(b: &mut AB, bus: &str) {
         let v = &c[g * GW..][..GW];
         let addr: [AB::Expr; 4] =
             core::array::from_fn(|i| p[pre::ADDR + g].clone() + step.clone() * k::<AB>(i as u64));
-        // t = twiddle * x mod Q, with t < 2^24 and a 28-bit quotient.
+        // t = twiddle * x mod Q, with 0 <= t < Q and a 28-bit quotient.
+        //
+        // The remainder is t = t_lo + 2^12 t_hi with both limbs below 2^12.
+        // Q - 1 = 2046 * 2^12, so t <= Q - 1 holds exactly when
+        //   t_lo = 0 and t_hi <= 2046, or t_lo >= 1 and t_hi <= 2045.
+        // The flag z says which: with z = 1 the first lookup below is of
+        // -t_lo, which is in the table only for t_lo = 0, and with z = 0 it
+        // is of 2^12 - t_lo, which is in the table only for t_lo >= 1. The
+        // second lookup is of 2045 + z - t_hi. Every value looked up is a
+        // small integer, so membership in the table is a statement about
+        // integers. The remainder, and with it the quotient and z, is the
+        // only one that satisfies this.
         let mul = |b: &mut AB, m: usize, tw: usize, x: AB::Expr| {
-            let l = &v[4 + 4 * m..][..4];
+            let l = &v[4 + MW * m..][..MW];
             for i in 0..3 {
                 range(b, 12, l[i].clone(), act.clone());
             }
             range(b, 16, l[3].clone(), act.clone());
+            let z = l[M_ZERO].clone();
+            b.assert_bool(z.clone());
+            range(b, 12, k::<AB>(4096) * (AB::Expr::ONE - z.clone()) - l[0].clone(), act.clone());
+            range(b, 12, k::<AB>(T_HI_MAX - 1) + z - l[1].clone(), act.clone());
             let t = l[0].clone() + k::<AB>(4096) * l[1].clone();
             let q = l[2].clone() + k::<AB>(4096) * l[3].clone();
             b.assert_eq(p[pre::TW + 3 * g + tw].clone() * x, q * k::<AB>(Q) + t.clone());
