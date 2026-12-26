@@ -7,9 +7,11 @@
 #include <qt/test/util.h>
 
 #include <wallet/coincontrol.h>
+#include <addresstype.h>
 #include <interfaces/chain.h>
 #include <interfaces/node.h>
 #include <key_io.h>
+#include <outputtype.h>
 #include <policy/policy.h>
 #include <pq/pq_scheme.h>
 #include <qt/askpassphrasedialog.h>
@@ -43,11 +45,14 @@
 #include <chrono>
 #include <memory>
 #include <stdexcept>
+#include <variant>
 
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QSet>
+#include <QComboBox>
 #include <QClipboard>
 #include <QObject>
 #include <QPushButton>
@@ -773,6 +778,13 @@ void TestGUI(interfaces::Node& node, const std::shared_ptr<CWallet>& wallet)
     receiveCoinsDialog.setModel(&walletModel);
     RecentRequestsTableModel* requestTableModel = walletModel.getRecentRequestsTableModel();
 
+    // Quidpay: the Receive tab offers bech32pq addresses only, whatever the
+    // wallet's default address type is.
+    QComboBox* addressType = receiveCoinsDialog.findChild<QComboBox*>("addressType");
+    QVERIFY(addressType);
+    QCOMPARE(addressType->count(), 1);
+    QCOMPARE(addressType->itemData(0).toInt(), static_cast<int>(OutputType::BECH32PQ));
+
     // Label input
     QLineEdit* labelInput = receiveCoinsDialog.findChild<QLineEdit*>("reqLabel");
     labelInput->setText("TEST_LABEL_1");
@@ -799,6 +811,8 @@ void TestGUI(interfaces::Node& node, const std::shared_ptr<CWallet>& wallet)
             QVERIFY(address.isEmpty());
             address = receiveRequestDialog->QObject::findChild<QLabel*>("address_content")->text();
             QVERIFY(!address.isEmpty());
+            // A SHA-512 script hash, never a 160-bit one.
+            QVERIFY(std::holds_alternative<WitnessV1ScriptHash512>(DecodeDestination(address.toStdString())));
 
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("scheme_tag")->text(), QString("Scheme:"));
             QCOMPARE(receiveRequestDialog->QObject::findChild<QLabel*>("scheme_content")->text(), QString("ML-DSA-65"));
@@ -854,6 +868,27 @@ void TestGUI(interfaces::Node& node, const std::shared_ptr<CWallet>& wallet)
 
     // Check removal from wallet
     QCOMPARE(walletModel.wallet().getAddressReceiveRequests().size(), size_t{0});
+
+    // Quidpay: "Vault: both must sign" gives a bech32pq address too, with a
+    // two-key script behind it.
+    QComboBox* schemeCombo = receiveCoinsDialog.findChild<QComboBox*>("schemeCombo");
+    QVERIFY(schemeCombo);
+    const int vault_index = schemeCombo->findData(static_cast<int>(wallet::CWallet::ADDRESS_CHOICE_VAULT));
+    QVERIFY(vault_index >= 0);
+    QSet<QWidget*> open_before;
+    for (QWidget* widget : QApplication::topLevelWidgets()) open_before.insert(widget);
+    schemeCombo->setCurrentIndex(vault_index);
+    requestPaymentButton->click();
+    QString vault_address;
+    for (QWidget* widget : QApplication::topLevelWidgets()) {
+        if (!widget->inherits("ReceiveRequestDialog") || open_before.contains(widget)) continue;
+        vault_address = widget->findChild<QLabel*>("address_content")->text();
+    }
+    QVERIFY(!vault_address.isEmpty());
+    QVERIFY(vault_address != address);
+    const CTxDestination vault_dest{DecodeDestination(vault_address.toStdString())};
+    QVERIFY(std::holds_alternative<WitnessV1ScriptHash512>(vault_dest));
+    QVERIFY(walletModel.wallet().isSpendable(vault_dest));
 }
 
 void TestGUIWatchOnly(interfaces::Node& node, TestChain100Setup& test)
