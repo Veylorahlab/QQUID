@@ -167,7 +167,8 @@ class V2TransportTest(BitcoinTestFramework):
         # Refuse noncanonical ML-KEM public-key coefficients before sending a ciphertext.
         # Test both packed positions, including the end of the coefficient region.
         for index in (0, 1, 510, 511):
-            key = bytearray(1568)
+            key = bytearray(KEM_PUBLIC_KEY_LEN)
+            key[1568] = 9  # a valid X25519 key, so only the ML-KEM half is wrong
             offset = (index // 2) * 3
             if index % 2 == 0:
                 key[offset] = 3329 & 0xff
@@ -184,16 +185,27 @@ class V2TransportTest(BitcoinTestFramework):
                 self.wait_until(lambda: peer_id not in [p["id"] for p in self.nodes[0].getpeerinfo()])
                 assert_equal(s.recv(1), b"")
 
+        # Refuse an X25519 key of low order (all zero) with a valid ML-KEM key.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(self.options.timeout_factor * 10)
+            with self.nodes[0].wait_for_new_peer():
+                s.connect(("127.0.0.1", p2p_port(0)))
+            peer_id = self.nodes[0].getpeerinfo()[-1]["id"]
+            s.sendall(bytes(KEM_PUBLIC_KEY_LEN))
+            self.wait_until(lambda: peer_id not in [p["id"] for p in self.nodes[0].getpeerinfo()])
+            assert_equal(s.recv(1), b"")
+
         # Check detection of missing garbage terminator (hits after fixed amount of data if terminator never matches garbage)
-        MAX_KEY_GARB_AND_GARBTERM_LEN = 1568 + 4095 + 16
+        MAX_KEY_GARB_AND_GARBTERM_LEN = KEM_PUBLIC_KEY_LEN + 4095 + 16
+        key_and_garbage = bytes(1568) + b'\x09' + bytes(MAX_KEY_GARB_AND_GARBTERM_LEN - 1569)
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             with self.nodes[0].wait_for_new_peer():
                 s.connect(("127.0.0.1", p2p_port(0)))
-            s.sendall(b'\x00' * (MAX_KEY_GARB_AND_GARBTERM_LEN - 1))
+            s.sendall(key_and_garbage[:-1])
             self.wait_until(lambda: self.nodes[0].getpeerinfo()[-1]["bytesrecv"] == MAX_KEY_GARB_AND_GARBTERM_LEN - 1)
             with self.nodes[0].assert_debug_log(["V2 transport error: missing garbage terminator"]):
                 peer_id = self.nodes[0].getpeerinfo()[-1]["id"]
-                s.sendall(b'\x00')  # send out last byte
+                s.sendall(key_and_garbage[-1:])  # send out last byte
                 # should disconnect immediately
                 self.wait_until(lambda: not peer_id in [p["id"] for p in self.nodes[0].getpeerinfo()])
 

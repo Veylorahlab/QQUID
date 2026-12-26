@@ -296,6 +296,20 @@ CTxDestination AddAndGetMultisigDestination(const int required, const std::vecto
         throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("Number of keys involved in the multisignature address creation > %d\nReduce the number", MAX_PUBKEYS_PER_MULTISIG));
     }
 
+    if (type != OutputType::BECH32PQ) {
+        for (const CPubKey& pubkey : pubkeys) {
+            if (!pq::IsLargeSignatureScheme(pubkey[0])) continue;
+            throw JSONRPCError(RPC_INVALID_PARAMETER, strprintf("%s keys can only be used with the address type \"bech32pq\"", pq::SchemeFromPrefix(pubkey[0])->name));
+        }
+    }
+
+    std::vector<uint8_t> scheme_prefixes;
+    scheme_prefixes.reserve(pubkeys.size());
+    for (const CPubKey& pubkey : pubkeys) scheme_prefixes.push_back(pubkey[0]);
+    if (!SLHDSAMultisigFitsCheckLimit(required, scheme_prefixes)) {
+        throw JSONRPCError(RPC_INVALID_PARAMETER, "Too many SLH-DSA keys: spending from this address could exceed the signature check limit, and the coins could not be moved. Use fewer SLH-DSA keys or require more signatures.");
+    }
+
     script_out = GetScriptForMultisig(required, pubkeys);
 
     if (type == OutputType::LEGACY && script_out.size() > MAX_SCRIPT_ELEMENT_SIZE) {

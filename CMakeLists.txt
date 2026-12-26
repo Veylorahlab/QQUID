@@ -28,7 +28,7 @@ get_directory_property(precious_variables CACHE_VARIABLES)
 #=============================
 set(CLIENT_NAME "Quidpay")
 set(CLIENT_VERSION_MAJOR 1)
-set(CLIENT_VERSION_MINOR 0)
+set(CLIENT_VERSION_MINOR 1)
 set(CLIENT_VERSION_BUILD 0)
 set(CLIENT_VERSION_RC 0)
 set(CLIENT_VERSION_IS_RELEASE "true")
@@ -175,6 +175,8 @@ endif()
 
 option(BUILD_BENCH "Build bench_quidpay executable." OFF)
 option(BUILD_FUZZ_BINARY "Build fuzz binary." OFF)
+option(WITH_SIGAGG "Build the aggregate signature proof checker (needs cargo). A build without it rejects proved blocks." ON)
+option(SIGAGG_NATIVE_CPU "Build the proof library for this machine's CPU only (faster proving, not portable)." OFF)
 option(BUILD_FOR_FUZZING "Build for fuzzing. Enabling this will disable all other targets and override BUILD_FUZZ_BINARY." OFF)
 
 option(INSTALL_MAN "Install man pages." ON)

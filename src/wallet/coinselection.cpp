@@ -649,6 +649,23 @@ static void ApproximateBestSubset(FastRandomContext& insecure_rand, const std::v
     }
 }
 
+util::Result<SelectionResult> SelectCoinsLargestFirst(std::vector<OutputGroup> utxo_pool, const CAmount& target_value, CAmount change_target, int max_selection_weight)
+{
+    std::sort(utxo_pool.begin(), utxo_pool.end(), descending);
+    SelectionResult result(target_value, SelectionAlgorithm::LARGEST_FIRST);
+    CAmount selected{0};
+    int weight{0};
+    for (const OutputGroup& group : utxo_pool) {
+        Assume(group.GetSelectionAmount() > 0);
+        selected += group.GetSelectionAmount();
+        weight += group.m_weight;
+        if (weight > max_selection_weight) return ErrorMaxWeightExceeded();
+        result.AddInput(group);
+        if (selected >= target_value + change_target) return result;
+    }
+    return util::Error();
+}
+
 util::Result<SelectionResult> KnapsackSolver(std::vector<OutputGroup>& groups, const CAmount& nTargetValue,
                                              CAmount change_target, FastRandomContext& rng, int max_selection_weight)
 {
@@ -967,6 +984,7 @@ std::string GetAlgorithmName(const SelectionAlgorithm algo)
     case SelectionAlgorithm::SRD: return "srd";
     case SelectionAlgorithm::CG: return "cg";
     case SelectionAlgorithm::MANUAL: return "manual";
+    case SelectionAlgorithm::LARGEST_FIRST: return "largest_first";
     // No default case to allow for compiler to warn
     }
     assert(false);

@@ -417,9 +417,9 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseFamilyPaths, ActivePQWalletTest
             LOCK(manager->cs_desc_man);
             const auto info = manager->GetWalletDescriptor().descriptor->GetPQHDKeyPathInfo();
             BOOST_REQUIRE(info);
-            // The scheme element follows the wallet's default scheme (ML-DSA-87).
+            // The scheme element follows the wallet's default scheme (ML-DSA-65).
             const uint32_t scheme{internal ? policy->default_change_scheme : policy->default_receive_scheme};
-            BOOST_CHECK_EQUAL(scheme, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+            BOOST_CHECK_EQUAL(scheme, pq::kDefaultWalletSchemePrefix);
             const std::vector<uint32_t> expected_path{
                 0x80000000U | purpose, 0x80000001U, 0x80000000U | scheme, 0x80000000U, 0x80000000U | uint32_t{internal}};
             BOOST_CHECK_EQUAL_COLLECTIONS(info->path.begin(), info->path.end(), expected_path.begin(), expected_path.end());
@@ -479,6 +479,10 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseNetworkCoinTypes, BasicTestingS
         // activation settings (mainnet still has activation disabled).
         auto consensus = Params().GetConsensus();
         consensus.nAuxpowStartHeight = 0;
+        // The paths are checked with Falcon-512 (prefix 7) on every network.
+        consensus.fPQStrongSchemesOnly = false;
+        // Single-key descriptors; the ones with a recovery key follow below.
+        consensus.fPQRecoveryKeys = false;
         std::set<CPubKey> family_pubkeys;
         for (const auto& [type, purpose] : DEFAULT_PQHD_PURPOSES) {
             for (const bool internal : {false, true}) {
@@ -502,6 +506,31 @@ BOOST_FIXTURE_TEST_CASE(PQHDDefaultDescriptorsUseNetworkCoinTypes, BasicTestingS
                 network_pubkeys[network].push_back(pubkey);
             }
         }
+
+        // With recovery keys on, a bech32pq descriptor has the everyday key and
+        // an SLH-DSA key, on paths that no single-key descriptor uses.
+        consensus.fPQRecoveryKeys = true;
+        for (const uint8_t scheme : {pq::kMLDSA65Info.prefix, pq::kMLDSA87Info.prefix}) {
+            for (const bool internal : {false, true}) {
+                const auto descriptor = GeneratePQHDWalletDescriptor(seed_provider.ID(), scheme,
+                    OutputType::BECH32PQ, internal, consensus, /*target_height=*/0);
+                std::vector<CScript> scripts;
+                FlatSigningProvider expanded;
+                BOOST_REQUIRE(descriptor.descriptor->Expand(/*pos=*/0, seed_provider, scripts, expanded));
+                BOOST_REQUIRE_EQUAL(scripts.size(), 1U);
+                BOOST_REQUIRE_EQUAL(expanded.pubkeys.size(), 2U);
+                std::set<uint8_t> prefixes;
+                for (const auto& [_, pubkey] : expanded.pubkeys) {
+                    prefixes.insert(pubkey[0]);
+                    BOOST_CHECK(family_pubkeys.insert(pubkey).second);
+                }
+                BOOST_CHECK(prefixes == (std::set<uint8_t>{scheme, pq::kSLHDSA128SInfo.prefix}));
+            }
+        }
+        // An SLH-DSA address needs no second key.
+        const auto slhdsa = GeneratePQHDWalletDescriptor(seed_provider.ID(), pq::kSLHDSA128SInfo.prefix,
+            OutputType::BECH32PQ, /*internal=*/false, consensus, /*target_height=*/0);
+        BOOST_CHECK(slhdsa.descriptor->GetPQHDKeyPathInfo());
     }
     // Testnet and regtest deliberately share a domain. Mainnet must share no
     // index-0 key with either, even across output families or receive/change.
@@ -526,23 +555,27 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     }
 
     // Keep one real default-size prefill regression while the state-transition
-    // fixtures use small pools. Check every active receive/change manager.
+    // fixtures use small pools. On mainnet every bech32pq descriptor has an
+    // SLH-DSA key, as the main key or as the recovery key, so it keeps a short
+    // lookahead until its first address is handed out.
     BOOST_CHECK_EQUAL(wallet.m_keypool_size, DEFAULT_KEYPOOL_SIZE);
     BOOST_REQUIRE(!wallet.GetAllScriptPubKeyMans().empty());
-    for (auto* manager : wallet.GetActiveScriptPubKeyMans()) {
-        BOOST_CHECK_EQUAL(manager->GetKeyPoolSize(), DEFAULT_KEYPOOL_SIZE);
+    for (const bool internal : {false, true}) {
+        for (const OutputType type : OUTPUT_TYPES) {
+            const auto* manager{wallet.GetScriptPubKeyMan(type, internal)};
+            if (!manager) continue;
+            BOOST_CHECK_EQUAL(manager->GetKeyPoolSize(), type == OutputType::BECH32PQ ? SLHDSA_UNUSED_KEYPOOL_SIZE : DEFAULT_KEYPOOL_SIZE);
+        }
     }
     // The wallet also holds receive and change descriptors for the other
-    // offered schemes. Unused SLH-DSA descriptors keep a short lookahead.
+    // offered schemes, ML-DSA-87 and SLH-DSA-128s.
     const auto active{wallet.GetActiveScriptPubKeyMans()};
-    size_t ml_dsa_65{0}, slh_dsa{0};
+    size_t others{0};
     for (auto* manager : wallet.GetAllScriptPubKeyMans()) {
         if (active.contains(manager)) continue;
-        if (manager->GetKeyPoolSize() == DEFAULT_KEYPOOL_SIZE) ++ml_dsa_65;
-        if (manager->GetKeyPoolSize() == SLHDSA_UNUSED_KEYPOOL_SIZE) ++slh_dsa;
+        if (manager->GetKeyPoolSize() == SLHDSA_UNUSED_KEYPOOL_SIZE) ++others;
     }
-    BOOST_CHECK_EQUAL(ml_dsa_65, 2U);
-    BOOST_CHECK_EQUAL(slh_dsa, 2U);
+    BOOST_CHECK_EQUAL(others, 4U);
     BOOST_CHECK_EQUAL(wallet.GetAllScriptPubKeyMans().size(), active.size() + 4);
 
     auto spk_man = wallet.GetScriptPubKeyMan(OutputType::BECH32, /*internal=*/true);
@@ -553,7 +586,7 @@ BOOST_AUTO_TEST_CASE(PQHDDefaultKeypoolAndInternalScheme)
     LOCK(desc_spk_man->cs_desc_man);
     const std::optional<uint8_t> scheme_prefix = desc_spk_man->GetWalletDescriptor().descriptor->GetPQHDSchemePrefix();
     BOOST_REQUIRE(scheme_prefix);
-    BOOST_CHECK_EQUAL(*scheme_prefix, static_cast<uint8_t>(pq::SchemeId::MLDSA_87));
+    BOOST_CHECK_EQUAL(*scheme_prefix, pq::kDefaultWalletSchemePrefix);
 }
 
 BOOST_AUTO_TEST_CASE(PQHDSeedRemovalBlockedForMixedDescriptorPaths)

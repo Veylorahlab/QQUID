@@ -51,6 +51,7 @@
 
 class Chainstate;
 class CTxMemPool;
+class CTxUndo;
 class ChainstateManager;
 class HeaderPoWWorkerPool;
 struct ChainTxData;
@@ -357,6 +358,12 @@ bool CheckSequenceLocksAtTip(CBlockIndex* tip,
  * Closure representing one script verification
  * Note that this stores references to the spending transaction
  */
+/** Apply the effects of a transaction to the coins view, recording spent coins in txundo. */
+void UpdateCoins(const CTransaction& tx, CCoinsViewCache& inputs, CTxUndo& txundo, int nHeight);
+
+/** Script verification flags that apply to the given block. */
+unsigned int GetBlockScriptFlags(const CBlockIndex& block_index, const ChainstateManager& chainman);
+
 class CScriptCheck
 {
 private:
@@ -579,6 +586,12 @@ protected:
 
     //! A failed write may have consumed cache entries. Never retry it during shutdown.
     bool m_write_failed GUARDED_BY(::cs_main){false};
+
+    //! Quidpay: full-signature versions of transactions that recent proved
+    //! blocks carried with short forms, taken from the mempool when the block
+    //! connected, so a reorg can return them to the mempool. Keyed by txid,
+    //! with the height of the block. Short forms alone cannot be relayed.
+    std::map<Txid, std::pair<int, CTransactionRef>> m_full_witness_txs GUARDED_BY(::cs_main);
 
     //! This toggle exists for use when doing background validation for UTXO
     //! snapshots.

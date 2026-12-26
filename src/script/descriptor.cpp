@@ -11,6 +11,7 @@
 #include <pq/pq_scheme.h>
 #include <pq/pqhd_kdf.h>
 #include <pq/pqhd_params.h>
+#include <script/interpreter.h>
 #include <script/miniscript.h>
 #include <script/parsing.h>
 #include <script/script.h>
@@ -1004,6 +1005,17 @@ public:
         for (const auto& key_arg : m_pubkey_args) {
             sig_elem_sizes.push_back(SigElemSize(*key_arg, use_max_sig));
         }
+        // A 1-of-2 with an SLH-DSA key second is an everyday key with a recovery
+        // key. The signer takes the first key it has, so a normal spend carries
+        // the everyday signature. Counting the far larger SLH-DSA signature
+        // would make every normal spend pay about twice the fee it needs.
+        const auto is_slhdsa = [](const PubkeyProvider& key) {
+            const auto prefix{key.GetSchemePrefix()};
+            return prefix && pq::IsSLHDSA(static_cast<pq::SchemeId>(*prefix));
+        };
+        if (m_threshold == 1 && !m_sorted && m_pubkey_args.size() == 2 && !is_slhdsa(*m_pubkey_args[0]) && is_slhdsa(*m_pubkey_args[1])) {
+            sig_elem_sizes.pop_back();
+        }
         std::sort(sig_elem_sizes.begin(), sig_elem_sizes.end(), std::greater<size_t>());
 
         // Leading OP_0 dummy element for CHECKMULTISIG bug compatibility.
@@ -1295,7 +1307,13 @@ enum class ParseScriptContext {
     P2SH,    //!< Inside sh() (script becomes P2SH redeemScript)
     P2WPKH,  //!< Inside wpkh() (no script, pubkey only)
     P2WSH,   //!< Inside wsh() (script becomes v0 witness script)
+    P2WSH_512, //!< Inside wsh512() (script becomes v1 witness script)
 };
+
+bool IsWitnessScriptContext(ParseScriptContext ctx)
+{
+    return ctx == ParseScriptContext::P2WSH || ctx == ParseScriptContext::P2WSH_512;
+}
 
 std::optional<uint32_t> ParseKeyPathNum(std::span<const char> elem, bool& apostrophe, std::string& error, bool& has_hardened)
 {
@@ -1475,6 +1493,12 @@ std::vector<std::unique_ptr<PubkeyProvider>> ParsePubkey(uint32_t& key_exp_index
             error = "Pubkey must include a valid PQ scheme prefix";
             return {};
         }
+        // Elsewhere the signature is over the script element limit, so coins
+        // sent to such a script could never be spent.
+        if (pq::IsLargeSignatureScheme(*pfx) && ctx != ParseScriptContext::P2WSH_512) {
+            error = strprintf("%s keys can only be used inside wsh512()", pq::SchemeFromPrefix(*pfx)->name);
+            return {};
+        }
     }
     return ret;
 }
@@ -1508,19 +1532,21 @@ struct KeyParser {
     mutable std::string m_key_parsing_error;
     //! The script context we're operating within (P2WSH only).
     const miniscript::MiniscriptContext m_script_ctx;
+    //! The descriptor function the Miniscript is in: wsh() or wsh512().
+    const ParseScriptContext m_parse_ctx;
     //! The number of keys that were parsed before starting to parse this Miniscript descriptor.
     uint32_t m_offset;
 
     KeyParser(FlatSigningProvider* out LIFETIMEBOUND, const SigningProvider* in LIFETIMEBOUND,
-              miniscript::MiniscriptContext ctx, uint32_t offset = 0)
-        : m_out(out), m_in(in), m_script_ctx(ctx), m_offset(offset) {}
+              miniscript::MiniscriptContext ctx, ParseScriptContext parse_ctx, uint32_t offset = 0)
+        : m_out(out), m_in(in), m_script_ctx(ctx), m_parse_ctx(parse_ctx), m_offset(offset) {}
 
     bool KeyCompare(const Key& a, const Key& b) const {
         return *m_keys.at(a.index).at(0) < *m_keys.at(b.index).at(0);
     }
 
     ParseScriptContext ParseContext() const {
-        return ParseScriptContext::P2WSH;
+        return m_parse_ctx;
     }
 
     template<typename I> std::optional<Key> FromString(I begin, I end) const
@@ -1600,7 +1626,7 @@ struct KeyParser {
 std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index, std::span<const char>& sp, ParseScriptContext ctx, FlatSigningProvider& out, std::string& error)
 {
     using namespace script;
-    Assume(ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH);
+    Assume(ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx));
     std::vector<std::unique_ptr<DescriptorImpl>> ret;
     auto expr = Expr(sp);
     if (Func("pk", expr)) {
@@ -1615,7 +1641,7 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
         }
         return ret;
     }
-    if ((ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH) && Func("pkh", expr)) {
+    if ((ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx)) && Func("pkh", expr)) {
         auto pubkeys = ParsePubkey(key_exp_index, expr, ctx, out, error);
         if (pubkeys.empty()) {
             error = strprintf("pkh(): %s", error);
@@ -1644,7 +1670,7 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
     }
     const bool multi = Func("multi", expr);
     const bool sortedmulti = !multi && Func("sortedmulti", expr);
-    if ((ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH) && (multi || sortedmulti)) {
+    if ((ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx)) && (multi || sortedmulti)) {
         auto threshold = Expr(expr);
         uint32_t thres;
         std::vector<std::vector<std::unique_ptr<PubkeyProvider>>> providers; // List of multipath expanded pubkeys
@@ -1701,6 +1727,15 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
                 error = strprintf("P2SH script is too large, %d bytes is larger than %d bytes", script_size + 3, MAX_SCRIPT_ELEMENT_SIZE);
                 return {};
             }
+        }
+
+        std::vector<uint8_t> scheme_prefixes;
+        for (const auto& vec : providers) {
+            if (const auto prefix{vec.at(0)->GetSchemePrefix()}) scheme_prefixes.push_back(*prefix);
+        }
+        if (!SLHDSAMultisigFitsCheckLimit(thres, scheme_prefixes)) {
+            error = "Too many SLH-DSA keys in multisig; spending it could exceed the signature check limit";
+            return {};
         }
 
         // Make sure all vecs are of the same length, or exactly length 1
@@ -1771,7 +1806,7 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
         return {};
     }
     if (ctx == ParseScriptContext::TOP && Func("wsh512", expr)) {
-        auto descs = ParseScript(key_exp_index, expr, ParseScriptContext::P2WSH, out, error);
+        auto descs = ParseScript(key_exp_index, expr, ParseScriptContext::P2WSH_512, out, error);
         if (descs.empty() || expr.size()) return {};
         for (auto& desc : descs) {
             ret.emplace_back(std::make_unique<WSH512Descriptor>(std::move(desc)));
@@ -1809,14 +1844,14 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
     // Process miniscript expressions.
     {
         const auto script_ctx{miniscript::MiniscriptContext::P2WSH};
-        KeyParser parser(/*out = */&out, /* in = */nullptr, /* ctx = */script_ctx, key_exp_index);
+        KeyParser parser(/*out = */&out, /* in = */nullptr, /* ctx = */script_ctx, ctx, key_exp_index);
         auto node = miniscript::FromString(std::string(expr.begin(), expr.end()), parser);
         if (parser.m_key_parsing_error != "") {
             error = std::move(parser.m_key_parsing_error);
             return {};
         }
         if (node) {
-            if (ctx != ParseScriptContext::P2WSH) {
+            if (!IsWitnessScriptContext(ctx)) {
                 error = "Miniscript expressions can only be used in wsh()/wsh512().";
                 return {};
             }
@@ -1883,7 +1918,7 @@ std::vector<std::unique_ptr<DescriptorImpl>> ParseScript(uint32_t& key_exp_index
     if (ctx == ParseScriptContext::P2SH) {
         error = "A function is needed within P2SH";
         return {};
-    } else if (ctx == ParseScriptContext::P2WSH) {
+    } else if (IsWitnessScriptContext(ctx)) {
         error = "A function is needed within wsh()/wsh512()";
         return {};
     }
@@ -1897,13 +1932,13 @@ std::unique_ptr<DescriptorImpl> InferScript(const CScript& script, ParseScriptCo
     std::vector<std::vector<unsigned char>> data;
     TxoutType txntype = Solver(script, data);
 
-    if (txntype == TxoutType::PUBKEY && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH)) {
+    if (txntype == TxoutType::PUBKEY && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx))) {
         CPubKey pubkey(data[0]);
         if (auto pubkey_provider = InferPubkey(pubkey, ctx, provider)) {
             return std::make_unique<PKDescriptor>(std::move(pubkey_provider));
         }
     }
-    if (txntype == TxoutType::PUBKEYHASH && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH)) {
+    if (txntype == TxoutType::PUBKEYHASH && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx))) {
         uint160 hash(data[0]);
         CKeyID keyid(hash);
         CPubKey pubkey;
@@ -1923,7 +1958,7 @@ std::unique_ptr<DescriptorImpl> InferScript(const CScript& script, ParseScriptCo
             }
         }
     }
-    if (txntype == TxoutType::MULTISIG && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || ctx == ParseScriptContext::P2WSH)) {
+    if (txntype == TxoutType::MULTISIG && (ctx == ParseScriptContext::TOP || ctx == ParseScriptContext::P2SH || IsWitnessScriptContext(ctx))) {
         bool ok = true;
         std::vector<std::unique_ptr<PubkeyProvider>> providers;
         for (size_t i = 1; i + 1 < data.size(); ++i) {
@@ -1960,14 +1995,14 @@ std::unique_ptr<DescriptorImpl> InferScript(const CScript& script, ParseScriptCo
         if (provider.GetCScript(scriptid, subscript)) {
             const WitnessV1ScriptHash512 commitment{subscript};
             if (std::equal(data[0].begin(), data[0].end(), commitment.begin(), commitment.end())) {
-                auto sub = InferScript(subscript, ParseScriptContext::P2WSH, provider);
+                auto sub = InferScript(subscript, ParseScriptContext::P2WSH_512, provider);
                 if (sub) return std::make_unique<WSH512Descriptor>(std::move(sub));
             }
         }
     }
-    if (ctx == ParseScriptContext::P2WSH) {
+    if (IsWitnessScriptContext(ctx)) {
         const auto script_ctx{miniscript::MiniscriptContext::P2WSH};
-        KeyParser parser(/* out = */nullptr, /* in = */&provider, /* ctx = */script_ctx);
+        KeyParser parser(/* out = */nullptr, /* in = */&provider, /* ctx = */script_ctx, ctx);
         auto node = miniscript::FromScript(script, parser);
         if (node && node->IsSane()) {
             std::vector<std::unique_ptr<PubkeyProvider>> keys;

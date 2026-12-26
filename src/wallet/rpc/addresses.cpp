@@ -4,8 +4,11 @@
 
 #include <quidpay-build-config.h> // IWYU pragma: keep
 
+#include <chainparams.h>
 #include <core_io.h>
 #include <key_io.h>
+#include <pq/pq_scheme.h>
+#include <pq/pqhd_params.h>
 #include <rpc/util.h>
 #include <script/descriptor.h>
 #include <script/script.h>
@@ -15,7 +18,9 @@
 #include <wallet/receive.h>
 #include <wallet/rpc/util.h>
 #include <wallet/scriptpubkeyman.h>
+#include <wallet/spend.h>
 #include <wallet/wallet.h>
+#include <wallet/walletdb.h>
 
 #include <univalue.h>
 
@@ -237,6 +242,88 @@ RPCHelpMan getnewaddress()
     }
 
     return EncodeDestination(*op_dest);
+},
+    };
+}
+
+static UniValue NewTwoKeyAddress(CWallet& wallet, const std::string& label, uint8_t choice) EXCLUSIVE_LOCKS_REQUIRED(wallet.cs_wallet)
+{
+    if (wallet.IsWalletFlagSet(WALLET_FLAG_DESCRIPTORS) && !wallet.IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS) &&
+        !wallet.IsWalletFlagSet(WALLET_FLAG_EXTERNAL_SIGNER)) {
+        EnsureWalletIsUnlocked(wallet);
+    }
+    const auto dest{wallet.GetNewTwoKeyDestination(choice, label)};
+    if (!dest) throw JSONRPCError(RPC_WALLET_ERROR, util::ErrorString(dest).original);
+    return EncodeDestination(*dest);
+}
+
+RPCHelpMan getnewvaultaddress()
+{
+    return RPCHelpMan{
+        "getnewvaultaddress",
+        "Returns a new \"both must sign\" vault address for long-term savings.\n"
+        "Spending from a vault address needs two signatures over the same transaction: one with an\n"
+        "ML-DSA-87 key and one with an SLH-DSA key, both derived from this wallet's seed. The coins stay\n"
+        "protected if one of the two signature families is broken, as long as the other holds.\n"
+        "Spends are larger (about 12,500 bytes of signatures per input) and take about a second to sign.\n"
+        "The wallet must be unlocked. A wallet restored from its seed alone must call this once and then\n"
+        "rescan (rescanblockchain) to find earlier vault payments.\n",
+        {
+            {"label", RPCArg::Type::STR, RPCArg::Default{""}, "The label name for the address to be linked to."},
+        },
+        RPCResult{
+            RPCResult::Type::STR, "address", "The new vault address"
+        },
+        RPCExamples{
+            HelpExampleCli("getnewvaultaddress", "")
+            + HelpExampleRpc("getnewvaultaddress", "")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    std::shared_ptr<CWallet> const pwallet = GetWalletForJSONRPCRequest(request);
+    if (!pwallet) return UniValue::VNULL;
+
+    pwallet->BlockUntilSyncedToCurrentChain();
+    LOCK(pwallet->cs_wallet);
+    const std::string label{LabelFromValue(request.params[0])};
+    return NewTwoKeyAddress(*pwallet, label, CWallet::ADDRESS_CHOICE_VAULT);
+},
+    };
+}
+
+RPCHelpMan getnewrecoveryaddress()
+{
+    return RPCHelpMan{
+        "getnewrecoveryaddress",
+        "Returns a new address with a hash-based recovery key.\n"
+        "The address has two keys from this wallet's seed, and either one can spend: an ML-DSA-65 key for\n"
+        "normal use and an SLH-DSA key as a recovery path. The wallet spends with the ML-DSA-65 key. If\n"
+        "lattice signatures are ever switched off by a network upgrade, the coins can still be moved with\n"
+        "the SLH-DSA key.\n"
+        "Note: until such an upgrade, a break of either scheme is enough to spend from an address whose\n"
+        "keys have appeared on the chain, so do not reuse these addresses after spending from them.\n"
+        "On the main and test networks getnewaddress gives this kind of address by default.\n"
+        "The wallet must be unlocked. A wallet restored from its seed alone must call this once and then\n"
+        "rescan (rescanblockchain) to find earlier payments.\n",
+        {
+            {"label", RPCArg::Type::STR, RPCArg::Default{""}, "The label name for the address to be linked to."},
+        },
+        RPCResult{
+            RPCResult::Type::STR, "address", "The new address"
+        },
+        RPCExamples{
+            HelpExampleCli("getnewrecoveryaddress", "")
+            + HelpExampleRpc("getnewrecoveryaddress", "")
+        },
+        [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
+{
+    std::shared_ptr<CWallet> const pwallet = GetWalletForJSONRPCRequest(request);
+    if (!pwallet) return UniValue::VNULL;
+
+    pwallet->BlockUntilSyncedToCurrentChain();
+    LOCK(pwallet->cs_wallet);
+    const std::string label{LabelFromValue(request.params[0])};
+    return NewTwoKeyAddress(*pwallet, label, CWallet::ADDRESS_CHOICE_RECOVERY);
 },
     };
 }
@@ -601,6 +688,10 @@ RPCHelpMan getaddressinfo()
                         {
                             {RPCResult::Type::STR, "label name", "Label name (defaults to \"\")."},
                         }},
+                        {RPCResult::Type::ARR, "warnings", /*optional=*/true, "Present when this wallet has paid, received to or spent from the address before.",
+                        {
+                            {RPCResult::Type::STR, "", ""},
+                        }},
                     }
                 },
                 RPCExamples{
@@ -693,6 +784,7 @@ RPCHelpMan getaddressinfo()
         labels.push_back(address_book_entry->GetLabel());
     }
     ret.pushKV("labels", std::move(labels));
+    PushWarnings(AddressReuseWarnings(*pwallet, {dest}), ret);
 
     return ret;
 },

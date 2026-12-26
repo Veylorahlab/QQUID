@@ -15,6 +15,8 @@
 #include <script/script.h>
 #include <uint256.h>
 
+#include <algorithm>
+
 typedef std::vector<unsigned char> valtype;
 
 namespace {
@@ -208,13 +210,42 @@ int64_t SigCheckWeight(std::span<const unsigned char> pubkey)
     const pq::SchemeInfo* info{pq::SchemeFromPrefix(pubkey[0])};
     if (info == nullptr || pubkey.size() != 1 + info->pubkey_bytes) return 0;
     if (info->id == pq::SchemeId::SLHDSA_128S) return SLHDSA_CHECK_WEIGHT;
+    if (pq::IsSLHDSA(info->id)) return SLHDSA_LARGE_CHECK_WEIGHT;
     return static_cast<int64_t>(info->pubkey_bytes);
+}
+
+bool SLHDSAMultisigFitsCheckLimit(size_t required, std::span<const uint8_t> scheme_prefixes)
+{
+    bool any_slhdsa{false};
+    int64_t cost{0};
+    int64_t input_size{0};
+    std::vector<int64_t> signature_sizes;
+    for (const uint8_t prefix : scheme_prefixes) {
+        const pq::SchemeInfo* info{pq::SchemeFromPrefix(prefix)};
+        if (info == nullptr) continue;
+        std::vector<unsigned char> pubkey(1 + info->pubkey_bytes);
+        pubkey[0] = prefix;
+        cost += SigCheckWeight(pubkey);
+        input_size += pubkey.size();
+        signature_sizes.push_back(info->sig_bytes_max);
+        any_slhdsa |= pq::IsSLHDSA(info->id);
+    }
+    if (!any_slhdsa) return true;
+    // The smallest signatures leave the least room.
+    std::sort(signature_sizes.begin(), signature_sizes.end());
+    for (size_t i{0}; i < required && i < signature_sizes.size(); ++i) input_size += signature_sizes[i];
+    return cost <= input_size + SIG_CHECK_BUDGET_OFFSET;
 }
 
 /** Run one post-quantum signature check, applying the Quidpay signature check
  *  cost limit (see SigCheckWeight). Returns false only when the limit is exceeded. */
-static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
+static bool CheckPQSignatureLimited(const valtype& sig, const valtype& pubkey, const CScript& scriptCode, SigVersion sigversion, ScriptExecutionData& execdata, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror, bool& success)
 {
+    // A non-empty signature for a key of a scheme this network does not accept
+    // fails the script, before any verification work.
+    if ((flags & SCRIPT_VERIFY_PQ_STRONG_SCHEMES) && !sig.empty() && !pubkey.empty() && !pq::IsStrongSchemePrefix(pubkey[0])) {
+        return set_error(serror, SCRIPT_ERR_PUBKEYTYPE);
+    }
     const int64_t weight{SigCheckWeight(pubkey)};
     // An empty signature or an unknown key fails at once, without verification work.
     if (weight == 0 || sig.empty()) {
@@ -256,7 +287,7 @@ static bool EvalChecksigPreTapscript(const valtype& vchSig, const valtype& vchPu
 
     if (!CheckSignatureHashType(vchSig, sigversion, flags, serror)) return false;
     if (!CheckFalconSignatureEncoding(vchSig, flags, serror)) return false;
-    if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fSuccess)) return false;
+    if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, flags, checker, serror, fSuccess)) return false;
 
     if (!fSuccess && (flags & SCRIPT_VERIFY_NULLFAIL) && vchSig.size())
         return set_error(serror, SCRIPT_ERR_SIG_NULLFAIL);
@@ -1026,7 +1057,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript& 
 
                         // Check signature
                         bool fOk{false};
-                        if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, checker, serror, fOk)) return false;
+                        if (!CheckPQSignatureLimited(vchSig, vchPubKey, scriptCode, sigversion, execdata, flags, checker, serror, fOk)) return false;
 
                         if (fOk) {
                             isig++;
@@ -1660,14 +1691,46 @@ bool GenericTransactionSignatureChecker<T>::CheckSequence(const CScriptNum& nSeq
 template class GenericTransactionSignatureChecker<CTransaction>;
 template class GenericTransactionSignatureChecker<CMutableTransaction>;
 
+bool CheckWitnessElementSizes(std::span<const valtype> stack, const CScript& script, SigVersion sigversion)
+{
+    if (std::ranges::all_of(stack, [](const valtype& elem) { return elem.size() <= MAX_SCRIPT_ELEMENT_SIZE; })) return true;
+    if (sigversion != SigVersion::WITNESS_V1_512) return false;
+
+    // Count the public keys of each scheme with larger signatures, in the
+    // script and on the stack (for a script that commits to a key by its hash).
+    static constexpr std::array LARGE_SCHEMES{&pq::kSLHDSA192SInfo, &pq::kSLHDSA256SInfo};
+    std::array<size_t, LARGE_SCHEMES.size()> allowed{};
+    const auto count_key = [&](const valtype& data) {
+        for (size_t i = 0; i < LARGE_SCHEMES.size(); ++i) {
+            if (data.size() == 1 + LARGE_SCHEMES[i]->pubkey_bytes && data[0] == LARGE_SCHEMES[i]->prefix) ++allowed[i];
+        }
+    };
+    opcodetype opcode;
+    valtype data;
+    for (CScript::const_iterator pc = script.begin(); pc < script.end() && script.GetOp(pc, opcode, data);) count_key(data);
+    for (const valtype& elem : stack) count_key(elem);
+
+    for (const valtype& elem : stack) {
+        if (elem.size() <= MAX_SCRIPT_ELEMENT_SIZE) continue;
+        bool ok{false};
+        for (size_t i = 0; i < LARGE_SCHEMES.size() && !ok; ++i) {
+            // A signature has one fixed size, plus the hash type byte.
+            if (elem.size() != 1 + LARGE_SCHEMES[i]->sig_bytes_max || allowed[i] == 0) continue;
+            --allowed[i];
+            ok = true;
+        }
+        if (!ok) return false;
+    }
+    return true;
+}
+
 static bool ExecuteWitnessScript(const std::span<const valtype>& stack_span, const CScript& exec_script, unsigned int flags, SigVersion sigversion, const BaseSignatureChecker& checker, ScriptExecutionData& execdata, ScriptError* serror)
 {
     std::vector<valtype> stack{stack_span.begin(), stack_span.end()};
 
-    // Disallow stack item size > MAX_SCRIPT_ELEMENT_SIZE in witness stack
-    for (const valtype& elem : stack) {
-        if (elem.size() > MAX_SCRIPT_ELEMENT_SIZE) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
-    }
+    // Disallow stack item size > MAX_SCRIPT_ELEMENT_SIZE in witness stack, apart
+    // from signatures of the schemes that need more.
+    if (!CheckWitnessElementSizes(stack, exec_script, sigversion)) return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
 
     // Run the script interpreter.
     if (!EvalScript(stack, exec_script, flags, checker, sigversion, execdata, serror)) return false;
@@ -1734,11 +1797,23 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, 
 static bool IsWitnessProgramForFlags(const CScript& script, unsigned int flags, bool is_p2sh, int& version, std::vector<unsigned char>& program)
 {
     if (!script.IsWitnessProgram(version, program)) return false;
-    return version != 1 || program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE ||
+    return program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE ||
            (!is_p2sh && (flags & SCRIPT_VERIFY_WITNESS_V1_512) != 0);
 }
 
+static bool VerifyScriptImpl(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, std::optional<int64_t> budget_input_size, ScriptError* serror);
+
 bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, ScriptError* serror)
+{
+    return VerifyScriptImpl(scriptSig, scriptPubKey, witness, flags, checker, std::nullopt, serror);
+}
+
+bool VerifyScriptWithBudget(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, int64_t budget_input_size, ScriptError* serror)
+{
+    return VerifyScriptImpl(scriptSig, scriptPubKey, witness, flags, checker, budget_input_size, serror);
+}
+
+static bool VerifyScriptImpl(const CScript& scriptSig, const CScript& scriptPubKey, const CScriptWitness* witness, unsigned int flags, const BaseSignatureChecker& checker, std::optional<int64_t> budget_input_size, ScriptError* serror)
 {
     static const CScriptWitness emptyWitness;
     if (witness == nullptr) {
@@ -1751,7 +1826,7 @@ bool VerifyScript(const CScript& scriptSig, const CScript& scriptPubKey, const C
     // Quidpay: one execution context per input, so the signature check cost limit
     // covers the scriptSig, scriptPubKey, P2SH redeem script and witness script together.
     ScriptExecutionData execdata;
-    const int64_t input_size{static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack))};
+    const int64_t input_size{budget_input_size.value_or(static_cast<int64_t>(scriptSig.size()) + static_cast<int64_t>(::GetSerializeSize(witness->stack)))};
     execdata.m_sig_check_budget = input_size + SIG_CHECK_BUDGET_OFFSET;
 
     if ((flags & SCRIPT_VERIFY_SIGPUSHONLY) != 0 && !scriptSig.IsPushOnly()) {

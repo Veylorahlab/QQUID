@@ -71,6 +71,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      - name: Install Rust
+        run: |
+          # For the aggregate signature proof library (contrib/signature-aggregation).
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+          if [[ "${{ matrix.host }}" == "x86_64-w64-mingw32" ]]; then
+            rustup target add x86_64-pc-windows-gnu
+          fi
+
       - name: Set version
         run: |
           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then

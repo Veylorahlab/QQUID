@@ -223,6 +223,11 @@ public:
         if (scheme == nullptr) return std::nullopt;
         return scheme->name;
     }
+    std::vector<bilingual_str> addressReuseWarnings(const std::vector<CTxDestination>& destinations) override
+    {
+        LOCK(m_wallet->cs_wallet);
+        return AddressReuseWarnings(*m_wallet, destinations);
+    }
     std::vector<WalletAddress> getAddresses() override
     {
         LOCK(m_wallet->cs_wallet);

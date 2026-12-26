@@ -5,4 +5,4 @@
 - Licence: see LICENSE (ISC / MIT / Apache-2.0)
 - Files copied unchanged. `quidpay_slh_rename.h` (Quidpay) is force-included to
   prefix the library's generic C symbol names (sha3, shake, keccak_f1600, sha2_*).
-- Quidpay uses only SLH-DSA-SHAKE-128s, pure mode, empty context string.
+- Quidpay uses SLH-DSA-SHAKE-128s, -192s and -256s, pure mode, empty context string.

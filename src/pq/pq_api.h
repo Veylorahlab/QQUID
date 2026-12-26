@@ -213,7 +213,9 @@ inline bool IsValidPubKey(std::span<const unsigned char> prefixed_pubkey)
         // is an allowed public-key encoding.
         return true;
     case SchemeId::SLHDSA_128S:
-        // PK.seed || PK.root: any 32 bytes is a valid encoding.
+    case SchemeId::SLHDSA_192S:
+    case SchemeId::SLHDSA_256S:
+        // PK.seed || PK.root: any bytes of the right size are a valid encoding.
         return true;
     }
     return false;
@@ -248,6 +250,8 @@ inline bool IsSecretKeyEncodingValid(const SchemeInfo& info,
     case SchemeId::MLDSA_65:
     case SchemeId::MLDSA_87:
     case SchemeId::SLHDSA_128S:
+    case SchemeId::SLHDSA_192S:
+    case SchemeId::SLHDSA_256S:
         return true;
     default:
         return false;
@@ -273,6 +277,12 @@ inline const SchemeInfo* IdentifySecretKey(std::span<const unsigned char> sk)
     }
     if (IsSecretKeyEncodingValid(kSLHDSA128SInfo, sk)) {
         return &kSLHDSA128SInfo;
+    }
+    if (IsSecretKeyEncodingValid(kSLHDSA192SInfo, sk)) {
+        return &kSLHDSA192SInfo;
+    }
+    if (IsSecretKeyEncodingValid(kSLHDSA256SInfo, sk)) {
+        return &kSLHDSA256SInfo;
     }
     return nullptr;
 }
@@ -348,6 +358,10 @@ inline bool ComputePublicKeyFromSecret(const SchemeInfo& info,
         return ComputeMLDSA87PublicKey(sk, pk_out);
     case SchemeId::SLHDSA_128S:
         return quidpay_slhdsa128s_pk_from_sk(pk_out.data(), sk.data()) == 0;
+    case SchemeId::SLHDSA_192S:
+        return quidpay_slhdsa192s_pk_from_sk(pk_out.data(), sk.data()) == 0;
+    case SchemeId::SLHDSA_256S:
+        return quidpay_slhdsa256s_pk_from_sk(pk_out.data(), sk.data()) == 0;
     default:
         break;
     }
@@ -389,6 +403,10 @@ inline bool GenerateKeyPair(const SchemeInfo& info,
         return PQCLEAN_MLDSA87_CLEAN_crypto_sign_keypair(pk.data(), sk.data()) == 0;
     case SchemeId::SLHDSA_128S:
         return quidpay_slhdsa128s_keypair(pk.data(), sk.data()) == 0;
+    case SchemeId::SLHDSA_192S:
+        return quidpay_slhdsa192s_keypair(pk.data(), sk.data()) == 0;
+    case SchemeId::SLHDSA_256S:
+        return quidpay_slhdsa256s_keypair(pk.data(), sk.data()) == 0;
     default:
         return false;
     }
@@ -497,6 +515,26 @@ inline bool Sign(const SchemeInfo& info,
         sig_out.resize(sig_len);
         return true;
     }
+    case SchemeId::SLHDSA_192S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (quidpay_slhdsa192s_sign(sig_out.data(), &sig_len, msg32.data(), msg32.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
+    case SchemeId::SLHDSA_256S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (quidpay_slhdsa256s_sign(sig_out.data(), &sig_len, msg32.data(), msg32.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
     default:
         return false;
     }
@@ -558,6 +596,26 @@ inline bool Sign64(const SchemeInfo& info,
         sig_out.resize(sig_len);
         return true;
     }
+    case SchemeId::SLHDSA_192S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (quidpay_slhdsa192s_sign(sig_out.data(), &sig_len, msg64.data(), msg64.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
+    case SchemeId::SLHDSA_256S: {
+        size_t sig_len = 0;
+        sig_out.resize(info.sig_bytes_max);
+        if (quidpay_slhdsa256s_sign(sig_out.data(), &sig_len, msg64.data(), msg64.size(), sk.data()) != 0) {
+            sig_out.clear();
+            return false;
+        }
+        sig_out.resize(sig_len);
+        return true;
+    }
     default:
         return false;
     }
@@ -593,6 +651,10 @@ inline bool Verify(const SchemeInfo& info,
             sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
     case SchemeId::SLHDSA_128S:
         return quidpay_slhdsa128s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_192S:
+        return quidpay_slhdsa192s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_256S:
+        return quidpay_slhdsa256s_verify(sig.data(), sig.size(), msg32.data(), msg32.size(), pk.data()) == 0;
     default:
         return false;
     }
@@ -628,6 +690,10 @@ inline bool Verify64(const SchemeInfo& info,
             sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
     case SchemeId::SLHDSA_128S:
         return quidpay_slhdsa128s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_192S:
+        return quidpay_slhdsa192s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
+    case SchemeId::SLHDSA_256S:
+        return quidpay_slhdsa256s_verify(sig.data(), sig.size(), msg64.data(), msg64.size(), pk.data()) == 0;
     default:
         return false;
     }
@@ -680,6 +746,15 @@ inline bool VerifyPrefixed64(std::span<const unsigned char> msg64,
                                           const pqhd::LeafMaterialV1& leaf_material,
                                           std::vector<uint8_t>& pk_out,
                                           SecureKeyBytes& sk_out);
+
+/**
+ * The first half (PK.seed) of the SLH-DSA public key that KeyGenFromLeafMaterial
+ * makes from this leaf material. It is copied from the key generation seed, so
+ * this takes microseconds where the second half (PK.root) takes 100 ms or more.
+ * A match shows that a stored public key belongs to this seed and path; it does
+ * not show that PK.root is intact. Empty for other schemes.
+ */
+[[nodiscard]] std::vector<uint8_t> SLHDSAPubKeySeedFromLeafMaterial(const pqhd::LeafMaterialV1& leaf_material);
 
 } // namespace pq
 

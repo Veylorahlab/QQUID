@@ -4,8 +4,8 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Test choosing the signature scheme per address in the wallet.
 
-ML-DSA-87 stays the default. An address can ask for another scheme, here
-ML-DSA-65 (smaller) and SLH-DSA (hash-based). The test receives and spends
+The wallet here has ML-DSA-87 as its default. An address can ask for another
+scheme, here ML-DSA-65 (smaller) and SLH-DSA (hash-based). The test receives and spends
 with each scheme, checks that the fee follows the real size of each kind of
 input, spends all three kinds in one transaction, and restores the wallet from
 a backup taken after the other schemes were used and from one taken before.
@@ -37,7 +37,7 @@ class WalletSchemeChoiceTest(BitcoinTestFramework):
         self.num_nodes = 1
         self.setup_clean_chain = True
         # The test framework makes Falcon-512 the wallet default for speed; this
-        # test is about the real default.
+        # test sets ML-DSA-87 and asks for the other schemes by name.
         self.extra_args = [["-keypool=3", "-walletdefaultscheme=ml-dsa-87"]]
 
     def skip_test_if_missing_module(self):
