@@ -13,8 +13,15 @@
 #   decode            the proof decoder and the claim and input parsers
 #
 # A target fails if the checker panics, if the sanitizer reports a memory
-# error, or if anything but the honest proof is accepted for the fixed
-# statement. Findings are kept in fuzz/artifacts/<target>/.
+# error, if anything is accepted for a false statement, or if anything but
+# the honest proof is accepted for the true one. Findings are kept in
+# fuzz/artifacts/<target>/.
+#
+# The prover is not always deterministic: two runs can give two different
+# valid proofs of the same statement. The honest proofs are therefore made once and kept
+# in fuzz/fixture/. Delete that directory to start afresh; the corpus of the
+# earlier proofs is then moved aside, because it holds valid proofs that are
+# no longer "the honest one".
 #
 # FUZZ_JOBS=<n> runs n fuzzing processes per target (default 1).
 export LC_ALL=C
@@ -45,8 +52,17 @@ else
 fi
 
 cd "$CRATE" || exit 2
-say "== fixed statement and honest proofs"
-cargo run --release --quiet --example kit_fixture -- fuzz/fixture || exit 2
+if [ -f fuzz/fixture/proof0.bin ] && [ -f fuzz/fixture/proof1.bin ] && [ -f fuzz/fixture/claims.bin ]; then
+    say "== fixed statement and honest proofs: kept from the last run (fuzz/fixture)"
+else
+    say "== fixed statement and honest proofs"
+    if [ -d fuzz/corpus ]; then
+        old="fuzz/corpus.before-$(date +%Y%m%d-%H%M%S)"
+        mv fuzz/corpus "$old"
+        say "   the corpus of the earlier proofs was moved to $old"
+    fi
+    cargo run --release --quiet --example kit_fixture -- fuzz/fixture || exit 2
+fi
 
 say "== building the fuzz targets"
 "${FUZZ[@]}" build 2>&1 | tail -n 3
@@ -62,8 +78,8 @@ for t in "${TARGETS[@]}"; do
         verify_arbitrary)
             # The honest proofs themselves, so that the fuzzer starts from
             # bytes that decode.
-            cp -n fuzz/fixture/proof0.bin "$corpus/honest0" 2>/dev/null
-            cp -n fuzz/fixture/proof1.bin "$corpus/honest1" 2>/dev/null
+            cp -f fuzz/fixture/proof0.bin "$corpus/honest0"
+            cp -f fuzz/fixture/proof1.bin "$corpus/honest1"
             maxlen=1000000 ;;
         verify_mutated) maxlen=129 ;;
         *) maxlen=16384 ;;
