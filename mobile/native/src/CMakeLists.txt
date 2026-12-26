@@ -29,7 +29,7 @@ set(QP_PQ_C_SOURCES
   ${QP_PQ}/mldsa44.c
   ${QP_PQ}/mldsa65.c
   ${QP_PQ}/mldsa87.c
-  ${QP_PQ}/slhdsa128s.c
+  ${QP_PQ}/slhdsa.c
 )
 foreach(dir falcon-512 falcon-1024)
   foreach(f codec common fft fpr keygen pqclean rng sign vrfy)

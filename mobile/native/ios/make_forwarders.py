@@ -27,7 +27,7 @@ PQ_DIRS = {
     "ml-dsa-65": "ntt packing poly polyvec reduce rounding sign symmetric-shake",
     "ml-dsa-87": "ntt packing poly polyvec reduce rounding sign symmetric-shake",
 }
-PQ_TOP = "fips202.c falcon512.c falcon1024.c mldsa44.c mldsa65.c mldsa87.c slhdsa128s.c"
+PQ_TOP = "fips202.c falcon512.c falcon1024.c mldsa44.c mldsa65.c mldsa87.c slhdsa.c"
 SLH = "slh_dsa.c slh_shake.c slh_sha2.c sha3_api.c sha3_f1600.c sha2_256.c sha2_512.c"
 NODE_CPP = (
     "pq/pqhd_kdf.cpp pq/pqhd_keygen.cpp crypto/sha256.cpp crypto/sha512.cpp "
