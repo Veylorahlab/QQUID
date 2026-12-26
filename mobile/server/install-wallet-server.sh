@@ -112,7 +112,12 @@ if [ "$MODE" = practice ] && [ ! -f "$CONF" ]; then
     echo "rpcbind=127.0.0.1"
     echo "rpcallowip=127.0.0.1"
     echo "rpcport=$NODE_RPC_PORT"
-    echo "fallbackfee=0.0001"
+    # The wallet rules of the real network, so the practice app behaves the
+    # same: recovery keys on everyday addresses, only the accepted signature
+    # schemes, and no old-style addresses.
+    echo "pqrecoverykeys=1"
+    echo "pqstrongschemes=1"
+    echo "pqaddressesonly=1"
   } > "$CONF"
 fi
 

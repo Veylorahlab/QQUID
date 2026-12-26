@@ -36,8 +36,8 @@ class Quidpay(Coin):
     P2PKH_VERBYTE = bytes([58])
     P2SH_VERBYTES = (bytes([50]), bytes([52]))
     WIF_BYTE = bytes([190])
-    GENESIS_HASH = ('c885c9e274d5133daed6ff8be0f2e2be'
-                    'd5faa88d96fddf9dcb4504b7dfa3cb36')
+    GENESIS_HASH = ('bf43476f7a4a2073825efd7c120eb424'
+                    'ed10aab7b9f6c10899092b078c01967d')
     DESERIALIZER = lib_tx.DeserializerSegWit
     # Only used for sync time estimates (the height must not be zero).
     TX_COUNT = 1
