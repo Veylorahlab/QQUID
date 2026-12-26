@@ -35,3 +35,4 @@ target/
 
 # Keep local research outside the node repository.
 /research/
+/soundness-results/

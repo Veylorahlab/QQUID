@@ -1,0 +1,30 @@
+# Copyright (c) 2026 The Quidpay developers
+# Distributed under the MIT software license, see the accompanying
+# file COPYING or https://opensource.org/license/mit/.
+#
+# cargo-mutants settings for the soundness kit (contrib/soundness/mutants.sh).
+#
+# cargo-mutants changes the code in one small way at a time (a `+` into a
+# `-`, a function body into a constant) and runs the tests. A change the
+# tests do not notice is a place where the checker or the constraints could
+# be wrong without anyone finding out.
+
+# The constraints, the checker and its settings, the byte interface, and the
+# arithmetic the checker relies on to expand keys and challenges.
+examine_globs = ["src/airs.rs", "src/lib.rs", "src/ffi.rs", "src/mldsa.rs"]
+
+# Left out: code only the prover runs (a mistake there makes proofs that
+# fail to verify, which is not a soundness matter), and a name used only in
+# printed output.
+exclude_re = [
+    "replace prove(_traces|_bytes)? ",
+    "qsagg_prove",
+    "qsagg_free",
+    "replace leak",
+    "QAir<F>::name",
+]
+
+# A mutant can turn a loop into an endless one; allow three times the time
+# the unchanged tests need before giving up on it.
+timeout_multiplier = 3.0
+minimum_test_timeout = 300

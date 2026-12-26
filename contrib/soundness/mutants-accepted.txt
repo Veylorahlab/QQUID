@@ -1,0 +1,12 @@
+# Mutants the tests do not catch, each with the reason that is acceptable.
+#
+# cargo-mutants changes the code in one small way and runs the tests. Some
+# changes cannot be caught because they do not change what the code does
+# (an "equivalent mutant"). Each such mutant goes here once someone has read
+# it and written down why. One per line:
+#
+#     <text to find in the mutant's description> | <reason>
+#
+# The text is matched as a plain substring of the line cargo-mutants prints
+# without its line and column, e.g. "src/airs.rs: replace + with - in group".
+# A missed mutant that is not listed makes contrib/soundness/mutants.sh fail.
