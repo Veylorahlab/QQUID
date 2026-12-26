@@ -9,6 +9,7 @@
 #include <chainparams.h>
 #include <coins.h>
 #include <common/args.h>
+#include <common/system.h>
 #include <consensus/amount.h>
 #include <consensus/consensus.h>
 #include <consensus/merkle.h>
@@ -24,11 +25,19 @@
 #include <primitives/transaction.h>
 #include <util/moneystr.h>
 #include <util/signalinterrupt.h>
+#include <undo.h>
 #include <util/time.h>
 #include <validation.h>
 
+#ifdef ENABLE_SIGAGG
+#include <sigagg/block.h>
+#endif
+
 #include <algorithm>
+#include <fstream>
+#include <limits>
 #include <numeric>
+#include <string>
 #include <stdexcept>
 #include <utility>
 
@@ -115,6 +124,10 @@ void ApplyArgsManOptions(const ArgsManager& args, BlockAssembler::Options& optio
         if (const auto parsed{ParseMoney(*blockmintxfee)}) options.blockMinFeeRate = CFeeRate{*parsed};
     }
     options.print_modified_fee = args.GetBoolArg("-printpriority", options.print_modified_fee);
+    options.prove_blocks = args.GetBoolArg("-proveblocks", options.prove_blocks);
+    options.prove_blocks_min_sigs = std::max<int64_t>(1, args.GetIntArg("-proveblocksminsigs", options.prove_blocks_min_sigs));
+    options.prove_blocks_compact = args.GetBoolArg("-proveblockscompact", options.prove_blocks_compact);
+    options.prove_blocks_max_mem_mib = std::max<int64_t>(0, args.GetIntArg("-proveblocksmaxmem", options.prove_blocks_max_mem_mib));
     if (!options.block_reserved_weight) {
         options.block_reserved_weight = args.GetIntArg("-blockreservedweight");
     }
@@ -198,11 +211,26 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
     pblock->nBits          = GetNextWorkRequired(pindexPrev, pblock, chainparams.GetConsensus());
     pblock->nNonce         = 0;
 
+    if (m_options.prove_blocks) MaybeProveBlock(*pindexPrev);
+
     if (m_options.test_block_validity) {
-        if (BlockValidationState state{TestBlockValidity(m_chainstate, *pblock, /*check_pow=*/false, /*check_merkle_root=*/false)}; !state.IsValid()) {
+        BlockValidationState state{TestBlockValidity(m_chainstate, *pblock, /*check_pow=*/false, /*check_merkle_root=*/false)};
+        if (!state.IsValid() && m_unproved) {
+            // The proved template does not check. Mining carries on with the
+            // template as it was before proving.
+            LogWarning("CreateNewBlock(): proved block template refused (%s); using the template without a proof\n", state.ToString());
+            *pblock = std::move(m_unproved->block);
+            pblocktemplate->vchCoinbaseCommitment = std::move(m_unproved->commitment);
+            nBlockWeight = m_unproved->weight;
+            m_last_block_weight = nBlockWeight;
+            m_unproved.reset();
+            state = TestBlockValidity(m_chainstate, *pblock, /*check_pow=*/false, /*check_merkle_root=*/false);
+        }
+        if (!state.IsValid()) {
             throw std::runtime_error(strprintf("TestBlockValidity failed: %s", state.ToString()));
         }
     }
+    m_unproved.reset();
     const auto time_2{SteadyClock::now()};
 
     LogDebug(BCLog::BENCH, "CreateNewBlock() chunks: %.2fms, validity: %.2fms (total %.2fms)\n",
@@ -211,6 +239,101 @@ std::unique_ptr<CBlockTemplate> BlockAssembler::CreateNewBlock()
              Ticks<MillisecondsDouble>(time_2 - time_start));
 
     return std::move(pblocktemplate);
+}
+
+#ifdef ENABLE_SIGAGG
+//! Memory that can be taken without swapping, in bytes; 0 if unknown.
+static uint64_t AvailableMemory()
+{
+#ifdef __linux__
+    std::ifstream meminfo{"/proc/meminfo"};
+    std::string key;
+    uint64_t kib;
+    while (meminfo >> key >> kib) {
+        if (key == "MemAvailable:") return kib * 1024;
+        meminfo.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
+#endif
+    // Elsewhere: assume half of the installed memory is free.
+    if (const auto total{GetTotalRAM()}) return *total / 2;
+    return 0;
+}
+#endif
+
+bool BlockAssembler::CanProveBlocks()
+{
+#ifdef ENABLE_SIGAGG
+    return true;
+#else
+    return false;
+#endif
+}
+
+void BlockAssembler::MaybeProveBlock(const CBlockIndex& prev)
+{
+    AssertLockHeld(::cs_main);
+#ifdef ENABLE_SIGAGG
+    CBlock& block{pblocktemplate->block};
+    if (block.vtx.size() < 2) return;
+
+    // Script flags of the block being built.
+    CBlockIndex next;
+    next.pprev = const_cast<CBlockIndex*>(&prev);
+    next.nHeight = nHeight;
+    const uint256 hash{block.GetHash()};
+    next.phashBlock = &hash;
+    const unsigned int flags{GetBlockScriptFlags(next, m_chainstate.m_chainman)};
+
+    CBlockUndo undo;
+    if (!sigagg::SpentOutputsOfBlock(block, m_chainstate.CoinsTip(), nHeight, undo)) {
+        LogWarning("CreateNewBlock(): not proving the block template: an input is missing");
+        return;
+    }
+    const auto time_start{SteadyClock::now()};
+    const uint64_t proofs_before{sigagg::ProofsMade()};
+    CBlock proved;
+    std::string error;
+    const auto profile{m_options.prove_blocks_compact ? sigagg::Profile::COMPACT : sigagg::Profile::LOW_MEMORY};
+    // Memory the proof may take: the configured limit, or what is free now.
+    // Running out of memory inside the prover cannot be recovered from, so a
+    // template that looks too large for this machine is not proved at all.
+    uint64_t max_memory{uint64_t{m_options.prove_blocks_max_mem_mib} << 20};
+    if (max_memory == 0) max_memory = AvailableMemory();
+    bool is_proved{false};
+    try {
+        is_proved = sigagg::MakeProvedBlock(block, undo, flags, proved, error, profile, m_options.prove_blocks_min_sigs, nullptr, max_memory);
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    if (!is_proved) {
+        // Mining carries on with the template as it was.
+        LogInfo("CreateNewBlock(): block template not proved: %s\n", error);
+        return;
+    }
+    // The proof is witness data of the coinbase. Keep the plain template if
+    // the proof makes the block too heavy.
+    const int64_t plain_weight{GetBlockWeight(block)};
+    const int64_t proved_weight{GetBlockWeight(proved)};
+    const int64_t new_weight{static_cast<int64_t>(nBlockWeight) + proved_weight - plain_weight};
+    if (new_weight < 0 || static_cast<uint64_t>(new_weight) >= m_max_weight) {
+        LogInfo("CreateNewBlock(): keeping the block template without a proof: with it the weight would be %d, over the limit of %u\n", new_weight, m_max_weight);
+        return;
+    }
+    m_unproved = Unproved{block, pblocktemplate->vchCoinbaseCommitment, nBlockWeight};
+    nBlockWeight = static_cast<uint64_t>(new_weight);
+    m_last_block_weight = nBlockWeight;
+    block = std::move(proved);
+    const int commitpos{GetWitnessCommitmentIndex(block)};
+    Assert(commitpos != NO_WITNESS_COMMITMENT);
+    const CScript& commitment{block.vtx[0]->vout[commitpos].scriptPubKey};
+    pblocktemplate->vchCoinbaseCommitment.assign(commitment.begin(), commitment.end());
+    LogInfo("CreateNewBlock(): proved block template: weight %d -> %d, proof %u bytes, %s in %.2fs\n",
+            plain_weight, proved_weight, block.vtx[0]->vin[0].scriptWitness.stack.at(1).size(),
+            sigagg::ProofsMade() == proofs_before ? "proof reused" : "proof made",
+            Ticks<SecondsDouble>(SteadyClock::now() - time_start));
+#else
+    (void)prev;
+#endif
 }
 
 bool BlockAssembler::TestPackage(int64_t package_weight, int64_t packageSigOpsCost) const

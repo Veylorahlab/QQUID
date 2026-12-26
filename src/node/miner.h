@@ -38,6 +38,16 @@ namespace node {
 class KernelNotifications;
 
 static const bool DEFAULT_PRINT_MODIFIED_FEE = false;
+/** Quidpay: whether block templates get an aggregate signature proof. Off by
+ *  default: proving a full block needs about 6.8 GB of memory with the
+ *  default settings (about 12 GB with the compact ones) and tens of seconds,
+ *  and a block without a proof is always valid. */
+static const bool DEFAULT_PROVE_BLOCKS = false;
+/** A proof is larger than the signatures it replaces until a block has a few
+ *  hundred of them, so smaller templates are left as they are. */
+static const unsigned int DEFAULT_PROVE_BLOCKS_MIN_SIGS = 300;
+static const bool DEFAULT_PROVE_BLOCKS_COMPACT = false;
+static const unsigned int DEFAULT_PROVE_BLOCKS_MAX_MEM_MIB = 0;
 
 struct CBlockTemplate
 {
@@ -83,12 +93,26 @@ public:
         // Whether to call TestBlockValidity() at the end of CreateNewBlock().
         bool test_block_validity{true};
         bool print_modified_fee{DEFAULT_PRINT_MODIFIED_FEE};
+        //! Quidpay: make an aggregate signature proof for the template and
+        //! replace its ML-DSA signatures by short forms (a proved block).
+        bool prove_blocks{DEFAULT_PROVE_BLOCKS};
+        //! Only prove templates with at least this many ML-DSA signatures.
+        size_t prove_blocks_min_sigs{DEFAULT_PROVE_BLOCKS_MIN_SIGS};
+        //! Use the compact proof settings (about twice the memory).
+        bool prove_blocks_compact{DEFAULT_PROVE_BLOCKS_COMPACT};
+        //! Memory, in MiB, that proving may take. A template whose proof is
+        //! estimated to need more is left unproved. 0: what the machine has
+        //! free.
+        size_t prove_blocks_max_mem_mib{DEFAULT_PROVE_BLOCKS_MAX_MEM_MIB};
     };
 
     explicit BlockAssembler(Chainstate& chainstate, const CTxMemPool* mempool, const Options& options);
 
     /** Construct a new block template */
     std::unique_ptr<CBlockTemplate> CreateNewBlock();
+
+    /** Whether this build can make proved blocks (-proveblocks). */
+    static bool CanProveBlocks();
 
     /** The number of transactions in the last assembled block (excluding coinbase transaction) */
     inline static std::optional<int64_t> m_last_block_num_txs{};
@@ -97,6 +121,21 @@ public:
 
 private:
     const Options m_options;
+
+    /** Quidpay: turns the assembled template into a proved block if
+     *  -proveblocks is set, it has enough ML-DSA signatures, there is memory
+     *  for the proof and the result is within the weight limit. In every
+     *  other case, a failed proof included, the template stays as it is. */
+    void MaybeProveBlock(const CBlockIndex& prev) EXCLUSIVE_LOCKS_REQUIRED(::cs_main);
+
+    /** The template as it was before MaybeProveBlock replaced it, kept until
+     *  the proved one has passed the validity check. */
+    struct Unproved {
+        CBlock block;
+        std::vector<unsigned char> commitment;
+        uint64_t weight;
+    };
+    std::optional<Unproved> m_unproved;
 
     // utility functions
     /** Clear the block's state and prepare for assembling a new block */
