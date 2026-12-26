@@ -9,6 +9,7 @@
 #include <pubkey.h>
 #include <script/interpreter.h>
 #include <script/script_error.h>
+#include <coins.h>
 #include <undo.h>
 #include <util/string.h>
 #include <consensus/merkle.h>
@@ -16,10 +17,15 @@
 #include <crypto/sha256.h>
 #include <hash.h>
 #include <sigagg/commitment.h>
+#include <sync.h>
 #include <uint256.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <new>
+#include <deque>
+#include <iterator>
 #include <optional>
 
 namespace sigagg {
@@ -46,11 +52,21 @@ class RecordingChecker : public TransactionSignatureChecker
 {
     BlockSignatures& m_out;
     std::pair<uint32_t, uint32_t> m_where;
+    const std::vector<std::vector<unsigned char>>& m_witness;
+
+    //! Only a signature that sits in the input's witness can be replaced by a
+    //! short form: the transaction id commits to everything else.
+    bool InWitness(const std::vector<unsigned char>& sig) const
+    {
+        return std::any_of(m_witness.begin(), m_witness.end(), [&](const auto& item) {
+            return item.size() == sig.size() + 1 && std::equal(sig.begin(), sig.end(), item.begin());
+        });
+    }
 
     void Record(const CPubKey& pk, const unsigned char* msg, size_t msg_len, const std::vector<unsigned char>& sig) const
     {
         const auto scheme{MLDSAScheme(pk)};
-        if (!scheme || sig.size() != SignatureSize(*scheme)) {
+        if (!scheme || sig.size() != SignatureSize(*scheme) || !InWitness(sig)) {
             ++m_out.other_count;
             m_out.other_bytes += sig.size();
             return;
@@ -78,7 +94,7 @@ protected:
 public:
     RecordingChecker(const CTransaction& tx, unsigned int in, const CAmount& amount,
                      const PrecomputedTransactionData& txdata, bool allow_legacy, BlockSignatures& out)
-        : TransactionSignatureChecker(&tx, in, amount, txdata, MissingDataBehavior::FAIL, allow_legacy), m_out(out), m_where{0, in} {}
+        : TransactionSignatureChecker(&tx, in, amount, txdata, MissingDataBehavior::FAIL, allow_legacy), m_out(out), m_where{0, in}, m_witness(tx.vin[in].scriptWitness.stack) {}
     void SetTx(uint32_t tx_index) { m_where.first = tx_index; }
 };
 
@@ -96,6 +112,8 @@ class StrippedChecker : public TransactionSignatureChecker
 {
     std::vector<Claim>& m_claims;
     std::vector<size_t>& m_used;
+    //! Signatures given in full that passed the usual check.
+    size_t& m_full_passed;
 
     bool Take(const std::vector<unsigned char>& item, const CPubKey& pk, const unsigned char* msg, size_t msg_len) const
     {
@@ -114,20 +132,28 @@ class StrippedChecker : public TransactionSignatureChecker
 protected:
     bool VerifyPostQuantumSignature(const std::vector<unsigned char>& sig, const CPubKey& pk, const uint256& sighash) const override
     {
-        if (!IsShortForm(sig, pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature(sig, pk, sighash);
+        if (!IsShortForm(sig, pk)) {
+            if (!TransactionSignatureChecker::VerifyPostQuantumSignature(sig, pk, sighash)) return false;
+            ++m_full_passed;
+            return true;
+        }
         return Take(sig, pk, sighash.begin(), 32);
     }
 
     bool VerifyPostQuantumSignature512(const std::vector<unsigned char>& sig, const CPubKey& pk, const uint512& sighash) const override
     {
-        if (!IsShortForm(sig, pk)) return TransactionSignatureChecker::VerifyPostQuantumSignature512(sig, pk, sighash);
+        if (!IsShortForm(sig, pk)) {
+            if (!TransactionSignatureChecker::VerifyPostQuantumSignature512(sig, pk, sighash)) return false;
+            ++m_full_passed;
+            return true;
+        }
         return Take(sig, pk, sighash.begin(), 64);
     }
 
 public:
     StrippedChecker(const CTransaction& tx, unsigned int in, const CAmount& amount, const PrecomputedTransactionData& txdata,
-                    bool allow_legacy, std::vector<Claim>& claims, std::vector<size_t>& used)
-        : TransactionSignatureChecker(&tx, in, amount, txdata, MissingDataBehavior::FAIL, allow_legacy), m_claims(claims), m_used(used) {}
+                    bool allow_legacy, std::vector<Claim>& claims, std::vector<size_t>& used, size_t& full_passed)
+        : TransactionSignatureChecker(&tx, in, amount, txdata, MissingDataBehavior::FAIL, allow_legacy), m_claims(claims), m_used(used), m_full_passed(full_passed) {}
 };
 
 bool SpentOutputs(const CTransaction& tx, const CTxUndo& txundo, std::vector<CTxOut>& spent)
@@ -141,6 +167,43 @@ bool SpentOutputs(const CTransaction& tx, const CTxUndo& txundo, std::vector<CTx
 
 size_t StrippedItemSize(Scheme scheme) { return CommitmentSize(scheme) + 8 + 1; }
 
+namespace {
+//! Runs the input scripts of one transaction, recording each signature that
+//! passes as coming from transaction number tx_index.
+bool CollectTxSignatures(const CTransaction& tx, uint32_t tx_index, const std::vector<CTxOut>& spent, unsigned int flags,
+                         BlockSignatures& out, std::string& error)
+{
+    const bool allow_legacy = !(flags & SCRIPT_VERIFY_PQ_STRICT);
+    PrecomputedTransactionData txdata;
+    txdata.Init(tx, std::vector<CTxOut>(spent));
+    for (unsigned int j = 0; j < tx.vin.size(); ++j) {
+        ScriptError serror{SCRIPT_ERR_UNKNOWN_ERROR};
+        BlockSignatures input;
+        RecordingChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, input);
+        checker.SetTx(tx_index);
+        if (!VerifyScript(tx.vin[j].scriptSig, spent[j].scriptPubKey, &tx.vin[j].scriptWitness, flags, checker, &serror)) {
+            error = "script failed in transaction " + util::ToString(tx_index) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
+            return false;
+        }
+        out.other_count += input.other_count;
+        out.other_bytes += input.other_bytes;
+        if (input.other_count > 0) {
+            // An input with a signature that must stay in full (SLH-DSA in a
+            // vault or recovery spend) stays in full altogether: the rules
+            // do not let one input mix short forms and full signatures.
+            out.other_count += input.mldsa.size();
+            for (const auto& s : input.mldsa) out.other_bytes += s.sig.size();
+            continue;
+        }
+        std::move(input.mldsa.begin(), input.mldsa.end(), std::back_inserter(out.mldsa));
+        out.where.insert(out.where.end(), input.where.begin(), input.where.end());
+    }
+    return true;
+}
+
+bool StripTransactions(std::vector<CMutableTransaction>& txs, const BlockSignatures& sigs, const std::vector<Claim>& claims, std::string& error);
+} // namespace
+
 bool CollectBlockSignatures(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
                             BlockSignatures& out, std::string& error)
 {
@@ -148,28 +211,62 @@ bool CollectBlockSignatures(const CBlock& block, const CBlockUndo& undo, unsigne
         error = "undo data does not match the block";
         return false;
     }
-    const bool allow_legacy = !(flags & SCRIPT_VERIFY_PQ_STRICT);
     for (size_t i = 1; i < block.vtx.size(); ++i) {
         const CTransaction& tx = *block.vtx[i];
-        const CTxUndo& txundo = undo.vtxundo[i - 1];
-        if (txundo.vprevout.size() != tx.vin.size()) {
+        std::vector<CTxOut> spent;
+        if (!SpentOutputs(tx, undo.vtxundo[i - 1], spent)) {
             error = "undo data does not match the block";
             return false;
         }
-        std::vector<CTxOut> spent;
-        spent.reserve(tx.vin.size());
-        for (const auto& coin : txundo.vprevout) spent.push_back(coin.out);
-        PrecomputedTransactionData txdata;
-        txdata.Init(tx, std::vector<CTxOut>(spent));
-        for (unsigned int j = 0; j < tx.vin.size(); ++j) {
-            ScriptError serror{SCRIPT_ERR_UNKNOWN_ERROR};
-            RecordingChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, out);
-            checker.SetTx(i);
-            if (!VerifyScript(tx.vin[j].scriptSig, spent[j].scriptPubKey, &tx.vin[j].scriptWitness, flags, checker, &serror)) {
-                error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
-                return false;
-            }
+        if (!CollectTxSignatures(tx, i, spent, flags, out, error)) return false;
+    }
+    return true;
+}
+
+CTransactionRef ShortFormTransaction(const CTransaction& tx, const std::vector<CTxOut>& spent, unsigned int flags)
+{
+    if (tx.IsCoinBase() || spent.size() != tx.vin.size()) return nullptr;
+    // Cheap test first: without a witness item of the size of an ML-DSA
+    // signature there is nothing to replace, and no script needs to run.
+    const auto mldsa_size = [](const std::vector<unsigned char>& item) {
+        return item.size() == SignatureSize(Scheme::MLDSA65) + 1 || item.size() == SignatureSize(Scheme::MLDSA87) + 1;
+    };
+    if (std::none_of(tx.vin.begin(), tx.vin.end(), [&](const CTxIn& in) {
+            return std::any_of(in.scriptWitness.stack.begin(), in.scriptWitness.stack.end(), mldsa_size);
+        })) {
+        return nullptr;
+    }
+    BlockSignatures sigs;
+    std::string error;
+    if (!CollectTxSignatures(tx, 0, spent, flags, sigs, error) || sigs.mldsa.empty()) return nullptr;
+    std::vector<unsigned char> claims_bytes;
+    std::vector<Claim> claims;
+    if (!Commit(sigs.mldsa, claims_bytes) || !DecodeClaims(claims_bytes, claims)) return nullptr;
+    std::vector<CMutableTransaction> txs;
+    txs.emplace_back(tx);
+    if (!StripTransactions(txs, sigs, claims, error)) return nullptr;
+    return MakeTransactionRef(std::move(txs[0]));
+}
+
+bool SpentOutputsOfBlock(const CBlock& block, CCoinsView& coins, int height, CBlockUndo& undo)
+{
+    undo.vtxundo.clear();
+    CCoinsViewCache view{&coins};
+    for (size_t i = 0; i < block.vtx.size(); ++i) {
+        const CTransaction& tx{*block.vtx[i]};
+        if (tx.IsCoinBase()) {
+            AddCoins(view, tx, height);
+            continue;
         }
+        if (!view.HaveInputs(tx)) return false;
+        CTxUndo txundo;
+        txundo.vprevout.reserve(tx.vin.size());
+        for (const CTxIn& txin : tx.vin) {
+            txundo.vprevout.emplace_back();
+            if (!view.SpendCoin(txin.prevout, &txundo.vprevout.back())) return false;
+        }
+        AddCoins(view, tx, height);
+        undo.vtxundo.push_back(std::move(txundo));
     }
     return true;
 }
@@ -177,13 +274,23 @@ bool CollectBlockSignatures(const CBlock& block, const CBlockUndo& undo, unsigne
 bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vector<Claim>& claims,
                 CBlock& stripped, std::string& error)
 {
+    std::vector<CMutableTransaction> txs;
+    txs.reserve(block.vtx.size());
+    for (const auto& tx : block.vtx) txs.emplace_back(*tx);
+    if (!StripTransactions(txs, sigs, claims, error)) return false;
+    stripped = block;
+    stripped.vtx.clear();
+    for (auto& tx : txs) stripped.vtx.push_back(MakeTransactionRef(std::move(tx)));
+    return true;
+}
+
+namespace {
+bool StripTransactions(std::vector<CMutableTransaction>& txs, const BlockSignatures& sigs, const std::vector<Claim>& claims, std::string& error)
+{
     if (claims.size() != sigs.mldsa.size() || sigs.where.size() != sigs.mldsa.size()) {
         error = "claims do not match the signatures";
         return false;
     }
-    std::vector<CMutableTransaction> txs;
-    txs.reserve(block.vtx.size());
-    for (const auto& tx : block.vtx) txs.emplace_back(*tx);
     for (size_t k = 0; k < claims.size(); ++k) {
         const auto& s{sigs.mldsa[k]};
         const auto& c{claims[k]};
@@ -192,7 +299,11 @@ bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vec
             return false;
         }
         const auto [ti, ii] = sigs.where[k];
-        auto& stack{txs.at(ti).vin.at(ii).scriptWitness.stack};
+        if (ti >= txs.size() || ii >= txs[ti].vin.size()) {
+            error = "claims do not match the signatures";
+            return false;
+        }
+        auto& stack{txs[ti].vin[ii].scriptWitness.stack};
         // The same signature can be checked more than once (once per matching
         // key try); replace every copy, keeping the hash type byte.
         bool found{false};
@@ -213,16 +324,15 @@ bool StripBlock(const CBlock& block, const BlockSignatures& sigs, const std::vec
             return false;
         }
     }
-    stripped = block;
-    stripped.vtx.clear();
-    for (auto& tx : txs) stripped.vtx.push_back(MakeTransactionRef(std::move(tx)));
     return true;
 }
+} // namespace
 
 bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned int flags,
                         std::span<const unsigned char> proof, std::string& error,
-                        const std::vector<bool>* only_txs)
+                        const std::vector<bool>* only_txs, size_t* covered)
 {
+    if (covered) *covered = 0;
     if (only_txs && only_txs->size() != stripped.vtx.size()) {
         error = "transaction selection does not match the block";
         return false;
@@ -252,8 +362,9 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
             std::vector<Claim> first_claims;
             std::vector<size_t> used;
             ScriptError serror{SCRIPT_ERR_UNKNOWN_ERROR};
+            size_t first_full{0};
             {
-                StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, first_claims, used);
+                StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, first_claims, used, first_full);
                 if (!VerifyScriptWithBudget(tx.vin[j].scriptSig, spent[j].scriptPubKey, &witness, flags, checker, int64_t{1} << 40, &serror)) {
                     error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
                     return false;
@@ -269,13 +380,24 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
                 }
             }
             std::vector<size_t> used2;
-            StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, claims, used2);
+            size_t full_passed{0};
+            const size_t claims_before{claims.size()};
+            StrippedChecker checker(tx, j, spent[j].nValue, txdata, allow_legacy, claims, used2, full_passed);
             if (!VerifyScriptWithBudget(tx.vin[j].scriptSig, spent[j].scriptPubKey, &witness, flags, checker, full_size, &serror)) {
                 error = "script failed in transaction " + util::ToString(i) + " input " + util::ToString(j) + ": " + ScriptErrorString(serror);
                 return false;
             }
+            // One input is answered for either by the proof or by signatures
+            // in full, never by a mix. This keeps an input that needs a
+            // signature the proof cannot cover (SLH-DSA: vault and recovery
+            // spends) wholly outside the proof.
+            if (claims.size() > claims_before && full_passed > 0) {
+                error = "transaction " + util::ToString(i) + " input " + util::ToString(j) + " mixes short forms and full signatures";
+                return false;
+            }
         }
     }
+    if (covered) *covered = claims.size();
     if (claims.empty()) {
         if (!proof.empty()) {
             error = "proof given for a block without ML-DSA signatures";
@@ -290,18 +412,109 @@ bool CheckStrippedBlock(const CBlock& stripped, const CBlockUndo& undo, unsigned
     return true;
 }
 
+namespace {
+//! The last proofs made, by the hash of what was proved and the settings.
+struct ProofCache {
+    struct Entry {
+        uint256 key;
+        std::vector<unsigned char> proof;
+        std::vector<unsigned char> claims;
+    };
+    static constexpr size_t MAX_ENTRIES{2};
+    Mutex mutex;
+    std::deque<Entry> entries GUARDED_BY(mutex);
+    uint64_t made GUARDED_BY(mutex){0};
+};
+ProofCache g_proof_cache;
+std::atomic<ProverFn> g_prover_for_testing{nullptr};
+
+uint256 ProofCacheKey(const std::vector<SignedMessage>& sigs, Profile profile)
+{
+    HashWriter h;
+    h << static_cast<int>(profile);
+    for (const auto& s : sigs) h << static_cast<uint8_t>(s.scheme) << s.pubkey << s.msg << s.sig;
+    return h.GetSHA256();
+}
+
+bool ProveWithCache(const std::vector<SignedMessage>& sigs, std::vector<unsigned char>& proof,
+                    std::vector<unsigned char>& claims, Profile profile)
+{
+    const uint256 key{ProofCacheKey(sigs, profile)};
+    {
+        LOCK(g_proof_cache.mutex);
+        for (const auto& e : g_proof_cache.entries) {
+            if (e.key == key) {
+                proof = e.proof;
+                claims = e.claims;
+                return true;
+            }
+        }
+    }
+    const ProverFn prover{g_prover_for_testing.load()};
+    try {
+        if (!(prover ? prover(sigs, proof, claims, profile) : Prove(sigs, proof, claims, profile))) return false;
+    } catch (const std::bad_alloc&) {
+        return false;
+    }
+    // Never hand out or keep a proof that does not check.
+    if (!Verify(proof, claims)) return false;
+    LOCK(g_proof_cache.mutex);
+    ++g_proof_cache.made;
+    g_proof_cache.entries.push_front({key, proof, claims});
+    if (g_proof_cache.entries.size() > ProofCache::MAX_ENTRIES) g_proof_cache.entries.pop_back();
+    return true;
+}
+} // namespace
+
+void SetProverForTesting(ProverFn prover) { g_prover_for_testing = prover; }
+
+uint64_t ProvingMemoryEstimate(const BlockSignatures& sigs, Profile profile)
+{
+    // Linear in the number of signatures, rounded well up from the measured
+    // figures (9.7 MB per ML-DSA-65 signature with the low-memory settings,
+    // 16.9 MB with the compact ones); ML-DSA-87 has larger tables.
+    const uint64_t per_sig{(profile == Profile::COMPACT ? 20 : 12) * uint64_t{1024} * 1024};
+    uint64_t units{0};
+    for (const auto& s : sigs.mldsa) units += s.scheme == Scheme::MLDSA87 ? 3 : 2;
+    return uint64_t{400} * 1024 * 1024 + per_sig * units / 2;
+}
+
+uint64_t ProofsMade()
+{
+    LOCK(g_proof_cache.mutex);
+    return g_proof_cache.made;
+}
+
 bool MakeProvedBlock(const CBlock& block, const CBlockUndo& undo, unsigned int flags,
-                     CBlock& proved, std::string& error, Profile profile)
+                     CBlock& proved, std::string& error, Profile profile, size_t min_signatures,
+                     const std::set<Txid>* keep_full, uint64_t max_memory)
 {
     BlockSignatures sigs;
     if (!CollectBlockSignatures(block, undo, flags, sigs, error)) return false;
+    if (keep_full && !keep_full->empty()) {
+        BlockSignatures kept;
+        for (size_t k = 0; k < sigs.mldsa.size(); ++k) {
+            if (keep_full->contains(block.vtx[sigs.where[k].first]->GetHash())) continue;
+            kept.mldsa.push_back(std::move(sigs.mldsa[k]));
+            kept.where.push_back(sigs.where[k]);
+        }
+        sigs = std::move(kept);
+    }
     if (sigs.mldsa.empty()) {
         error = "no ML-DSA signatures to prove";
         return false;
     }
+    if (sigs.mldsa.size() < min_signatures) {
+        error = "fewer ML-DSA signatures than the minimum to prove";
+        return false;
+    }
+    if (max_memory > 0 && ProvingMemoryEstimate(sigs, profile) > max_memory) {
+        error = "not enough memory to prove (about " + util::ToString(ProvingMemoryEstimate(sigs, profile) >> 20) + " MiB needed)";
+        return false;
+    }
     std::vector<unsigned char> proof, claims_bytes;
     std::vector<Claim> claims;
-    if (!Prove(sigs.mldsa, proof, claims_bytes, profile) || !DecodeClaims(claims_bytes, claims)) {
+    if (!ProveWithCache(sigs.mldsa, proof, claims_bytes, profile) || !DecodeClaims(claims_bytes, claims)) {
         error = "proving failed";
         return false;
     }

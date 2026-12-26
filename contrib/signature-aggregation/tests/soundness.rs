@@ -454,8 +454,12 @@ fn c_interface_refuses_garbage() {
         assert_eq!(p[0], id);
         assert_eq!(c, claims);
         assert!(verify_bytes(&p, &c));
+        // The claims alone, without proving, are the same bytes.
+        assert_eq!(qsagg::ffi::claims_bytes(&input).unwrap(), claims);
     }
     assert!(prove_bytes(&[65], 2).is_none());
+    assert!(qsagg::ffi::claims_bytes(&[65]).is_none());
+    assert!(qsagg::ffi::claims_bytes(&[]).is_none());
     let mut rng = StdRng::seed_from_u64(4);
     for _ in 0..200 {
         let mut c = claims.clone();

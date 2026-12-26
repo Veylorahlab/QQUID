@@ -40,6 +40,7 @@ static const CRPCConvertParam vRPCConvertParams[] =
     { "generateblock", 2, "submit" },
     { "proveblocksignatures", 1, "include_proof" },
     { "makeprovedblock", 1, "compact" },
+    { "makeprovedblock", 2, "keep_full" },
     { "getnetworkhashps", 0, "nblocks" },
     { "getnetworkhashps", 1, "height" },
     { "sendtoaddress", 1, "amount" },

@@ -2793,9 +2793,13 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     if (proved_block && fScriptChecks && state.IsValid()) {
 #ifdef ENABLE_SIGAGG
         std::string error;
+        size_t covered{0};
         const auto& cb_witness{block.vtx[0]->vin[0].scriptWitness.stack};
-        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs)) {
+        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs, &covered)) {
             state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-proof", error);
+        } else if (covered == 0) {
+            // A proof commitment must stand for at least one signature check.
+            state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-empty", "proof commitment in a block without short forms");
         }
 #else
         state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-unsupported", "this build cannot check proved blocks");

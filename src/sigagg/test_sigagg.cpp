@@ -13,6 +13,7 @@
 #include <tinyformat.h>
 
 #include <iostream>
+#include <utility>
 #include <cstdlib>
 #include <vector>
 
@@ -53,6 +54,30 @@ int main()
     tfm::format(std::cout, "proof %u bytes, signatures %u bytes\n", proof.size(),
                 sigs.size() / 2 * (pq::kMLDSA65Info.sig_bytes_max + pq::kMLDSA87Info.sig_bytes_max));
     Check(sigagg::Verify(proof, claims), "valid proof accepted");
+
+    // The claims can be had without proving, and are the same bytes.
+    std::vector<unsigned char> claims_only;
+    Check(sigagg::Commit(sigs, claims_only) && claims_only == claims, "claims without a proof match the prover's");
+    Check(!sigagg::Commit({}, claims_only), "no claims for no signatures");
+
+    // The proof covers exactly the signatures it was made for: one claim
+    // fewer, one more, or the same claims in another order are all refused.
+    std::vector<sigagg::Claim> decoded;
+    Check(sigagg::DecodeClaims(claims, decoded) && decoded.size() == sigs.size(), "claims decode");
+    {
+        auto fewer{decoded};
+        fewer.pop_back();
+        Check(!sigagg::Verify(proof, sigagg::EncodeClaims(fewer)), "proof refused for one claim fewer");
+        auto more{decoded};
+        more.push_back(decoded[0]);
+        Check(!sigagg::Verify(proof, sigagg::EncodeClaims(more)), "proof refused for one claim more");
+        auto swapped{decoded};
+        std::swap(swapped[0], swapped[2]);
+        Check(!sigagg::Verify(proof, sigagg::EncodeClaims(swapped)), "proof refused for claims in another order");
+        auto other_key{decoded};
+        other_key[0].pubkey = decoded[2].pubkey;
+        Check(!sigagg::Verify(proof, sigagg::EncodeClaims(other_key)), "proof refused for a claim under another key");
+    }
 
     auto claims_bad = claims;
     claims_bad.back() ^= 1;

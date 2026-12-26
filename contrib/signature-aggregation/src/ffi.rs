@@ -92,12 +92,13 @@ pub unsafe extern "C" fn qsagg_verify(
     verify_bytes(slice(proof, proof_len), slice(claims, claims_len)) as i32
 }
 
-/// Makes a proof. Input per signature, in block order: scheme byte, public
-/// key, 4-byte little-endian message length, message, signature. Returns the
-/// proof and the claims, or `None` if the input is malformed. A signature that
-/// does not verify still gives a proof, which the checker then refuses.
-pub fn prove_bytes(input: &[u8], profile: u8) -> Option<(Vec<u8>, Vec<u8>)> {
-    let params = PROFILES.get(profile as usize)?;
+/// Parsed prover input: the claims, the decoded signatures and the messages.
+type Parsed<'a> = (Vec<Claim>, Vec<crate::mldsa::Witness>, Vec<&'a [u8]>);
+
+/// Parses prover input. Per signature, in block order: scheme byte, public
+/// key, 4-byte little-endian message length, message, signature. `None` if
+/// the input is malformed or empty.
+fn parse_signatures(input: &[u8]) -> Option<Parsed<'_>> {
     use crate::mldsa::{Witness, commitment};
     let mut b = input;
     let (mut claims, mut wits, mut msgs) = (Vec::new(), Vec::new(), Vec::new());
@@ -121,9 +122,24 @@ pub fn prove_bytes(input: &[u8], profile: u8) -> Option<(Vec<u8>, Vec<u8>)> {
         wits.push(w);
         msgs.push(msg);
     }
-    if claims.is_empty() {
-        return None;
-    }
+    (!claims.is_empty()).then_some((claims, wits, msgs))
+}
+
+/// The claims for the signatures in `input` (the format `prove_bytes` takes),
+/// without making a proof. This is what a node needs to work out the short
+/// forms a proved block would carry for a transaction it already holds.
+pub fn claims_bytes(input: &[u8]) -> Option<Vec<u8>> {
+    let (claims, _, msgs) = parse_signatures(input)?;
+    Some(encode_claims(&claims, &msgs))
+}
+
+/// Makes a proof. Input per signature, in block order: scheme byte, public
+/// key, 4-byte little-endian message length, message, signature. Returns the
+/// proof and the claims, or `None` if the input is malformed. A signature that
+/// does not verify still gives a proof, which the checker then refuses.
+pub fn prove_bytes(input: &[u8], profile: u8) -> Option<(Vec<u8>, Vec<u8>)> {
+    let params = PROFILES.get(profile as usize)?;
+    let (claims, wits, msgs) = parse_signatures(input)?;
     let cfg = params.config();
     let data = crate::setup(params, &cfg, &claims);
     let proof = crate::prove(&cfg, &data, &claims, &wits);
@@ -174,7 +190,33 @@ pub unsafe extern "C" fn qsagg_prove(
     }
 }
 
-/// Frees a buffer returned by `qsagg_prove`.
+/// Returns 1 and fills the claims for the signatures in `input` (as
+/// `qsagg_prove` takes them) without proving; free them with `qsagg_free`.
+/// Returns 0 on malformed input.
+///
+/// # Safety
+/// `input` must be valid for reads of `input_len`; outputs must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn qsagg_claims(
+    input: *const u8,
+    input_len: usize,
+    claims: *mut *mut u8,
+    claims_len: *mut usize,
+) -> i32 {
+    if input.is_null() || input_len == 0 {
+        return 0;
+    }
+    let data = unsafe { std::slice::from_raw_parts(input, input_len) };
+    match catch_unwind(|| claims_bytes(data)).ok().flatten() {
+        Some(c) => {
+            leak(c, claims, claims_len);
+            1
+        }
+        None => 0,
+    }
+}
+
+/// Frees a buffer returned by `qsagg_prove` or `qsagg_claims`.
 ///
 /// # Safety
 /// `ptr` and `len` must come from one output of `qsagg_prove`, freed once.

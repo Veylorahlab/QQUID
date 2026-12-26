@@ -34,10 +34,8 @@ std::vector<unsigned char> TakeBuffer(uint8_t* ptr, size_t len)
 }
 } // namespace
 
-bool Prove(const std::vector<SignedMessage>& sigs,
-           std::vector<unsigned char>& proof,
-           std::vector<unsigned char>& claims,
-           Profile profile)
+namespace {
+std::vector<unsigned char> ProverInput(const std::vector<SignedMessage>& sigs)
 {
     std::vector<unsigned char> in;
     for (const auto& s : sigs) {
@@ -47,6 +45,26 @@ bool Prove(const std::vector<SignedMessage>& sigs,
         in.insert(in.end(), s.msg.begin(), s.msg.end());
         in.insert(in.end(), s.sig.begin(), s.sig.end());
     }
+    return in;
+}
+} // namespace
+
+bool Commit(const std::vector<SignedMessage>& sigs, std::vector<unsigned char>& claims)
+{
+    const std::vector<unsigned char> in{ProverInput(sigs)};
+    uint8_t* c{nullptr};
+    size_t cl{0};
+    if (in.empty() || qsagg_claims(in.data(), in.size(), &c, &cl) != 1) return false;
+    claims = TakeBuffer(c, cl);
+    return true;
+}
+
+bool Prove(const std::vector<SignedMessage>& sigs,
+           std::vector<unsigned char>& proof,
+           std::vector<unsigned char>& claims,
+           Profile profile)
+{
+    const std::vector<unsigned char> in{ProverInput(sigs)};
     uint8_t *p{nullptr}, *c{nullptr};
     size_t pl{0}, cl{0};
     if (qsagg_prove(in.data(), in.size(), static_cast<int>(profile), &p, &pl, &c, &cl) != 1) return false;
