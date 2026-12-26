@@ -5,6 +5,7 @@
 #include <qt/editaddressdialog.h>
 #include <qt/forms/ui_editaddressdialog.h>
 
+#include <outputtype.h>
 #include <qt/addresstablemodel.h>
 #include <qt/guiutil.h>
 
@@ -82,7 +83,7 @@ bool EditAddressDialog::saveCurrentRow()
                 AddressTableModel::Send,
                 ui->labelEdit->text(),
                 ui->addressEdit->text(),
-                model->GetDefaultAddressType(),
+                OutputType::BECH32PQ,
                 std::nullopt);
         break;
     case EditReceivingAddress:

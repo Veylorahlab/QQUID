@@ -8,6 +8,7 @@
 #include <consensus/consensus.h>
 #include <interfaces/node.h>
 #include <key_io.h>
+#include <outputtype.h>
 #include <qt/addresstablemodel.h>
 #include <qt/clientmodel.h>
 #include <qt/guiutil.h>
@@ -219,7 +220,7 @@ QString MiningPage::ensureAddress(bool force_new)
     if (!m_wallet_model) return {};
     if (!force_new && !m_address->text().isEmpty()) return m_address->text();
     AddressTableModel* table{m_wallet_model->getAddressTableModel()};
-    const QString address{table->addRow(AddressTableModel::Receive, tr("Mining"), QString(), table->GetDefaultAddressType())};
+    const QString address{table->addRow(AddressTableModel::Receive, tr("Mining"), QString(), OutputType::BECH32PQ)};
     if (address.isEmpty()) {
         QMessageBox::critical(this, tr("Mining"), tr("Could not make a new address in this wallet. If the wallet is locked, unlock it and try again."));
         return {};

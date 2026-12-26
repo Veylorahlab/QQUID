@@ -159,17 +159,14 @@ void ReceiveCoinsDialog::setModel(WalletModel *_model)
             &QItemSelectionModel::selectionChanged, this,
             &ReceiveCoinsDialog::recentRequestsView_selectionChanged);
 
-        // Populate address type dropdown and select default
-        auto add_address_type = [&](OutputType type, const QString& text, const QString& tooltip) {
-            const auto index = ui->addressType->count();
-            ui->addressType->addItem(text, (int) type);
-            ui->addressType->setItemData(index, tooltip, Qt::ToolTipRole);
-            if (model->wallet().getDefaultAddressType() == type) ui->addressType->setCurrentIndex(index);
-        };
-        add_address_type(OutputType::LEGACY, tr("Base58 (Legacy)"), tr("Not recommended due to higher fees and less protection against typos."));
-        add_address_type(OutputType::P2SH_SEGWIT, tr("Base58 (P2SH-SegWit)"), tr("Generates an address compatible with older wallets."));
-        add_address_type(OutputType::BECH32, tr("Bech32 (SegWit)"), tr("Generates a native segwit address (BIP-173). Some old wallets don't support it."));
-        add_address_type(OutputType::BECH32PQ, tr("Bech32 PQ (v1)"), tr("Generates a PQ-native segwit v1 address (SHA-512 script hash)."));
+        // Quidpay: the Receive tab only makes bech32pq addresses (SHA-512
+        // script hash). The older address types commit to a 160-bit hash and
+        // are not offered, on any network.
+        ui->addressType->clear();
+        ui->addressType->addItem(tr("Bech32 PQ (v1)"), (int) OutputType::BECH32PQ);
+        ui->addressType->setItemData(0, tr("A Quidpay address with a SHA-512 script hash."), Qt::ToolTipRole);
+        ui->addressType->setCurrentIndex(0);
+        ui->addressType->setVisible(false);
         // Set the button to be enabled or disabled based on whether the wallet can give out new addresses.
         ui->receiveButton->setEnabled(model->wallet().canGetAddresses());
 
@@ -224,7 +221,7 @@ void ReceiveCoinsDialog::on_receiveButton_clicked()
     QString address;
     QString label = ui->reqLabel->text();
     /* Generate new receiving address */
-    const OutputType address_type = (OutputType)ui->addressType->currentData().toInt();
+    const OutputType address_type{OutputType::BECH32PQ};
     const std::optional<uint8_t> scheme_override = SchemeOverrideFromCombo(ui->schemeCombo);
     address = model->getAddressTableModel()->addRow(AddressTableModel::Receive, label, "", address_type, scheme_override);
 

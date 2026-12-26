@@ -104,8 +104,9 @@ CoinInfoPage::CoinInfoPage(const PlatformStyle* platformStyle, QWidget* parent)
     hero_box->addWidget(MakeLabel(tr("Quidpay (QPAY)"), "heroTitle", hero));
     hero_box->addWidget(MakeLabel(tr("Quidpay signs every payment with NIST post-quantum signatures from the very first block. "
                                      "Mined on ordinary CPUs. No premine. Miners paid forever."), "muted", hero, /*wrap=*/true));
-    hero_box->addWidget(MakeLabel(tr("Designed to resist known quantum attacks. Independently audited by Ashar Iqbal, "
-                                     "Independent Blockchain Security Auditor. No audit can rule out every flaw."), "gold", hero, /*wrap=*/true));
+    hero_box->addWidget(MakeLabel(tr("Designed to resist known quantum attacks. The independent audit by Ashar Iqbal, "
+                                     "Independent Blockchain Security Auditor, covered version 1.0.0; the changes since then are to be reviewed. "
+                                     "No audit can rule out every flaw."), "gold", hero, /*wrap=*/true));
     hero_row->addLayout(hero_box, 1);
     page->addWidget(hero);
 
@@ -136,18 +137,18 @@ CoinInfoPage::CoinInfoPage(const PlatformStyle* platformStyle, QWidget* parent)
     page->addWidget(MakeLabel(tr("Quidpay has no ECDSA, Schnorr or secp256k1 code at all. Every spend uses a NIST-standard post-quantum scheme."), "muted", content, /*wrap=*/true));
     auto* features = new QGridLayout();
     features->setSpacing(12);
-    AddFeature(features, 0, 3, tr("Default"), tr("ML-DSA-87 signatures"),
-               tr("New wallets sign with ML-DSA-87 (FIPS 204), NIST's highest security category, from block 0."), content);
-    AddFeature(features, 1, 3, tr("Backup"), tr("SLH-DSA hash-based keys"),
-               tr("SLH-DSA (FIPS 205) rests only on a hash function. If lattice maths is ever weakened, savings can move to these addresses."), content);
-    AddFeature(features, 2, 3, tr("Network"), tr("ML-KEM-1024 encrypted P2P"),
-               tr("Nodes encrypt their connections with ML-KEM-1024 (FIPS 203), so traffic recorded today cannot be decrypted later."), content);
+    AddFeature(features, 0, 3, tr("Default"), tr("ML-DSA-65 signatures"),
+               tr("New addresses sign with ML-DSA-65 (FIPS 204, NIST category 3). ML-DSA-87 (category 5) can be chosen for large amounts on the Receive tab."), content);
+    AddFeature(features, 1, 3, tr("Backup"), tr("SLH-DSA recovery keys and vaults"),
+               tr("SLH-DSA (FIPS 205) rests only on a hash function. Every everyday address has an SLH-DSA recovery key, and a vault address needs an ML-DSA-87 and an SLH-DSA signature together."), content);
+    AddFeature(features, 2, 3, tr("Network"), tr("ML-KEM-1024 and X25519 encrypted P2P"),
+               tr("Nodes encrypt their connections with ML-KEM-1024 (FIPS 203) and X25519 together, so both would have to be broken to read a recording. Unencrypted connections are refused."), content);
     AddFeature(features, 3, 3, tr("Addresses"), tr("512-bit script hashes"),
-               tr("Default qp1… addresses use SHA-512 script hashes, built for the post-quantum era."), content);
+               tr("qp1… addresses use SHA-512 script hashes. This wallet makes no other kind, and change goes to a fresh qp1… address. It warns when an address was used before."), content);
     AddFeature(features, 4, 3, tr("Mining"), tr("yespower on CPUs"),
                tr("Memory-hard yespower with its own Quidpay personalisation. Your laptop is a real miner. No ASICs, no merged mining."), content);
-    AddFeature(features, 5, 3, tr("Honest status"), tr("Independently audited"),
-               tr("The independent security audit was carried out by Ashar Iqbal, Independent Blockchain Security Auditor. No audit can rule out every flaw."), content);
+    AddFeature(features, 5, 3, tr("Honest status"), tr("Audited at version 1.0.0"),
+               tr("The independent security audit by Ashar Iqbal, Independent Blockchain Security Auditor, covered version 1.0.0. Recovery keys, vault addresses, the larger SLH-DSA sets and the combined node encryption were added after it. No audit can rule out every flaw."), content);
     page->addLayout(features);
 
     // Specifications
@@ -163,10 +164,10 @@ CoinInfoPage::CoinInfoPage(const PlatformStyle* platformStyle, QWidget* parent)
         {tr("Premine"), tr("None")},
         {tr("Emission"), tr("40 → 10 → 2.5 → 0.625 forever")},
         {tr("Supply cap"), tr("None (tail emission)")},
-        {tr("Signatures"), tr("ML-DSA-87 (default), SLH-DSA, Falcon")},
-        {tr("P2P encryption"), QStringLiteral("ML-KEM-1024")},
+        {tr("Signatures"), tr("ML-DSA-65 (default), ML-DSA-87, SLH-DSA")},
+        {tr("P2P encryption"), tr("ML-KEM-1024 with X25519")},
         {tr("Block size"), tr("Adaptive: 4 MWU base, 16 MWU ceiling")},
-        {tr("Minimum fee"), tr("1 quidlet per vbyte")},
+        {tr("Minimum fee"), tr("1 quidlet per vbyte (wallet default 2)")},
         {tr("P2P port"), QStringLiteral("41410")},
         {tr("Address prefix"), QStringLiteral("qp1…")},
         {tr("Privacy"), tr("None: a public ledger")},
