@@ -172,3 +172,10 @@ and outside, wrong key, message, commitment, order or count, damaged proof
 bytes, single-cell changes over every column, and an exhaustive check that the
 decomposition is unique. Tests can find holes; they cannot show there are none.
 That needs independent review of the constraints.
+
+`tests/soundness_kit.rs`, `fuzz/` and `contrib/soundness/` are a kit for the
+reviewer that goes further in the same direction: every cell of the tables
+changed, invalid signatures judged against the node's own ML-DSA code, every
+public input and part of a proof changed, SMT checks of the gadgets, fuzzing
+and mutation testing. `contrib/soundness/run-all.sh quick` runs it; the guide
+is doc/audit/SOUNDNESS-KIT.md. The same limit applies.

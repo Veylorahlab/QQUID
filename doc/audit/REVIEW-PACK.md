@@ -217,6 +217,13 @@ What to read, in this order:
 4. `contrib/signature-aggregation/src/trace.rs`: how an honest prover fills
    the tables, as a guide to what each column means.
 5. `contrib/signature-aggregation/tests/soundness.rs`: what is tested now.
+6. [`SOUNDNESS-KIT.md`](SOUNDNESS-KIT.md): a kit of free tools that hunts
+   for holes in the constraints and the checker (cell-by-cell mutation of
+   the tables, invalid signatures against the node's own ML-DSA code,
+   binding of every public input, SMT checks of the gadgets, fuzzing,
+   mutation testing, the security level of the settings), with the
+   commands to run it and what it found. It supports this review; it does
+   not replace it.
 
 The statement: for each claim (public key, message digest `mu`, commitment
 `w1`), there exist `z` and a hint `h` such that FIPS 204 verification of
