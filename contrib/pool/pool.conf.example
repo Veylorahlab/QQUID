@@ -1,0 +1,51 @@
+# Quidpay pool server settings. Copy to pool.conf and edit.
+# Lines starting with # are comments.
+
+[node]
+# The quidpayd this pool follows. It must be on the same machine.
+# RPC port: 7585 on the main network, 17585 on the test network.
+rpc_url = http://127.0.0.1:7585
+# The node's login cookie. The pool must run as the same user as the node.
+rpc_cookie = /var/lib/quidpay/.quidpay/.cookie
+# Or a user name and password from the node's configuration instead:
+# rpc_user =
+# rpc_password =
+# The node wallet that receives block rewards and pays miners.
+wallet = pool
+
+[pool]
+# Where miners connect: stratum+tcp://<this machine>:3333
+listen_host = 0.0.0.0
+listen_port = 3333
+# Statistics as JSON on http://127.0.0.1:8334/ (0 switches it off).
+stats_host = 127.0.0.1
+stats_port = 8334
+database = /var/lib/quidpay/pool/pool.sqlite3
+pow_library = /opt/quidpay/pool/libqpaypow.so
+# Shown in every block the pool finds. 1 to 40 characters.
+coinbase_tag = /quidpay-pool/
+# Share difficulty: where a new miner starts, and the limits it is adjusted
+# within. The pool aims for one share every share_seconds from each machine.
+# One thread of an ordinary processor does very roughly 500 to 2,000 hashes a
+# second; difficulty 0.05 is one share every 3,300 hashes on average.
+start_difficulty = 0.05
+min_difficulty = 0.005
+max_difficulty = 1000
+share_seconds = 15
+# Blocks are submitted as they are mined, with their signatures. The optional
+# signature proof of the network (makeprovedblock) is not used. Leave false.
+proved_blocks = false
+
+[payments]
+# The pool's part of each matured block reward, in percent.
+fee_percent = 1.0
+# A block is shared between the miners of the newest shares, up to this many
+# times the network difficulty.
+pplns_factor = 2.0
+# A block is credited after this many confirmations. Mined coins cannot be
+# spent before 101.
+confirmations = 101
+# Balances are paid when they reach this many QPAY.
+min_payout = 1.0
+# Miners per payment transaction.
+max_recipients = 50

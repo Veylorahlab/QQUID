@@ -1,0 +1,20 @@
+# Quidpay node for the pool server.
+[Unit]
+Description=Quidpay node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=quidpay
+Group=quidpay
+ExecStart=/opt/quidpay/bin/quidpayd -datadir=/var/lib/quidpay/.quidpay -printtoconsole=0
+ExecStop=/opt/quidpay/bin/quidpay-cli -datadir=/var/lib/quidpay/.quidpay stop
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=300
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

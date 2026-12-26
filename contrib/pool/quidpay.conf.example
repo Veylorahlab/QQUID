@@ -1,0 +1,17 @@
+# quidpay.conf for the node behind a pool. Main network.
+# Put it in the node's data folder (/var/lib/quidpay/.quidpay/quidpay.conf).
+
+# Answer the pool server on this machine only.
+server=1
+rpcbind=127.0.0.1
+rpcallowip=127.0.0.1
+
+# Peers: TCP 41410 must be open to the internet.
+listen=1
+
+# Room for the pool's requests.
+rpcthreads=16
+rpcworkqueue=128
+
+# Keep enough ready addresses for block rewards while the wallet is locked.
+keypool=50

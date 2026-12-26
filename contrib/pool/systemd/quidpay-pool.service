@@ -1,0 +1,19 @@
+# Quidpay pool server (stratum).
+[Unit]
+Description=Quidpay mining pool
+After=quidpayd.service
+Requires=quidpayd.service
+
+[Service]
+User=quidpay
+Group=quidpay
+ExecStart=/usr/bin/python3 /opt/quidpay/src/contrib/pool/quidpay_pool.py serve /etc/quidpay/pool.conf
+Restart=always
+RestartSec=10
+LimitNOFILE=16384
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,10 @@
+# Runs the payments every six hours. Optional: see docs/pool/INSTALL.md.
+[Unit]
+Description=Quidpay mining pool payments, every six hours
+
+[Timer]
+OnCalendar=*-*-* 00,06,12,18:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
