@@ -383,11 +383,26 @@ What the tests cover for the proof, and what they do not:
   one.
 - **Short-form script checks run on one thread.** Transactions of a proved
   block that hold short forms are not checked in parallel.
-- **Fuzzing has run for minutes, not days.** Three fuzz targets for the
-  proof checker and the claim parser exist
-  (`contrib/signature-aggregation/fuzz`), and the reference run gave each
-  180 seconds. The 24 hours of the pass criterion are part of the launch
-  gate (section 9).
+- **The long runs of the soundness kit have been done once by the
+  developers, not yet by the reviewer.** On 29 December 2026 they were run
+  on GitHub's runners (`.github/workflows/soundness-long.yml`;
+  `SOUNDNESS-KIT.md` section 12 has the numbers and the links): 24 hours of
+  fuzzing over the three targets with no crash and nothing accepted;
+  `run-all.sh full` with every row passed, a full block of 700 signatures
+  proved and checked with 7.2 GiB of memory at the peak; cargo-mutants on
+  all 742 mutants. The first cargo-mutants run missed 25 mutants and had 4
+  that never ended. **No constraint was found missing and no line of the
+  constraints, the checker or the node was changed.** Fourteen of the 25
+  were gaps in the tests and are closed by seven new tests in
+  `tests/soundness.rs` (the bound on `z` written out as the numbers of
+  FIPS 204, the hint decoder's count rules, UseHint at a zero low part, the
+  reference verifier on wrong lengths, the transform's reduced output, and
+  the shape of the tables, which is part of the proof format). Eleven do
+  not change what the code computes and are listed with their reasons in
+  `contrib/soundness/mutants-accepted.txt`, for the reviewer to check. The
+  second run has no mutant unexplained and none timed out. These runs do
+  not stand in for the reviewer's own on the commit that is released
+  (section 9).
 - **No way to switch the rule off.** Proved blocks are valid from block one
   on every network. If a flaw is found in the proof system after launch,
   the remedy is a new release that every node must take (refusing proved

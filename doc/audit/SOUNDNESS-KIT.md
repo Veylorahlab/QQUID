@@ -908,3 +908,83 @@ fails. Both files were restored.
 To compare your own quick run with this one: the counts in the rows
 `mutation` to `z3` are fixed by seeds and should be identical on the same
 commit. The fuzzing counts depend on the machine.
+
+## 12. Complete runs on GitHub's runners
+
+The long runs of the "What must pass before launch" list can be run on
+GitHub's own machines (4 cores, 16 GB) with the workflow
+`.github/workflows/soundness-long.yml`: Actions, "Soundness kit, long runs",
+"Run workflow", on the branch to test. It runs `run-all.sh full` with the
+proof of a full block, `fuzz.sh` for 8 hours per target (as two runs of 4
+hours on two machines that start from the same honest proofs), and
+`mutants.sh` on everything in 8 shards, and writes one summary
+(`contrib/soundness/ci-summary.py`). The kit's scripts are run as they are.
+Every job keeps its logs and results as artifacts for 90 days. These runs
+were started by the developers; they do not stand in for the reviewer's
+own.
+
+**First complete run**, 29 December 2026, run
+[52413710078](https://github.com/Veylorahlab/QQUID/actions/runs/52413710078)
+at commit `4f9cf46`:
+
+| Part | Result |
+|---|---|
+| `run-all.sh full` (fuzz and mutants rows left to the other jobs) | PASS: 16 rows passed, none failed, none skipped but those two. Mutation harness `tried=88695837 caught=88695837 missed=0 second_witness_same_statement=0`; signatures `cases=1004 disagreements=0`; forging `cases=55 forged_accepted=0`; binding `cases=3086 accepted=0`; Z3 93 of 93; Miri PASS; node tests PASS. |
+| Full block, 700 ML-DSA-65 signatures, default setting | `verify: Ok`. Peak memory (VmHWM) 7,570,812 kB, which is 7.22 GiB. Setup 2.0 s, proving 40.4 s, checking 83 ms. |
+| Fuzzing, 8 hours per target | PASS, no crash, nothing accepted that must not be. `verify_arbitrary` 4,393,668 executions, `verify_mutated` 1,147,685, `decode` 220,964,341. |
+| cargo-mutants, all 742 mutants | **FAIL**: caught 643, missed 25, timed out 4, did not build 70. |
+
+**What the 25 missed mutants and the 4 timeouts were.** None of them is a
+missing constraint, and no line of `airs.rs`, `lib.rs`, `ffi.rs`,
+`mldsa.rs` or `trace.rs` was changed because of them.
+
+Fourteen showed a gap in the tests. Tests were added to
+`tests/soundness.rs` (commit `0c84305`), and each of the fourteen is now
+caught:
+
+| Mutant | What the tests did not notice | Test added |
+|---|---|---|
+| `mldsa.rs:46` `z_bound`: `- 1` to `+ 1` and to `/ 1` | The bound on the size of `z` could be one or two too large. The constraints, the reference verifier and the tests all take the bound from this one function, so they moved together. The comparison with the node's own ML-DSA code (the `node-code` row) does notice it, but that row is not part of what cargo-mutants runs. | `z_bound_is_the_one_of_fips_204`: the numbers written out (524091 and 524167). |
+| `mldsa.rs:90`, `:91` `ntt`: `% Q` to `+ Q` | The transform could return values that are not reduced. Every caller reduces again, so nothing downstream changed. | `transform_outputs_are_reduced` |
+| `mldsa.rs:251` `Witness::decode`: `\|\|` to `&&` | A hint whose running count goes down, or passes omega, was not refused by the decoder in the smallest size of the kit's tests. | `hint_counts_are_decoded_strictly` |
+| `mldsa.rs:284` `use_hint`: `r0 > 0` to `r0 >= 0` | UseHint with a low part of exactly zero. | `use_hint_with_a_zero_low_part` |
+| `mldsa.rs:339` `verify`: either `\|\|` to `&&` | The reference verifier with one part of the witness of the wrong length. | `reference_verifier_refuses_wrong_lengths` |
+| `airs.rs:146`, `:147`: `+` to `*` in the positions of the fixed columns of the transform table | The table got unused fixed columns. Prover and checker changed together, so proofs still verified; the proof format was a different one. | `table_shape_is_fixed` |
+| `airs.rs:248`, `:252`: `preprocessed_next_row_columns` and `main_next_row_columns` replaced by `vec![0]`, `vec![1]` | Plonky3 only asks whether these lists are empty. Not empty means more values are opened, for tables that need none: again another proof format, not a weaker check. | `table_shape_is_fixed` |
+
+The last two rows matter for consensus more than for soundness: two
+releases that differ in the shape of a table do not accept each other's
+proofs. The shape is now written out in a test.
+
+Eleven change nothing the code computes (a constant whose value stays the
+same, a reduction followed at once by another, an OR of numbers with no
+bit in common, a shift count that differs by a multiple of the width).
+They are listed, each with its reason and by line and column, in
+`contrib/soundness/mutants-accepted.txt`. Two of them (`mldsa.rs:176:65`
+and `:309:44`) are equivalent only in a release build, where a shift count
+is taken modulo the width; a debug build of them panics. The reviewer
+should read these eleven reasons, not take them from here.
+`mutants.sh` was changed in one place for this: a key in that file may now
+carry the line and column, and then stands for one mutant only.
+
+The four timeouts were loops of the reference arithmetic that never end
+(`pow_mod`, `ntt`, `sample_in_ball` with a comparison changed). They are
+now reported as a failure within a minute
+(`aa_reference_arithmetic_terminates`, in `tests/soundness.rs` and in
+`tests/ffi_miri.rs`, which cargo runs first).
+
+**Run after these changes**, run
+[52458737774](https://github.com/Veylorahlab/QQUID/actions/runs/52458737774)
+at commit `765209d`, without the fuzzing (the fuzz targets, the library
+and the node are unchanged since `4f9cf46`; only tests, the kit's list
+and the workflow differ):
+
+| Part | Result |
+|---|---|
+| `run-all.sh full` | PASS: 16 rows passed, none failed; the existing suite is now 16 tests; the counts of the mutation harness, signatures, forging, binding and Z3 are the same as in the first run. |
+| Full block, 700 signatures | `verify: Ok`, peak memory 7.21 GiB, proving 35.9 s. |
+| cargo-mutants, all 742 mutants | PASS: caught 661, missed 11 (not explained: 0), timed out 0, did not build 70. |
+
+What is still open after these runs is what no run can close: the
+specialist's opinion on the constraints, and the reviewer's own runs on the
+commit that is released.

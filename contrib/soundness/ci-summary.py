@@ -72,7 +72,9 @@ def full_kit(art, smoke):
         b = out["block"]
         m = re.search(r"^n=(\S+)", text, re.M)
         b["batch"] = m.group(1) if m else ""
-        m = re.search(r"verify: (\S+)", text)
+        # The log holds the output twice, one copy cut short, so a line can
+        # run into the next: take only the word itself.
+        m = re.search(r"verify: (Ok|Err)", text)
         b["verify"] = m.group(1) if m else ""
         m = re.search(r"VmHWM:\s*(\d+) kB", text)
         b["peak_memory_gb"] = round(int(m.group(1)) / 1048576, 2) if m else None
@@ -252,7 +254,7 @@ def render(kit, fz, mu, smoke, verdict):
     add(f"| full kit (fuzz and mutants rows left to the jobs below) | {'PASS' if kit['ok'] else 'FAIL'} | {cell(kit_short)} |")
     if b:
         add(f"| proof of a full block, {cell(b.get('batch', ''))} signatures | {'PASS' if str(b.get("verify", "")).startswith("Ok") else "FAIL"} "
-            f"| verify: {b.get('verify')}, peak memory {b.get('peak_memory_gb')} GB, proof {b.get('proof_bytes')} bytes |")
+            f"| verify: {b.get('verify')}, peak memory {b.get('peak_memory_gb')} GB; {cell(b.get('times', ''))} |")
     add(f"| fuzzing | {'PASS' if fz['ok'] else 'FAIL'} | {fz['executions']} executions in {fz['seconds']} s "
         f"({fz['seconds'] / 3600:.1f} h) over {len(TARGETS)} targets, {fz['crashes']} crashes or findings |")
     t = mu["total"]
@@ -287,7 +289,7 @@ def render(kit, fz, mu, smoke, verdict):
         if b:
             add("")
             add(f"Full block: n={b.get('batch')}, verify: {b.get('verify')}, peak memory (VmHWM) "
-                f"{b.get('peak_memory_gb')} GB, proof {b.get('proof_bytes')} bytes; {b.get('times')}.")
+                f"{b.get('peak_memory_gb')} GB; {b.get('times')}.")
     for n in kit["notes"]:
         add(f"\n{n}.")
     add("")
