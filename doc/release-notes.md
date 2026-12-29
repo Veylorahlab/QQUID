@@ -20,8 +20,8 @@ reviewed before launch.
 
 ### Launch
 
-- No block above the genesis block is valid with a timestamp before the
-  launch time.
+- Mainnet launches on 1 January 2027 at 00:00:00 UTC. No block above the
+  genesis block is valid with a timestamp before the launch time.
 - No premine. The genesis block pays nobody, and every coin is mined in public
   from block 1.
 - The block reward is the full 40 QPAY from block 1. There is no slow start.

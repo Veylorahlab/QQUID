@@ -91,11 +91,10 @@ static constexpr char QUIDPAY_MAIN_GENESIS_TEXT[]{"Quidpay 28/Dec/2026 Fair laun
 static constexpr char QUIDPAY_TEST_GENESIS_TEXT[]{"Quidpay 07/Dec/2026 Fair launch: no premine, CPU mined, post-quantum from block zero"};
 // Fair launch. No block after genesis is valid with a timestamp before the
 // launch time.
-// MAINNET LAUNCH TIME IS A PLACEHOLDER (2100-01-01 00:00:00 UTC): nothing can
-// be mined on mainnet with this build. Set the real time, and re-mine the
-// mainnet genesis block with the launch date in its text, in the release commit.
-static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{4102444800};
-// Testnet launch time for the first public testnet run. For another run, set
+// Mainnet launch: 2027-01-01 00:00:00 UTC. The genesis block is unchanged.
+static constexpr int64_t QUIDPAY_MAIN_LAUNCH_TIME{1798761600};
+// Testnet launch time for the first public testnet run (2026-12-25 12:00:00
+// UTC, already past, so testnet is open for mining). For another run, set
 // QUIDPAY_TEST_LAUNCH_TIME just before a public testnet starts and build the
 // testnet binaries from that commit, so testnet rehearses the mainnet launch.
 static constexpr int64_t QUIDPAY_TEST_LAUNCH_TIME{1798200000};
