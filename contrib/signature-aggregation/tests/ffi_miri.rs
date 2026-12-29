@@ -77,3 +77,34 @@ fn claims_are_handed_out_and_released() {
         assert!(c.is_null());
     }
 }
+
+/// The loops of the reference arithmetic end. The same check as in
+/// `tests/soundness.rs`, here because this test program is run before that
+/// one and its tests use the same functions: with a loop that never ends
+/// they would hang before the other check is reached. The name starts with
+/// `aa` so that it is started first. Not run under Miri, where a minute is
+/// not enough for honest code.
+#[cfg(not(miri))]
+#[test]
+fn aa_reference_arithmetic_terminates() {
+    use qsagg::mldsa::{self, SCHEMES};
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let zt = mldsa::zetas();
+        let p: mldsa::Poly = core::array::from_fn(|i| i as u64);
+        let back = mldsa::inv_ntt(&mldsa::ntt(&p, &zt), &zt);
+        let ones: usize = SCHEMES
+            .iter()
+            .map(|s| mldsa::sample_in_ball(&vec![7; s.ctilde], s.tau).iter().filter(|&&x| x != 0).count())
+            .sum();
+        let _ = tx.send((back == p, ones));
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(60)) {
+        Ok(r) => assert_eq!(r, (true, SCHEMES[0].tau + SCHEMES[1].tau)),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => panic!("the reference arithmetic panicked"),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            eprintln!("FAIL: a loop of the reference arithmetic (zetas, ntt, inv_ntt, sample_in_ball) does not end");
+            std::process::exit(1);
+        }
+    }
+}
