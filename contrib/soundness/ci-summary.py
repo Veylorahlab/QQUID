@@ -107,7 +107,6 @@ def merge_tars(tars, dest_tar):
 
 def fuzzing(art, outdir, smoke):
     out = {"targets": [], "ok": True, "notes": []}
-    fixtures = set()
     for t in TARGETS:
         row = {"target": t, "runs": [], "executions": 0, "seconds": 0, "crashes": 0, "ok": True}
         corpora, findings = [], []
@@ -253,7 +252,8 @@ def render(kit, fz, mu, smoke, verdict):
     kit_short = kit.get("totals_line", "") or "; ".join(kit["notes"])
     add(f"| full kit (fuzz and mutants rows left to the jobs below) | {'PASS' if kit['ok'] else 'FAIL'} | {cell(kit_short)} |")
     if b:
-        add(f"| proof of a full block, {cell(b.get('batch', ''))} signatures | {'PASS' if str(b.get("verify", "")).startswith("Ok") else "FAIL"} "
+        block_result = "PASS" if str(b.get("verify", "")).startswith("Ok") else "FAIL"
+        add(f"| proof of a full block, {cell(b.get('batch', ''))} signatures | {block_result} "
             f"| verify: {b.get('verify')}, peak memory {b.get('peak_memory_gb')} GB; {cell(b.get('times', ''))} |")
     add(f"| fuzzing | {'PASS' if fz['ok'] else 'FAIL'} | {fz['executions']} executions in {fz['seconds']} s "
         f"({fz['seconds'] / 3600:.1f} h) over {len(TARGETS)} targets, {fz['crashes']} crashes or findings |")
