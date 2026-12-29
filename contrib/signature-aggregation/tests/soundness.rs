@@ -680,8 +680,13 @@ fn table_shape_is_fixed() {
 /// failure within a minute. The work is done on another thread and the whole
 /// test program is stopped if it does not come back, because the other tests
 /// use the same functions and would wait for ever.
+///
+/// The name starts with `aa` on purpose. The test program starts its tests in
+/// the order of their names, as many at a time as there are processors, and
+/// a test that hangs keeps its place: this one has to be started first or it
+/// is never started.
 #[test]
-fn reference_arithmetic_terminates() {
+fn aa_reference_arithmetic_terminates() {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let zt = mldsa::zetas();
