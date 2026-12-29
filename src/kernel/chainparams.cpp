@@ -321,8 +321,6 @@ public:
         bech32_pq_hrp = "tqp";
         m_pqhd_coin_type = pqhd::COIN_TYPE_TEST;
 
-        vFixedSeeds.clear(); // Quidpay: no fixed seeds yet
-
         fDefaultConsistencyChecks = false;
         m_is_mockable_chain = false;
 
