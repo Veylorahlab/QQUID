@@ -54,6 +54,9 @@ if [ "$missed" -gt 0 ]; then
         while IFS='|' read -r key _; do
             key=$(printf '%s' "$key" | sed -E 's/^ +| +$//g')
             case "$key" in ''|'#'*) continue ;; esac
+            # A key that names a line and column is looked for in the line as
+            # cargo-mutants printed it; any other key in the line without them.
+            case "$line" in *"$key"*) found=1; break ;; esac
             case "$plain" in *"$key"*) found=1; break ;; esac
         done < "$KIT_DIR/mutants-accepted.txt"
         if [ "$found" -eq 0 ]; then

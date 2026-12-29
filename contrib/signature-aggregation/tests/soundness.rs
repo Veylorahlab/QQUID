@@ -477,3 +477,237 @@ fn c_interface_refuses_garbage() {
     }
     assert!(!verify_bytes(&proof, &[]));
 }
+
+// ---------------------------------------------------------------------------
+// The tests below were added after the first complete run of cargo-mutants.
+// Each closes a place where a line of the reference arithmetic or of the
+// table layout could be changed without any test failing.
+// ---------------------------------------------------------------------------
+
+/// The bound on `|z|` is the number FIPS 204 gives, `gamma1 - beta - 1`,
+/// written out. The other tests take the bound from `z_bound()`, so they
+/// follow it wherever it goes; this one does not.
+#[test]
+fn z_bound_is_the_one_of_fips_204() {
+    assert_eq!(mldsa::GAMMA1, 524_288);
+    assert_eq!((MLDSA65.beta, MLDSA65.z_bound()), (196, 524_091));
+    assert_eq!((MLDSA87.beta, MLDSA87.z_bound()), (120, 524_167));
+    assert_eq!(mldsa::GAMMA2, 261_888);
+    assert_eq!(mldsa::ALPHA, 523_776);
+    // One step outside is refused by the reference verifier, on the bound is
+    // a matter of the signature (see bounds_are_enforced_on_their_own).
+    for s in &SCHEMES {
+        let (st, mut w) = load(s, 0);
+        for z in [s.z_bound() + 1, -(s.z_bound() + 1), 524_288 - s.beta] {
+            w.z[0][0] = z;
+            assert!(!mldsa::verify(&st, &w), "|z| = {z} accepted for ML-DSA-{}", s.name);
+        }
+    }
+}
+
+/// The transform returns reduced values (below Q), is undone by its inverse,
+/// and agrees with the definition on inputs whose answer is known.
+#[test]
+fn transform_outputs_are_reduced() {
+    let zt = mldsa::zetas();
+    let q = mldsa::Q;
+    let mut rng = StdRng::seed_from_u64(7);
+    let mut inputs: Vec<mldsa::Poly> = vec![[0; mldsa::N], [q - 1; mldsa::N], [1; mldsa::N]];
+    let mut delta = [0u64; mldsa::N];
+    delta[0] = 1;
+    inputs.push(delta);
+    for _ in 0..20 {
+        inputs.push(core::array::from_fn(|_| rng.random_range(0..q)));
+    }
+    for p in &inputs {
+        let f = mldsa::ntt(p, &zt);
+        assert!(f.iter().all(|&x| x < q), "a transformed value is not below Q");
+        let back = mldsa::inv_ntt(&f, &zt);
+        assert_eq!(&back, p, "the inverse transform does not undo the transform");
+    }
+    // The polynomial 1 is 1 at every point; the polynomial X is a root of
+    // unity at every point, with all 256 values different.
+    assert_eq!(mldsa::ntt(&delta, &zt), [1u64; mldsa::N]);
+    let mut x = [0u64; mldsa::N];
+    x[1] = 1;
+    let fx = mldsa::ntt(&x, &zt);
+    let mut seen = std::collections::HashSet::new();
+    for &v in &fx {
+        // v^256 = -1: v is a primitive 512th root of unity.
+        let mut p = v;
+        for _ in 0..8 {
+            p = p * p % q;
+        }
+        assert_eq!(p, q - 1);
+        assert!(seen.insert(v));
+    }
+}
+
+/// FIPS 204 UseHint where the low part is exactly zero: with a hint the high
+/// part goes down by one, not up.
+#[test]
+fn use_hint_with_a_zero_low_part() {
+    let alpha = mldsa::ALPHA as u64;
+    for r1 in 0..16u64 {
+        let r = r1 * alpha;
+        assert_eq!(mldsa::decompose(r), (r1 as i64, 0));
+        assert_eq!(mldsa::use_hint(0, r), r1 as i64);
+        assert_eq!(mldsa::use_hint(1, r), (r1 as i64 + 15) % 16);
+        // One above and one below, for comparison.
+        assert_eq!(mldsa::use_hint(1, r + 1), (r1 as i64 + 1) % 16);
+        if r1 > 0 {
+            assert_eq!(mldsa::use_hint(1, r - 1), (r1 as i64 + 15) % 16);
+        }
+    }
+}
+
+/// Strict decoding of the hint: the running counts must not go down and must
+/// not pass omega. Each fault is put into an otherwise well-formed signature.
+#[test]
+fn hint_counts_are_decoded_strictly() {
+    for s in &SCHEMES {
+        let at = s.ctilde + 640 * s.l;
+        let blank = |sig: &mut Vec<u8>| sig[at..].fill(0);
+        let (_, _, good) = rec(s, 0);
+        assert!(Witness::decode(s, good).is_some());
+
+        // No hints at all decodes.
+        let mut sig = good.to_vec();
+        blank(&mut sig);
+        assert!(Witness::decode(s, &sig).is_some());
+
+        // One hint (coefficient 0) in the first row, then a count that goes
+        // back to zero.
+        let mut sig = good.to_vec();
+        blank(&mut sig);
+        sig[at + s.omega] = 1;
+        assert!(Witness::decode(s, &sig).is_none(), "a count that goes down was accepted");
+        // The same with the counts staying at one is well-formed.
+        sig[at + s.omega..].fill(1);
+        assert!(Witness::decode(s, &sig).is_some());
+
+        // A count above omega, with increasing positions so that nothing
+        // else objects.
+        for over in [s.omega + 1, 255] {
+            let mut sig = good.to_vec();
+            for j in 0..s.omega {
+                sig[at + j] = j as u8;
+            }
+            sig[at + s.omega..].fill(over as u8);
+            let r = std::panic::catch_unwind(|| Witness::decode(s, &sig).is_none());
+            assert!(matches!(r, Ok(true)), "a count of {over} was not refused");
+        }
+        // Exactly omega hints in the first row is well-formed.
+        let mut sig = good.to_vec();
+        for j in 0..s.omega {
+            sig[at + j] = j as u8;
+        }
+        sig[at + s.omega..].fill(s.omega as u8);
+        assert!(Witness::decode(s, &sig).is_some());
+    }
+}
+
+/// The reference verifier refuses a witness of the wrong shape, whichever
+/// part has the wrong length.
+#[test]
+fn reference_verifier_refuses_wrong_lengths() {
+    for s in &SCHEMES {
+        let (st, w) = load(s, 0);
+        assert!(mldsa::verify(&st, &w));
+        let mut a = w.clone();
+        a.z.push([0; mldsa::N]);
+        assert!(!mldsa::verify(&st, &a), "one row of z too many");
+        let mut a = w.clone();
+        a.h.push([0; mldsa::N]);
+        assert!(!mldsa::verify(&st, &a), "one row of hints too many");
+        let mut a = w.clone();
+        a.c_tilde.push(0);
+        assert!(!mldsa::verify(&st, &a), "challenge seed too long");
+        for part in 0..3 {
+            let mut a = w.clone();
+            match part {
+                0 => drop(a.z.pop()),
+                1 => drop(a.h.pop()),
+                _ => drop(a.c_tilde.pop()),
+            }
+            let r = std::panic::catch_unwind(|| mldsa::verify(&st, &a));
+            assert!(!matches!(r, Ok(true)), "part {part} too short was accepted");
+        }
+    }
+}
+
+/// The shape of the tables is part of the proof format, and the proof is a
+/// consensus object: two nodes that disagree about the number of fixed
+/// columns, or about which tables are opened at the next row, do not accept
+/// each other's proofs. So the shape is written out here.
+#[test]
+fn table_shape_is_fixed() {
+    use qsagg::airs::{nt, sig_pre};
+    assert_eq!(sig_pre::WIDTH, 4);
+    assert_eq!((nt::pre::ACT, nt::pre::STEP, nt::pre::ADDR, nt::pre::TW, nt::pre::WIDTH), (0, 1, 2, 6, 18));
+    let (cl, _): (Vec<_>, Vec<_>) = (0..2).map(|i| load_claim(&SCHEMES[i], i)).unzip();
+    let airs = QAir::<Val>::all(&cl);
+    let names: Vec<String> = airs.iter().map(QAir::name).collect();
+    assert_eq!(names, ["sig65", "ntt65", "sig87", "ntt87", "range12", "range16"]);
+    for a in &airs {
+        let pre = a.preprocessed_trace().unwrap();
+        assert_eq!(pre.width(), BaseAir::<Val>::preprocessed_width(a));
+        match a {
+            QAir::Sig { .. } => {
+                assert_eq!(pre.width(), 4);
+                // Every column of a signature table is read on the next row.
+                assert_eq!(a.main_next_row_columns(), (0..BaseAir::<Val>::width(a)).collect::<Vec<_>>());
+            }
+            QAir::Ntt { .. } => {
+                assert_eq!(pre.width(), 18);
+                assert!(a.main_next_row_columns().is_empty(), "{} opened at the next row", a.name());
+                // No fixed column of the transform table is left unused.
+                for c in 0..pre.width() {
+                    assert!((0..pre.height()).any(|r| pre.get(r, c).unwrap() != Val::ZERO), "fixed column {c} of {} is empty", a.name());
+                }
+            }
+            QAir::Range(_) => {
+                assert_eq!(pre.width(), 1);
+                assert!(a.main_next_row_columns().is_empty(), "{} opened at the next row", a.name());
+            }
+        }
+        assert!(a.preprocessed_next_row_columns().is_empty(), "fixed columns of {} opened at the next row", a.name());
+    }
+}
+
+/// The loops of the reference arithmetic end. A loop that does not end would
+/// otherwise show only as a test run that never finishes; here it is a
+/// failure within a minute. The work is done on another thread and the whole
+/// test program is stopped if it does not come back, because the other tests
+/// use the same functions and would wait for ever.
+#[test]
+fn reference_arithmetic_terminates() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let zt = mldsa::zetas();
+        let p: mldsa::Poly = core::array::from_fn(|i| i as u64);
+        let f = mldsa::ntt(&p, &zt);
+        let back = mldsa::inv_ntt(&f, &zt);
+        let mut ones = 0;
+        for s in &SCHEMES {
+            for seed in 0..64u8 {
+                let c = mldsa::sample_in_ball(&vec![seed; s.ctilde], s.tau);
+                ones += c.iter().filter(|&&x| x != 0).count();
+                assert_eq!(c.iter().filter(|&&x| x != 0).count(), s.tau);
+                assert!(c.iter().all(|&x| (-1..=1).contains(&x)));
+            }
+        }
+        let _ = tx.send((back == p, ones));
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(60)) {
+        Ok((round_trip, ones)) => {
+            assert!(round_trip);
+            assert_eq!(ones, 64 * (MLDSA65.tau + MLDSA87.tau));
+        }
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => panic!("the reference arithmetic panicked"),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            eprintln!("FAIL: a loop of the reference arithmetic (zetas, ntt, inv_ntt, sample_in_ball) does not end");
+            std::process::exit(1);
+        }
+    }
+}

@@ -67,7 +67,7 @@ All paths are from the repository root.
 
 | # | Check | Where | Looks for |
 |---|---|---|---|
-| 0 | Existing soundness suite | `contrib/signature-aggregation/tests/soundness.rs` | The nine tests the library already had. |
+| 0 | Existing soundness suite | `contrib/signature-aggregation/tests/soundness.rs` | The tests the library has of its own: the nine it had before the kit, and seven added after the first complete run of cargo-mutants (section 12). |
 | 1 | Constraint mutation harness | `tests/soundness_kit.rs`: `mutation_harness`, `every_public_coefficient_matters`, `bus_addresses_are_fixed_and_used_once` | A table cell, or public number, that can be changed without any constraint or bus noticing: a missing constraint. |
 | 2 | Invalid signatures | `tests/soundness_kit.rs`: `invalid_signatures_differential`, `honest_prover_cannot_prove_a_bad_signature`; `contrib/soundness/mldsa_ref.c` | A signature the node's ML-DSA code refuses but the constraints accept. |
 | 3 | Binding | `tests/soundness_kit.rs`: `public_inputs_and_proof_parts_are_bound`; `contrib/soundness/transcript_check.py`; the node's `test_sigagg` and `sigagg_block_tests` | A proof that still verifies after a public input or a part of the proof was changed; a challenge drawn before what it depends on was hashed. |
@@ -238,7 +238,7 @@ once first: it builds what these commands use.
 
     (cd contrib/signature-aggregation && cargo test --release --test soundness)
 
-Expected: `test result: ok. 9 passed; 0 failed`. About one minute.
+Expected: `test result: ok. 16 passed; 0 failed`. About one minute.
 
 ### 6.1 Constraint mutation harness
 

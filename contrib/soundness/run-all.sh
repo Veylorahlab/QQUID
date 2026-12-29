@@ -156,7 +156,7 @@ build_all() {
 
 existing_suite() {
     cd "$CRATE" && cargo test --release --test soundness -- --nocapture || return 1
-    echo "DETAIL the 9 tests of tests/soundness.rs"
+    echo "DETAIL the 16 tests of tests/soundness.rs"
 }
 
 node_code_agrees() {

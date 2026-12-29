@@ -10,3 +10,39 @@
 # The text is matched as a plain substring of the line cargo-mutants prints
 # without its line and column, e.g. "src/airs.rs: replace + with - in group".
 # A missed mutant that is not listed makes contrib/soundness/mutants.sh fail.
+#
+# The text may also include the line and column, exactly as cargo-mutants
+# prints the mutant ("src/airs.rs:39:30: replace - with +"). Then it stands
+# for that one mutant only, and stops matching when the file changes above
+# it, so the reason has to be read again. Prefer this form: a text without
+# line and column also accepts every other mutant of the same wording in
+# that file or function.
+#
+# Q is 8380417 = 2046 * 2^12 + 1 throughout.
+
+# Constants whose value does not change. (Q - 1) >> 12, (Q + 1) >> 12 and
+# (Q / 1) >> 12 are all 2046, and the assertion on the next line of airs.rs
+# holds for each. (Q - 1) / 32, (Q + 1) / 32 and (Q / 1) / 32 are all 261888.
+src/airs.rs:39:30: replace - with + | T_HI_MAX is 2046 either way: Q + 1 = 2046 * 4096 + 2, and the shift drops the 2
+src/airs.rs:39:30: replace - with / | T_HI_MAX is 2046 either way: Q / 1 = 2046 * 4096 + 1, and the shift drops the 1
+src/mldsa.rs:14:35: replace - with + | GAMMA2 is 261888 either way: (Q + 1) / 32 = 261888 remainder 2
+src/mldsa.rs:14:35: replace - with / | GAMMA2 is 261888 either way: (Q / 1) / 32 = 261888 remainder 1
+
+# A reduction modulo Q replaced by adding Q, where the very next operation
+# reduces modulo Q again and nothing overflows 64 bits in between.
+src/mldsa.rs:112:59: replace % with + in inv_ntt | (t + Q - a) + Q instead of (t + Q - a) % Q is below 3Q < 2^25 and congruent; it is multiplied by zeta < 2^23 and reduced modulo Q in the same statement, so the stored value is the same
+src/mldsa.rs:325:75: replace % with + in compute_w | each product a * z < 2^46 gets Q added instead of being reduced: congruent, and at most 7 of them are summed (below 2^49); the next line reduces the sum modulo Q, so w is the same
+
+# OR replaced by XOR where the two sides have no bit in common.
+# (A line is cut at its first "|", so for these three the text that is looked
+# for ends before the operator: file, line, column and "replace".)
+src/mldsa.rs:176:29: replace | with ^ in get_bits | the accumulator holds bits below i and the new term is bit i alone, so OR and XOR give the same number
+src/mldsa.rs:211:69: replace | with ^ in Claim::w1_bytes | c[0] is below 16 (Claim::new masks every entry with 15) and c[1] << 4 has only bits 4 and above
+src/mldsa.rs:333:59: replace | with ^ in encode_w1 | every entry comes from use_hint, which returns a value below 16, so the low entry and the high entry << 4 share no bit
+
+# A shift count that differs by a multiple of the width. Release builds (the
+# only ones the node and this kit use; overflow checks are off) take the
+# count modulo the width of the shifted type. A debug build of these two
+# mutants panics instead of giving another result.
+src/mldsa.rs:176:65: replace % with + in get_bits | the count becomes (pos + i) + 8 on a u8; taken modulo 8 that is (pos + i) % 8, the original count
+src/mldsa.rs:309:44: replace - with + in sample_in_ball | the count becomes i + tau + 256 instead of i + tau - 256 on a u64; the two differ by 512, a multiple of 64
