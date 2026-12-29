@@ -241,6 +241,10 @@ def render(kit, fz, mu, smoke, verdict):
     add("")
     add(f"**Overall: {verdict}**")
     add("")
+    if "not run here" in verdict:
+        add("Rows below for a part that was not run say FAIL or MISSING only because this run holds no results "
+            "for it. Its results are those of the last run that included it.")
+        add("")
     add("| part | result | in short |")
     add("|---|---|---|")
     b = kit["block"]
@@ -350,11 +354,16 @@ def main():
     kit = full_kit(art, smoke)
     fz = fuzzing(art, outdir, smoke)
     mu = mutants(art, smoke)
-    ok = kit["ok"] and fz["ok"] and mu["ok"]
-    for name in ("RESULT_FULL_KIT", "RESULT_FUZZ", "RESULT_MUTANTS"):
-        if os.environ.get(name, "success") != "success":
+    # A run can be asked to leave parts out (the workflow's "parts" input).
+    parts = os.environ.get("PARTS", "all")
+    left_out = {"all": [], "no-fuzz": ["fuzz"], "mutants": ["fuzz", "full-kit"]}.get(parts, [])
+    ok = mu["ok"] and ("full-kit" in left_out or kit["ok"]) and ("fuzz" in left_out or fz["ok"])
+    for part, name in (("full-kit", "RESULT_FULL_KIT"), ("fuzz", "RESULT_FUZZ"), ("mutants", "RESULT_MUTANTS")):
+        if part not in left_out and os.environ.get(name, "success") != "success":
             ok = False
     verdict = "PASS" if ok else "FAIL"
+    if left_out:
+        verdict += f" for the parts that ran; not run here: {', '.join(left_out)}"
     if smoke:
         verdict += " (smoke run, not a result)"
     (outdir / "summary.md").write_text(render(kit, fz, mu, smoke, verdict))

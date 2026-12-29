@@ -20,6 +20,10 @@
 # check or when they pass. A job is limited to 6 hours by GitHub, which is
 # why the fuzzing and the mutants are split.
 #
+# "What to run" can leave out the fuzzing (no-fuzz), or run only the mutants,
+# for a change that touches only the tests: the fuzz targets do not use them.
+# The summary then says which parts this run does not hold.
+#
 # Run it again: Actions -> "Soundness kit, long runs" -> Run workflow, on the
 # branch to test. Tick "smoke" for a run of half an hour that only shows
 # that the jobs work (quick kit, two minutes of fuzzing per job, a few
@@ -34,6 +38,14 @@ on:
         description: 'Short trial of the jobs (not a result)'
         type: boolean
         default: false
+      parts:
+        description: 'What to run'
+        type: choice
+        default: all
+        options:
+          - all
+          - no-fuzz
+          - mutants
   push:
     branches:
       - research/signature-aggregation
@@ -60,6 +72,7 @@ env:
 jobs:
   full-kit:
     name: 'full kit, 700-signature block'
+    if: ${{ inputs.parts != 'mutants' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     steps:
@@ -122,6 +135,7 @@ jobs:
 
   fuzz-fixture:
     name: 'fuzz: honest proofs for all runs'
+    if: ${{ inputs.parts != 'mutants' && inputs.parts != 'no-fuzz' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -154,6 +168,7 @@ jobs:
   fuzz:
     name: 'fuzz ${{ matrix.target }}, run ${{ matrix.half }} of 2'
     needs: fuzz-fixture
+    if: ${{ inputs.parts != 'mutants' && inputs.parts != 'no-fuzz' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
@@ -276,6 +291,7 @@ jobs:
           RESULT_FUZZ: ${{ needs.fuzz.result }}
           RESULT_MUTANTS: ${{ needs.mutants.result }}
           SMOKE: ${{ inputs.smoke && '1' || '0' }}
+          PARTS: ${{ inputs.parts || 'all' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           rc=0
