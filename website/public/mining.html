@@ -62,7 +62,7 @@
         <a href="#safety">Protect your coins</a>
       </nav>
       <article class="prose">
-        <div class="notice"><strong>Before mainnet launch:</strong> ready-made downloads and their checksums appear on the <a href="https://github.com/Veylorahlab/QQUID/releases">releases page</a> at launch. Until then you can build the software from source (section D). If you start the miner early, it waits and begins by itself at the launch time.</div>
+        <div class="notice"><strong>Quidpay 1.1.0:</strong> mainnet starts at 00:00 UTC on 1 January 2027. Downloads for Windows, macOS and Linux are in the steps below, with their checksums in <a href="https://quidpay.org/downloads/v1.1.0/SHA256SUMS">SHA256SUMS</a>. If you start the miner early, it waits and begins by itself at the launch time. If you ran an earlier Quidpay build, delete its data folder first.</div>
 
         <h2 id="how">How this guide works</h2>
         <ul>
@@ -91,10 +91,10 @@
         <h2 id="a">A. Windows</h2>
         <p>You type the commands in <strong>PowerShell</strong>. To open it: click Start, type <code>PowerShell</code>, press Enter. You do not need administrator rights.</p>
         <h3>A1. Download Quidpay <span class="step-label win">PowerShell</span></h3>
-        <pre><code>curl.exe -L -o "$HOME\Downloads\quidpay-1.1.0.zip" "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/quidpay-1.1.0-x86_64-w64-mingw32.zip"</code></pre>
+        <pre><code>curl.exe -L -o "$HOME\Downloads\quidpay-1.1.0.zip" "https://quidpay.org/downloads/v1.1.0/quidpay-1.1.0-x86_64-w64-mingw32.zip"</code></pre>
         <h3>A2. Check the download <span class="step-label win">PowerShell</span></h3>
         <pre><code>Get-FileHash "$HOME\Downloads\quidpay-1.1.0.zip" -Algorithm SHA256</code></pre>
-        <p>It prints a long code. Open <a href="https://github.com/Veylorahlab/QQUID/releases">https://github.com/Veylorahlab/QQUID/releases</a>, open the file <code>SHA256SUMS</code>, and compare your code with the line that ends in <code>x86_64-w64-mingw32.zip</code>. They must be the same (capital or small letters do not matter). If they differ, delete the file and download it again.</p>
+        <p>It prints a long code. Open <a href="https://quidpay.org/downloads/v1.1.0/SHA256SUMS">https://quidpay.org/downloads/v1.1.0/SHA256SUMS</a>, and compare your code with the line that ends in <code>x86_64-w64-mingw32.zip</code>. They must be the same (capital or small letters do not matter). If they differ, delete the file and download it again.</p>
         <h3>A3. Unpack it <span class="step-label win">PowerShell</span></h3>
         <pre><code>Expand-Archive "$HOME\Downloads\quidpay-1.1.0.zip" -DestinationPath "$HOME\Quidpay"</code></pre>
         <h3>A4. Go into the Quidpay folder <span class="step-label win">PowerShell</span></h3>
@@ -151,9 +151,9 @@
         <h3>B3. Go to your home folder <span class="step-label mac">Mac Terminal</span></h3>
         <pre><code>cd ~</code></pre>
         <h3>B4. Download Quidpay <span class="step-label mac">Mac Terminal</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
+        <pre><code>curl -fLO "https://quidpay.org/downloads/v1.1.0/$PKG.tar.gz"</code></pre>
         <h3>B5. Download the checksums <span class="step-label mac">Mac Terminal</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
+        <pre><code>curl -fLO "https://quidpay.org/downloads/v1.1.0/SHA256SUMS"</code></pre>
         <h3>B6. Check the download <span class="step-label mac">Mac Terminal</span></h3>
         <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
         <pre><code>shasum -a 256 --ignore-missing -c SHA256SUMS</code></pre>
@@ -201,9 +201,9 @@
         <h3>C3. Go to your home folder <span class="step-label linux">Ubuntu</span></h3>
         <pre><code>cd ~</code></pre>
         <h3>C4. Download Quidpay <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/$PKG.tar.gz"</code></pre>
+        <pre><code>curl -fLO "https://quidpay.org/downloads/v1.1.0/$PKG.tar.gz"</code></pre>
         <h3>C5. Download the checksums <span class="step-label linux">Ubuntu</span></h3>
-        <pre><code>curl -fLO "https://github.com/Veylorahlab/QQUID/releases/download/v1.1.0/SHA256SUMS"</code></pre>
+        <pre><code>curl -fLO "https://quidpay.org/downloads/v1.1.0/SHA256SUMS"</code></pre>
         <h3>C6. Check the download <span class="step-label linux">Ubuntu</span></h3>
         <p>It must print <code>OK</code>. If it does not, delete the file and download it again.</p>
         <pre><code>sha256sum --ignore-missing -c SHA256SUMS</code></pre>
@@ -295,7 +295,7 @@
 
         <h2 id="safety">Protect your coins</h2>
         <ul>
-          <li>Only download Quidpay from <a href="https://quidpay.org">https://quidpay.org</a> or <a href="https://github.com/Veylorahlab/QQUID">https://github.com/Veylorahlab/QQUID</a>, and check the download against <code>SHA256SUMS</code>.</li>
+          <li>Only download Quidpay from <a href="https://quidpay.org">https://quidpay.org</a>, and check the download against <code>SHA256SUMS</code>.</li>
           <li>Never share your wallet file, your wallet password or your private keys. Nobody from Quidpay will ever ask for them.</li>
           <li>Back up your wallet after you set the password, and again now and then. Keep the backup away from your computer.</li>
           <li>Quidpay addresses only work on the Quidpay network. Do not send QPAY to an address from another coin.</li>
