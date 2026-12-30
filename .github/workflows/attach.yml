@@ -1,0 +1,53 @@
+name: release/attach-v1.1.0
+
+# Attaches the packages built by Release run 52652078969 (tag v1.1.0) and a
+# SHA256SUMS file to the existing v1.1.0 release. It does not change the
+# release text or its labels.
+
+on:
+  push:
+    branches: [ci/release-attach-v1.1.0]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  TAG: v1.1.0
+  BUILD_RUN: '52652078969'
+
+jobs:
+  attach:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: check the release tag
+        run: |
+          sha=$(gh api "repos/$REPO/git/ref/tags/$TAG" --jq .object.sha)
+          echo "tag $TAG -> $sha"
+          test "$sha" = 3ffcf220e81f09e94290ae5222d744c9d1487243
+      - name: wait for the release build
+        run: |
+          for i in $(seq 1 280); do
+            s=$(gh api "repos/$REPO/actions/runs/$BUILD_RUN/jobs?per_page=50" --jq '[.jobs[] | select(.name | startswith("Draft") | not)] | map(.status + ":" + (.conclusion // "")) | join(" ")')
+            echo "$(date -u +%T) $s"
+            if ! echo "$s" | grep -q -v -E '^$' ; then sleep 60; continue; fi
+            if echo "$s" | tr ' ' '\n' | grep -q -E '^(queued|in_progress|waiting|pending):'; then sleep 60; continue; fi
+            if echo "$s" | tr ' ' '\n' | grep -q -v -E '^completed:(success|skipped)$'; then echo "a build job did not succeed"; exit 1; fi
+            exit 0
+          done
+          exit 1
+      - name: download the packages
+        run: |
+          gh run download "$BUILD_RUN" -R "$REPO" -p 'package-*' -D art
+          mkdir out
+          find art -type f -name 'quidpay-1.1.0-*' -exec cp {} out/ \;
+          cd out
+          ls -l
+          for f in quidpay-1.1.0-x86_64-pc-linux-gnu.tar.gz quidpay-1.1.0-x86_64-w64-mingw32.zip quidpay-1.1.0-arm64-apple-darwin.tar.gz quidpay-1.1.0-x86_64-apple-darwin.tar.gz; do test -f "$f"; done
+          sha256sum quidpay-* > SHA256SUMS
+          cat SHA256SUMS
+      - name: attach to the release
+        run: gh release upload "$TAG" -R "$REPO" out/* --clobber
