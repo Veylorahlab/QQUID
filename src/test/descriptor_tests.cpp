@@ -367,6 +367,7 @@ BOOST_AUTO_TEST_CASE(p2sh_satisfaction_weight)
 
     std::vector<std::string> keys;
     for (const auto* scheme : pq::kKnownSchemes) {
+        if (pq::IsLargeSignatureScheme(scheme->prefix)) continue; // only valid inside wsh512()
         CKey key = GenerateRandomKey(scheme->id);
         keys.push_back(EncodeSecret(key));
         const std::string& secret = keys.back();

@@ -4,12 +4,14 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 """Class for Quidpay v2 P2P protocol helpers."""
 
+import hashlib
 import random
 
 from .crypto.bip324_cipher import FSChaCha20Poly1305
 from .crypto.chacha20 import FSChaCha20
 from .crypto.hkdf import hkdf_sha256
 from .crypto.kyber_py.ml_kem.default_parameters import ML_KEM_1024
+from .crypto.x25519 import x25519, x25519_public_key
 from .messages import MAGIC_BYTES
 
 
@@ -18,8 +20,10 @@ HEADER_LEN = 1
 IGNORE_BIT_POS = 7
 LENGTH_FIELD_LEN = 3
 MAX_GARBAGE_LEN = 4095
-KEM_PUBLIC_KEY_LEN = 1568
-KEM_CIPHERTEXT_LEN = 1568
+MLKEM_LEN = 1568  # both the ML-KEM-1024 public key and its ciphertext
+KEM_PUBLIC_KEY_LEN = MLKEM_LEN + 32
+KEM_CIPHERTEXT_LEN = MLKEM_LEN + 32
+HYBRID_LABEL = b"Quidpay-MLKEM1024-X25519-v1"
 
 SHORTID = {
     1: b"addr",
@@ -56,8 +60,21 @@ SHORTID = {
 MSGTYPE_TO_SHORTID = {msgtype: shortid for shortid, msgtype in SHORTID.items()}
 
 
+def hybrid_combine(ss_mlkem, ss_x25519, ciphertext, public_key):
+    """Combine both shared secrets, as pq/hybrid_kem.cpp does."""
+    return hashlib.sha3_256(HYBRID_LABEL + ss_mlkem + ss_x25519 + ciphertext + public_key).digest()
+
+
+def hybrid_encaps(public_key):
+    ss_mlkem, ct_mlkem = ML_KEM_1024.encaps(public_key[:MLKEM_LEN])
+    x_secret = random.randbytes(32)
+    ciphertext = ct_mlkem + x25519_public_key(x_secret)
+    ss_x25519 = x25519(x_secret, public_key[MLKEM_LEN:])
+    return hybrid_combine(ss_mlkem, ss_x25519, ciphertext, public_key), ciphertext
+
+
 class EncryptedP2PState:
-    """State for Quidpay's ML-KEM based v2 transport in functional tests."""
+    """State for Quidpay's v2 transport (ML-KEM-1024 + X25519) in functional tests."""
 
     def __init__(self, *, initiating, net):
         self.initiating = initiating
@@ -75,6 +92,7 @@ class EncryptedP2PState:
 
         self.ellswift_ours = b""
         self._dk_ours = b""
+        self._x_secret = b""
         self._v2_detected = initiating
 
     def _generate_garbage(self, garbage_len=None):
@@ -83,19 +101,20 @@ class EncryptedP2PState:
         self.sent_garbage = random.randbytes(garbage_len)
 
     def generate_keypair_and_garbage(self, garbage_len=None):
-        """Generates ML-KEM keypair + garbage; keeps legacy field name for tests."""
+        """Generates hybrid keypair + garbage; keeps legacy field name for tests."""
         ek, dk = ML_KEM_1024.keygen()
-        self.ellswift_ours = ek
         self._dk_ours = dk
+        self._x_secret = random.randbytes(32)
+        self.ellswift_ours = ek + x25519_public_key(self._x_secret)
         self._generate_garbage(garbage_len)
-        return ek + self.sent_garbage
+        return self.ellswift_ours + self.sent_garbage
 
     def initiate_v2_handshake(self):
-        """Initiator sends ML-KEM public key and garbage."""
+        """Initiator sends hybrid public key and garbage."""
         return self.generate_keypair_and_garbage()
 
     def respond_v2_handshake(self, response):
-        """Responder waits for v1-prefix mismatch, then for full ML-KEM pubkey."""
+        """Responder waits for v1-prefix mismatch, then for the full hybrid pubkey."""
         processed = 0
         v1_prefix = MAGIC_BYTES[self.net] + b"version\x00\x00\x00\x00\x00"
 
@@ -110,7 +129,7 @@ class EncryptedP2PState:
                 if byte != v1_prefix[idx:idx + 1]:
                     self._v2_detected = True
                     # Keep all bytes consumed so far. They are the beginning of
-                    # the ML-KEM public key in v2 mode.
+                    # the public key in v2 mode.
                     break
             if not self._v2_detected and len(self.received_prefix) == len(v1_prefix):
                 return processed, -1
@@ -124,7 +143,7 @@ class EncryptedP2PState:
             return processed, b""
 
         their_pk = self.received_prefix[:KEM_PUBLIC_KEY_LEN]
-        shared_secret, ciphertext = ML_KEM_1024.encaps(their_pk)
+        shared_secret, ciphertext = hybrid_encaps(their_pk)
         self.initialize_v2_transport(shared_secret)
         self._generate_garbage()
 
@@ -143,7 +162,12 @@ class EncryptedP2PState:
             self.received_prefix = ciphertext
             return 0, b""
 
-        shared_secret = ML_KEM_1024.decaps(self._dk_ours, ciphertext)
+        shared_secret = hybrid_combine(
+            ML_KEM_1024.decaps(self._dk_ours, ciphertext[:MLKEM_LEN]),
+            x25519(self._x_secret, ciphertext[MLKEM_LEN:]),
+            ciphertext,
+            self.ellswift_ours,
+        )
         self.initialize_v2_transport(shared_secret)
 
         msg_to_send = self.peer["send_garbage_terminator"]

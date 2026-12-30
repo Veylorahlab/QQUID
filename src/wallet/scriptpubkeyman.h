@@ -61,6 +61,8 @@ public:
     //! Latch a failed wallet update until reload and chain reconciliation.
     virtual void RequireWalletRecovery() = 0;
     virtual bool IsWalletRecoveryRequired() const = 0;
+    //! Quidpay: sign for addresses that have a recovery key with that key only.
+    virtual bool SpendWithRecoveryKeys() const { return false; }
     /** Notification hook for long-running wallet creation (e.g. PQ keypool prefill). Default no-op. */
     virtual void WalletCreationProgressStep() {}
     //! Callback function for after TopUp completes containing any scripts that were added by a SPKMan
@@ -75,8 +77,10 @@ static const unsigned int DEFAULT_KEYPOOL_SIZE = 1000;
 //! Quidpay: default lookahead for SLH-DSA descriptors (slow key generation).
 static const unsigned int SLHDSA_KEYPOOL_SIZE = 50;
 //! Lookahead of an SLH-DSA descriptor that has not handed out an address yet.
-//! Every wallet has such descriptors, so they are kept small until first use.
-static const unsigned int SLHDSA_UNUSED_KEYPOOL_SIZE = 5;
+//! Every wallet has several, so they are kept smaller until first use. It is
+//! also how many unpaid addresses in a row a restore of a new wallet's backup
+//! can step over.
+static const unsigned int SLHDSA_UNUSED_KEYPOOL_SIZE = 20;
 
 std::vector<CKeyID> GetAffectedKeys(const CScript& spk, const SigningProvider& provider);
 
@@ -327,6 +331,14 @@ protected:
     //! Same as 'TopUp' but designed for use within a batch transaction context
     // Imports populate exactly the requested range; normal top-ups extend it.
     bool TopUpWithDB(WalletBatch& batch, unsigned int size = 0, bool expand_range = true);
+    //! Derive the keys that are not cached yet for a range of indexes, on
+    //! several threads. Used for SLH-DSA keys, which take 0.1 s each or more.
+    //! Indexes that could not be derived (locked wallet) are left out.
+    std::map<int32_t, DescriptorCache> DeriveKeysInParallel(int32_t begin, int32_t end, const FlatSigningProvider& base_provider) const EXCLUSIVE_LOCKS_REQUIRED(cs_desc_man);
+    //! Address indexes whose SLH-DSA public keys were made in this session, or made again and compared.
+    std::set<int32_t> m_checked_slhdsa_indexes GUARDED_BY(cs_desc_man);
+    //! Make the SLH-DSA keys at this index again and compare them with the cache. True if there are none or the wallet is locked.
+    bool CheckSLHDSAKeys(int32_t index) EXCLUSIVE_LOCKS_REQUIRED(cs_desc_man);
 
 public:
     DescriptorScriptPubKeyMan(WalletStorage& storage, WalletDescriptor& descriptor, int64_t keypool_size)
@@ -404,6 +416,9 @@ public:
     void SetCache(const DescriptorCache& cache);
     // A shared per-validation cache avoids repeating PQ key generation for
     // wrappers containing the same hardened leaf path. It contains public data.
+    // SLH-DSA keys are slow to make, so only the half of the public key that is
+    // copied from the seed is compared here. CheckSLHDSAKeys() does the rest
+    // before an address is handed out.
     using VerifiedPQHDKeys = std::map<std::pair<uint256, std::vector<uint32_t>>, CPubKey>;
     bool VerifyCache(const SigningProvider& provider, VerifiedPQHDKeys& verified) const;
     bool IsCacheVerified() const { LOCK(cs_desc_man); return m_cache_state == CacheState::VERIFIED; }

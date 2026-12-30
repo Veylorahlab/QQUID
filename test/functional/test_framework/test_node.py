@@ -161,6 +161,9 @@ class TestNode():
                 self.args.append("-v2transport=1")
             else:
                 self.args.append("-v2transport=0")
+                # Mainnet and testnet nodes refuse plain connections by
+                # default; a test node without the v2 transport must not.
+                self.args.append("-v2only=0")
 
         self.cli = TestNodeCLI(binaries, self.datadir_path)
         self.use_cli = use_cli

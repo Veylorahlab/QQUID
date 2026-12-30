@@ -85,6 +85,9 @@ add_executable(test_quidpay
   blockweight_tests.cpp
   pq_pubkey_container_tests.cpp
   pq_multisig_tests.cpp
+  pq_large_signature_tests.cpp
+  pq_strong_schemes_tests.cpp
+  pq_upgrade_path_tests.cpp
   pq_txsize_tests.cpp
   psbt_pqhd_origin_tests.cpp
   prevector_tests.cpp
@@ -219,6 +222,12 @@ target_link_libraries(test_quidpay
   Boost::headers
   libevent::extra
 )
+
+if(WITH_SIGAGG)
+  # Proved blocks: needs the aggregate signature proof library.
+  target_sources(test_quidpay PRIVATE sigagg_block_tests.cpp)
+  target_link_libraries(test_quidpay quidpay_sigagg)
+endif()
 
 if(ENABLE_WALLET)
   add_subdirectory(${PROJECT_SOURCE_DIR}/src/wallet/test wallet)

@@ -339,10 +339,8 @@ std::unique_ptr<Transport> MakeV1Transport(NodeId nodeid) noexcept
 template<RandomNumberGenerator RNG>
 std::unique_ptr<Transport> MakeV2Transport(NodeId nodeid, bool initiator, RNG& rng, FuzzedDataProvider& provider)
 {
-    pq::MLKEMKeypair keypair;
-    auto coins = provider.ConsumeBytes<uint8_t>(pq::MLKEM_KEYPAIR_COINS_BYTES);
-    if (coins.size() != pq::MLKEM_KEYPAIR_COINS_BYTES) return {};
-    if (!keypair.GenerateDeterministic(coins)) return {};
+    const auto coins = provider.ConsumeBytes<uint8_t>(pq::HYBRID_KEYPAIR_COINS_BYTES);
+    if (coins.size() != pq::HYBRID_KEYPAIR_COINS_BYTES) return {};
     // Construct garbage
     size_t garb_len = provider.ConsumeIntegralInRange<size_t>(0, V2Transport::MAX_GARBAGE_LEN);
     std::vector<uint8_t> garb;
@@ -355,7 +353,7 @@ std::unique_ptr<Transport> MakeV2Transport(NodeId nodeid, bool initiator, RNG& r
         // (hopefully) irrelevant data needing to be stored in the fuzzer data.
         garb = rng.randbytes(garb_len);
     }
-    return std::make_unique<V2Transport>(nodeid, initiator, keypair.PublicKey(), keypair.SecretKey(), std::move(garb));
+    return std::make_unique<V2Transport>(nodeid, initiator, coins, std::move(garb));
 }
 
 } // namespace

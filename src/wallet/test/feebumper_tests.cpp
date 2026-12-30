@@ -91,6 +91,8 @@ BOOST_AUTO_TEST_CASE(external_max_weight_test)
         // Falcon signatures vary in size; ML-DSA signatures always have the maximum size.
         const size_t sig{scheme->sig_bytes_max == scheme->sig_bytes_sign_max ? max_sig : max_sig - 50};
         for (Form form : {Form::P2PKH, Form::P2SH_P2WPKH, Form::P2WPKH, Form::P2WSH512}) {
+            // The larger SLH-DSA signatures are over the item limit of the older script types.
+            if (form != Form::P2WSH512 && pq::IsLargeSignatureScheme(scheme->prefix)) continue;
             const std::vector keys{MakePubKey(*scheme, 0x11)};
             const auto [input, prevout_script]{MakeInput(form, keys, Sigs({sig}))};
             const auto [max_input, max_prevout_script]{MakeInput(form, keys, Sigs({max_sig}))};

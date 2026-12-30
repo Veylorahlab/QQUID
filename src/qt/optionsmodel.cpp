@@ -39,6 +39,7 @@ static const char* SettingName(OptionsModel::OptionID option)
     case OptionsModel::DatabaseCache: return "dbcache";
     case OptionsModel::ThreadsScriptVerif: return "par";
     case OptionsModel::SpendZeroConfChange: return "spendzeroconfchange";
+    case OptionsModel::SpendWithRecoveryKeys: return "spendwithrecoverykeys";
     case OptionsModel::ExternalSignerPath: return "signer";
     case OptionsModel::MapPortNatpmp: return "natpmp";
     case OptionsModel::Listen: return "listen";
@@ -197,7 +198,7 @@ bool OptionsModel::Init(bilingual_str& error)
 
     // These are shared with the core or have a command-line parameter
     // and we want command-line parameters to overwrite the GUI settings.
-    for (OptionID option : {DatabaseCache, ThreadsScriptVerif, SpendZeroConfChange, ExternalSignerPath,
+    for (OptionID option : {DatabaseCache, ThreadsScriptVerif, SpendZeroConfChange, SpendWithRecoveryKeys, ExternalSignerPath,
                             MapPortNatpmp, Listen, Server, Prune, ProxyUse, ProxyUseTor, Language}) {
         std::string setting = SettingName(option);
         if (node().isSettingIgnored(setting)) addOverriddenOption("-" + setting);
@@ -429,6 +430,8 @@ QVariant OptionsModel::getOption(OptionID option, const std::string& suffix) con
 #ifdef ENABLE_WALLET
     case SpendZeroConfChange:
         return SettingToBool(setting(), wallet::DEFAULT_SPEND_ZEROCONF_CHANGE);
+    case SpendWithRecoveryKeys:
+        return SettingToBool(setting(), wallet::DEFAULT_SPEND_WITH_RECOVERY_KEYS);
     case ExternalSignerPath:
         return QString::fromStdString(SettingToString(setting(), ""));
     case SubFeeFromAmount:
@@ -579,6 +582,7 @@ bool OptionsModel::setOption(OptionID option, const QVariant& value, const std::
 
 #ifdef ENABLE_WALLET
     case SpendZeroConfChange:
+    case SpendWithRecoveryKeys:
         if (changed()) {
             update(value.toBool());
             setRestartRequired(true);

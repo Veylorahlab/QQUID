@@ -11,6 +11,8 @@
 #include <pq/pqhd_params.h>
 #include <pq/pq_scheme.h>
 
+#include <limits>
+
 namespace wallet {
 fs::path GetWalletDir()
 {
@@ -46,6 +48,35 @@ uint32_t PQHDPurposeForOutputType(OutputType output_type)
     assert(false);
 }
 
+std::string PQHDRecoveryDescriptor(const uint256& seed_id, uint8_t scheme_prefix, bool internal)
+{
+    const auto key = [&](uint8_t scheme) {
+        return strprintf("pqhd(%s)/%uh/%uh/%uh/%uh/%uh/*h", seed_id.ToString(), pqhd::PURPOSE_GENERIC,
+                         Params().PQHDCoinType(), unsigned{scheme}, unsigned{scheme_prefix}, internal ? 1U : 0U);
+    };
+    return "wsh512(multi(1," + key(scheme_prefix) + "," + key(pq::kSchemePrefixSLHDSA128S) + "))";
+}
+
+bool SchemeUsesRecoveryKey(uint8_t scheme_prefix, const Consensus::Params& consensus)
+{
+    return consensus.fPQRecoveryKeys && !pq::IsSLHDSA(static_cast<pq::SchemeId>(scheme_prefix));
+}
+
+std::optional<PQHDKeyPathInfo> GetRecoveryDescriptorMainPath(const Descriptor& descriptor)
+{
+    const auto paths{descriptor.GetPQHDKeyPaths()};
+    if (paths.size() != 2) return std::nullopt;
+    const PQHDKeyPathInfo& main{paths.begin()->second};
+    if (!main.is_range || main.path.size() != 5) return std::nullopt;
+    const uint32_t scheme{main.path[2] & 0x7FFFFFFFU};
+    const bool internal{(main.path[4] & 0x7FFFFFFFU) != 0};
+    if (scheme > std::numeric_limits<uint8_t>::max()) return std::nullopt;
+    const std::string expected{PQHDRecoveryDescriptor(main.seed_id, static_cast<uint8_t>(scheme), internal)};
+    const std::string actual{descriptor.ToString()};
+    if (actual.substr(0, actual.find('#')) != expected) return std::nullopt;
+    return main;
+}
+
 WalletDescriptor GeneratePQHDWalletDescriptor(const uint256& seed_id,
                                               uint8_t scheme_prefix,
                                               const OutputType& addr_type,
@@ -61,6 +92,9 @@ WalletDescriptor GeneratePQHDWalletDescriptor(const uint256& seed_id,
     }
     if (!pq::IsSchemeAllowedAtHeight(scheme->id, consensus, target_height)) {
         throw std::runtime_error(strprintf("PQ scheme %s not allowed at height %i", scheme->name, target_height));
+    }
+    if (addr_type != OutputType::BECH32PQ && pq::IsLargeSignatureScheme(scheme_prefix)) {
+        throw std::runtime_error(strprintf("PQ scheme %s can only be used with bech32pq addresses", scheme->name));
     }
     if (addr_type == OutputType::BECH32PQ && target_height < consensus.nPQRulesStartHeight) {
         throw std::runtime_error(strprintf("PQ v1 outputs not allowed at height %i", target_height));
@@ -90,7 +124,8 @@ WalletDescriptor GeneratePQHDWalletDescriptor(const uint256& seed_id,
         break;
     }
     case OutputType::BECH32PQ: {
-        desc_str = "wsh512(pk(" + key_expr + "))";
+        desc_str = SchemeUsesRecoveryKey(scheme_prefix, consensus) ? PQHDRecoveryDescriptor(seed_id, scheme_prefix, internal)
+                                                                   : "wsh512(pk(" + key_expr + "))";
         break;
     }
     case OutputType::UNKNOWN: {

@@ -3475,6 +3475,14 @@ void PeerManagerImpl::ProcessMessage(CNode& pfrom, const std::string& msg_type, 
             return;
         }
 
+        // Quidpay: with -v2only a peer that speaks the unencrypted v1
+        // transport is dropped before anything is exchanged with it.
+        if (m_connman.V2Only() && pfrom.m_transport->GetInfo().transport_type != TransportProtocolType::V2) {
+            LogDebug(BCLog::NET, "unencrypted (v1) connection refused, %s\n", pfrom.DisconnectMsg(fLogIPs));
+            pfrom.fDisconnect = true;
+            return;
+        }
+
         int64_t nTime;
         CService addrMe;
         uint64_t nNonce = 1;

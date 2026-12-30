@@ -174,6 +174,9 @@ struct CoinSelectionParams {
     uint32_t m_version{CTransaction::CURRENT_VERSION};
     /** The maximum weight for this transaction. */
     std::optional<int> m_max_tx_weight{std::nullopt};
+    /** Quidpay: prefer the selection with the fewest inputs over the one with the least waste.
+     * Every input carries a signature of 3 kB or more, so inputs decide the size and the fee. */
+    bool m_fewest_inputs{false};
 
     CoinSelectionParams(FastRandomContext& rng_fast, int change_output_size, int change_spend_size,
                         CAmount min_change_target, CFeeRate effective_feerate,
@@ -316,6 +319,7 @@ enum class SelectionAlgorithm : uint8_t
     SRD = 2,
     CG = 3,
     MANUAL = 4,
+    LARGEST_FIRST = 5,
 };
 
 std::string GetAlgorithmName(const SelectionAlgorithm algo);
@@ -460,6 +464,17 @@ util::Result<SelectionResult> SelectCoinsSRD(const std::vector<OutputGroup>& utx
                                              int max_selection_weight);
 
 // Original coin selection algorithm as a fallback
+/** Take the largest coins first until the target and the change target are covered. No selection
+ * that covers the same amount has fewer groups.
+ *
+ * @param[in]  utxo_pool             The groups to choose from, all with a positive selection amount.
+ * @param[in]  target_value          The amount to cover, not counting change.
+ * @param[in]  change_target         Minimum amount to leave for change.
+ * @param[in]  max_selection_weight  The maximum allowed weight of the selected inputs.
+ * @returns The selection, an error message if it is over the weight limit, or an empty error if the coins do not suffice.
+ */
+util::Result<SelectionResult> SelectCoinsLargestFirst(std::vector<OutputGroup> utxo_pool, const CAmount& target_value, CAmount change_target, int max_selection_weight);
+
 util::Result<SelectionResult> KnapsackSolver(std::vector<OutputGroup>& groups, const CAmount& nTargetValue,
                                              CAmount change_target, FastRandomContext& rng, int max_selection_weight);
 } // namespace wallet

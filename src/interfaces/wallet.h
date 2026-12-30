@@ -134,6 +134,9 @@ public:
     //! Resolve PQ scheme name for a wallet-owned address if known.
     virtual std::optional<std::string> getAddressScheme(const CTxDestination& dest) = 0;
 
+    //! Warnings for addresses the wallet has paid, received to or spent from before.
+    virtual std::vector<bilingual_str> addressReuseWarnings(const std::vector<CTxDestination>& destinations) = 0;
+
     //! Get wallet address list.
     virtual std::vector<WalletAddress> getAddresses() = 0;
 

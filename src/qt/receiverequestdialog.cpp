@@ -12,6 +12,7 @@
 #include <qt/walletmodel.h>
 
 #include <key_io.h>
+#include <util/translation.h>
 
 #include <QDialog>
 #include <QString>
@@ -69,6 +70,10 @@ void ReceiveRequestDialog::setInfo(const SendCoinsRecipient &_info)
         if (IsValidDestination(dest)) {
             if (const auto scheme = model->wallet().getAddressScheme(dest)) {
                 address_scheme = QString::fromStdString(*scheme);
+            }
+            for (const bilingual_str& warning : model->wallet().addressReuseWarnings({dest})) {
+                ui->address_content->setWordWrap(true);
+                ui->address_content->setText(info.address + "\n\n" + tr("Warning: %1").arg(QString::fromStdString(warning.translated)));
             }
         }
     }

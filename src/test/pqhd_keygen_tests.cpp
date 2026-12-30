@@ -271,6 +271,24 @@ BOOST_AUTO_TEST_CASE(deterministic_keygen_retry_uses_next_stream_block)
     }
 }
 
+BOOST_AUTO_TEST_CASE(slhdsa_public_key_seed_matches_full_key)
+{
+    for (const auto scheme : {pq::SchemeId::SLHDSA_128S, pq::SchemeId::SLHDSA_192S, pq::SchemeId::SLHDSA_256S, pq::SchemeId::MLDSA_65}) {
+        pqhd::LeafMaterialV1 material{.scheme_id = scheme, .stream_key = {}};
+        for (size_t i = 0; i < 64; ++i) material.stream_key.MutableSpan()[i] = static_cast<uint8_t>(i * 7 + 3);
+        const auto pk_seed{pq::SLHDSAPubKeySeedFromLeafMaterial(material)};
+        if (!pq::IsSLHDSA(scheme)) {
+            BOOST_CHECK(pk_seed.empty());
+            continue;
+        }
+        std::vector<uint8_t> pk;
+        pq::SecureKeyBytes sk;
+        BOOST_REQUIRE(pq::KeyGenFromLeafMaterial(/*pqhd_version=*/1, material, pk, sk));
+        BOOST_REQUIRE_EQUAL(pk_seed.size() * 2, pk.size());
+        BOOST_CHECK_EQUAL_COLLECTIONS(pk_seed.begin(), pk_seed.end(), pk.begin(), pk.begin() + pk_seed.size());
+    }
+}
+
 BOOST_AUTO_TEST_CASE(deterministic_keygen_retry_exhausts_failures)
 {
     const auto master_seed = ParseHexArray<32>("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");

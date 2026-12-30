@@ -1572,5 +1572,65 @@ BOOST_AUTO_TEST_CASE(coinsresult_optional_effective_totals)
     }
 }
 
+BOOST_AUTO_TEST_CASE(largest_first)
+{
+    const auto group = [](CAmount value, int input_bytes) {
+        CMutableTransaction tx;
+        tx.vout.emplace_back(value, CScript{});
+        tx.nLockTime = nextLockTime++;
+        OutputGroup out;
+        out.Insert(std::make_shared<COutput>(COutPoint(tx.GetHash(), 0), tx.vout[0], /*depth=*/6, input_bytes, /*solvable=*/true, /*safe=*/true, /*time=*/0, /*from_me=*/false, /*fees=*/0), /*ancestors=*/0, /*cluster_count=*/0);
+        return out;
+    };
+    const std::vector<OutputGroup> pool{group(1 * COIN, 100), group(5 * COIN, 100), group(2 * COIN, 100), group(3 * COIN, 100)};
+    constexpr int NO_LIMIT{MAX_STANDARD_TX_WEIGHT};
+
+    const auto inputs = [&](CAmount target, CAmount change_target) {
+        const auto result{SelectCoinsLargestFirst(pool, target, change_target, NO_LIMIT)};
+        BOOST_REQUIRE(result);
+        BOOST_CHECK(result->GetAlgo() == SelectionAlgorithm::LARGEST_FIRST);
+        return result->GetInputSet().size();
+    };
+    BOOST_CHECK_EQUAL(inputs(4 * COIN, CENT), 1U);
+    BOOST_CHECK_EQUAL(inputs(5 * COIN, 0), 1U);
+    // Room for change is part of what has to be covered.
+    BOOST_CHECK_EQUAL(inputs(5 * COIN, CENT), 2U);
+    BOOST_CHECK_EQUAL(inputs(9 * COIN, CENT), 3U);
+    BOOST_CHECK_EQUAL(inputs(11 * COIN, 0), 4U);
+    // Not enough coins is an empty error, over the weight limit is a message.
+    const auto too_much{SelectCoinsLargestFirst(pool, 11 * COIN, CENT, NO_LIMIT)};
+    BOOST_CHECK(!too_much && util::ErrorString(too_much).empty());
+    const auto too_heavy{SelectCoinsLargestFirst(pool, 9 * COIN, CENT, 2 * 100 * WITNESS_SCALE_FACTOR)};
+    BOOST_CHECK(!too_heavy && !util::ErrorString(too_heavy).empty());
+}
+
+BOOST_AUTO_TEST_CASE(fewest_inputs_beats_waste)
+{
+    // Spending now is far cheaper than later, so the least waste is to spend
+    // as many coins as possible. With m_fewest_inputs one coin pays.
+    std::unique_ptr<CWallet> wallet = NewWallet(m_node);
+    CoinsResult available_coins;
+    for (int i = 0; i < 10; ++i) add_coin_fast(available_coins, 1 * COIN, 1000);
+    add_coin_fast(available_coins, 8 * COIN, 1000);
+    FastRandomContext rand{};
+    CoinSelectionParams params{rand};
+    params.m_effective_feerate = CFeeRate{0};
+    params.m_long_term_feerate = CFeeRate{100'000};
+    params.m_min_change_target = CENT;
+    params.min_viable_change = CENT;
+    params.change_output_size = 31;
+    params.change_spend_size = 1000;
+    LOCK(wallet->cs_wallet);
+    const auto count = [&] {
+        FilteredOutputGroups groups{GroupOutputs(*wallet, available_coins, params, {{filter_standard}})};
+        const auto result{AttemptSelection(wallet->chain(), 7 * COIN, groups[filter_standard], params, /*allow_mixed_output_types=*/false)};
+        BOOST_REQUIRE(result);
+        return result->GetInputSet().size();
+    };
+    BOOST_CHECK(count() > 1U);
+    params.m_fewest_inputs = true;
+    for (int i = 0; i < RUN_TESTS; ++i) BOOST_CHECK_EQUAL(count(), 1U);
+}
+
 BOOST_AUTO_TEST_SUITE_END()
 } // namespace wallet

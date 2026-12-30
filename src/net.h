@@ -24,7 +24,7 @@
 #include <node/protocol_version.h>
 #include <policy/feerate.h>
 #include <protocol.h>
-#include <pq/pq_api.h>
+#include <pq/hybrid_kem.h>
 #include <random.h>
 #include <semaphore_grant.h>
 #include <span.h>
@@ -461,8 +461,8 @@ public:
 class V2Transport final : public Transport
 {
 private:
-    static constexpr size_t KEM_PUBLIC_KEY_LEN = pq::MLKEM_PUBLICKEY_BYTES;
-    static constexpr size_t KEM_CIPHERTEXT_LEN = pq::MLKEM_CIPHERTEXT_BYTES;
+    static constexpr size_t KEM_PUBLIC_KEY_LEN = pq::HYBRID_PUBLICKEY_BYTES;
+    static constexpr size_t KEM_CIPHERTEXT_LEN = pq::HYBRID_CIPHERTEXT_BYTES;
 
     /** Contents of the version packet to send. BIP324 stipulates that senders should leave this
      *  empty, and receivers should ignore it. Future extensions can change what is sent as long as
@@ -507,14 +507,14 @@ private:
 
         /** Public key (responder only).
          *
-         * This is the state where the responder receives the initiator's ML-KEM public key. When
+         * This is the state where the responder receives the initiator's hybrid (ML-KEM-1024 + X25519) public key. When
          * that information arrives, the ciphers get initialized and the state becomes
          * GARB_GARBTERM. */
         KEY,
 
         /** Ciphertext (initiator only).
          *
-         * This is the initial state for initiators, during which the responder's ML-KEM
+         * This is the initial state for initiators, during which the responder's hybrid
          * ciphertext is received. When that information arrives, the ciphers get initialized and
          * the state becomes GARB_GARBTERM. */
         CT,
@@ -580,7 +580,7 @@ private:
 
         /** Waiting for the other side's handshake bytes.
          *
-         * This is the initial state for initiators. The ML-KEM public key and garbage is sent
+         * This is the initial state for initiators. The hybrid public key and garbage is sent
          * out. When the receiver transitions to GARB_GARBTERM, the sender state becomes READY. */
         AWAITING_KEY,
 
@@ -606,8 +606,8 @@ private:
     const NodeId m_nodeid;
     /** Encapsulate a V1Transport to fall back to. */
     V1Transport m_v1_fallback;
-    /** ML-KEM keypair for initiator-side decapsulation. */
-    pq::MLKEMKeypair m_kem_keypair;
+    /** ML-KEM-1024 + X25519 keypair for initiator-side decapsulation. */
+    pq::HybridKeypair m_kem_keypair;
 
     /** Lock for receiver-side fields. */
     mutable Mutex m_recv_mutex ACQUIRED_BEFORE(m_send_mutex);
@@ -675,8 +675,8 @@ public:
      */
     V2Transport(NodeId nodeid, bool initiating) noexcept;
 
-    /** Construct a V2 transport with specified ML-KEM keypair and garbage (test use only). */
-    V2Transport(NodeId nodeid, bool initiating, std::span<const uint8_t> kem_pk, std::span<const uint8_t> kem_sk, std::vector<uint8_t> garbage) noexcept;
+    /** Construct a V2 transport with specified hybrid key coins and garbage (test use only). */
+    V2Transport(NodeId nodeid, bool initiating, std::span<const uint8_t> kem_coins, std::vector<uint8_t> garbage) noexcept;
 
     // Receive side functions.
     bool ReceivedMessageComplete() const noexcept override EXCLUSIVE_LOCKS_REQUIRED(!m_recv_mutex);
@@ -1117,6 +1117,8 @@ public:
         bool m_i2p_accept_incoming;
         bool whitelist_forcerelay = DEFAULT_WHITELISTFORCERELAY;
         bool whitelist_relay = DEFAULT_WHITELISTRELAY;
+        //! Refuse unencrypted (v1) connections in both directions.
+        bool m_v2_only{false};
     };
 
     void Init(const Options& connOptions) EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex, !m_total_bytes_sent_mutex)
@@ -1154,6 +1156,7 @@ public:
         m_onion_binds = connOptions.onion_binds;
         whitelist_forcerelay = connOptions.whitelist_forcerelay;
         whitelist_relay = connOptions.whitelist_relay;
+        m_v2_only = connOptions.m_v2_only;
     }
 
     CConnman(uint64_t seed0, uint64_t seed1, AddrMan& addrman, const NetGroupManager& netgroupman,
@@ -1258,6 +1261,9 @@ public:
     bool RemoveAddedNode(const std::string& node) EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
     bool AddedNodesContain(const CAddress& addr) const EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
     std::vector<AddedNodeInfo> GetAddedNodeInfo(bool include_connected) const EXCLUSIVE_LOCKS_REQUIRED(!m_added_nodes_mutex);
+
+    /** Whether this node refuses unencrypted (v1) connections. */
+    bool V2Only() const { return m_v2_only; }
 
     /**
      * Attempts to open a connection. Currently only used from tests.
@@ -1641,6 +1647,9 @@ private:
      * and manual peers with default permissions.
      */
     bool whitelist_relay;
+
+    /** Refuse unencrypted (v1) connections in both directions. */
+    bool m_v2_only{false};
 
     /**
      * Mutex protecting m_i2p_sam_sessions.

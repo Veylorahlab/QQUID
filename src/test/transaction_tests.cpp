@@ -71,6 +71,7 @@ static std::map<std::string, unsigned int> mapFlagNames = {
     {std::string("PQ_STRICT"), (unsigned int)SCRIPT_VERIFY_PQ_STRICT},
     {std::string("DEFINED_HASHTYPE"), (unsigned int)SCRIPT_VERIFY_DEFINED_HASHTYPE},
     {std::string("FALCON_CANONICAL"), (unsigned int)SCRIPT_VERIFY_FALCON_CANONICAL},
+    {std::string("PQ_STRONG_SCHEMES"), (unsigned int)SCRIPT_VERIFY_PQ_STRONG_SCHEMES},
 };
 
 unsigned int ParseScriptFlags(std::string strFlags)

@@ -1424,8 +1424,8 @@ class RawTransactionsTest(BitcoinTestFramework):
 
         # 3) Pre-select inputs close to the max weight and force at least one
         # extra wallet-selected input so the merge check triggers.
-        max_merge_weight = 274000
-        preset_count = 68  # 68 * 4000 = 272000, one more input crosses 274000
+        max_merge_weight = 273000
+        preset_count = 68  # 68 * 4000 = 272000, one more input crosses 273000
         inputs = input_weights[0:preset_count]
         combo_target_amount = out_amt * Decimal(f"{preset_count}.1")
         rawtx_subset_inputs = wallet.createrawtransaction(preset_inputs[0:preset_count], [{wallet.getnewaddress(): combo_target_amount}])

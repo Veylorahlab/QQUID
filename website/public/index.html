@@ -171,13 +171,13 @@
       <div class="wrap">
         <div class="reveal">
           <span class="eyebrow">Quantum security</span>
-          <h2>No elliptic curves. <span class="grad">Anywhere.</span></h2>
+          <h2>No elliptic-curve signatures. <span class="grad">Anywhere.</span></h2>
           <p class="section-copy">A large quantum computer running Shor's algorithm would break the elliptic-curve signatures behind Bitcoin and most other coins. Quidpay has no ECDSA, Schnorr or secp256k1 code at all. Every spend uses a NIST-standard post-quantum scheme.</p>
         </div>
         <div class="cards reveal mt">
-          <article class="card"><div class="icon">✦</div><span class="tag">Default</span><h3>ML-DSA-87 signatures</h3><p>New wallets sign with ML-DSA-87 (FIPS 204), NIST's highest security category, from block 0.</p></article>
-          <article class="card"><div class="icon">⌘</div><span class="tag">Backup</span><h3>SLH-DSA hash-based keys</h3><p>SLH-DSA (FIPS 205) rests only on a hash function. If lattice maths is ever weakened, savings can move to these addresses.</p></article>
-          <article class="card"><div class="icon">⇄</div><span class="tag">Network</span><h3>ML-KEM-1024 encrypted P2P</h3><p>Nodes encrypt their connections with ML-KEM-1024 (FIPS 203), so traffic recorded today cannot be decrypted later.</p></article>
+          <article class="card"><div class="icon">✦</div><span class="tag">Default</span><h3>ML-DSA signatures</h3><p>New wallets sign with ML-DSA-65 (FIPS 204) from block 0. ML-DSA-87, NIST's highest security category, can be chosen for large amounts.</p></article>
+          <article class="card"><div class="icon">⌘</div><span class="tag">Backup</span><h3>SLH-DSA hash-based keys</h3><p>SLH-DSA (FIPS 205) rests only on a hash function. If lattice maths is ever weakened, savings can move to these addresses, and every everyday address has an SLH-DSA recovery key.</p></article>
+          <article class="card"><div class="icon">⇄</div><span class="tag">Network</span><h3>Hybrid encrypted P2P</h3><p>Nodes encrypt their connections with ML-KEM-1024 (FIPS 203) and X25519 together. An attacker has to break both to read traffic recorded today.</p></article>
           <article class="card"><div class="icon">#</div><span class="tag">Addresses</span><h3>512-bit script hashes</h3><p>Default <code>qp1…</code> addresses use SHA-512 script hashes, built for the post-quantum era.</p></article>
           <article class="card"><div class="icon">⛏</div><span class="tag">Mining</span><h3>yespower on CPUs</h3><p>Memory-hard yespower with its own Quidpay personalisation. Your laptop is a real miner. No ASICs, no merged mining.</p></article>
           <article class="card"><div class="icon">✓</div><span class="tag">Honest status</span><h3>Independently audited</h3><p>Quidpay is designed to resist known quantum attacks. The independent security audit was carried out by Ashar Iqbal, Independent Blockchain Security Auditor. No audit can rule out every flaw.</p></article>
@@ -187,8 +187,8 @@
             <table>
               <thead><tr><th></th><th>Quidpay</th><th>Typical coin today</th></tr></thead>
               <tbody>
-                <tr><td>Spending signatures</td><td>ML-DSA-87, SLH-DSA, Falcon (post-quantum)</td><td>ECDSA or Schnorr (broken by Shor's algorithm)</td></tr>
-                <tr><td>Node-to-node encryption</td><td>ML-KEM-1024</td><td>None, or elliptic-curve key exchange</td></tr>
+                <tr><td>Spending signatures</td><td>ML-DSA-65, ML-DSA-87, SLH-DSA (post-quantum)</td><td>ECDSA or Schnorr (broken by Shor's algorithm)</td></tr>
+                <tr><td>Node-to-node encryption</td><td>ML-KEM-1024 and X25519 together</td><td>None, or elliptic-curve key exchange</td></tr>
                 <tr><td>Post-quantum from</td><td>Block 0</td><td>Not yet planned, or a future fork</td></tr>
                 <tr><td>Who can mine</td><td>Anyone with a CPU</td><td>ASIC or GPU farms</td></tr>
                 <tr><td>Premine</td><td>None</td><td>Often</td></tr>
@@ -228,7 +228,7 @@
                 <tr><td class="muted">Block time</td><td>60 seconds</td><td class="muted">Difficulty</td><td>Retargets every block</td></tr>
                 <tr><td class="muted">Proof of work</td><td>yespower (CPU)</td><td class="muted">Premine</td><td>None</td></tr>
                 <tr><td class="muted">Emission</td><td>40 → 10 → 2.5 → 0.625 forever</td><td class="muted">Supply cap</td><td>None (tail emission)</td></tr>
-                <tr><td class="muted">Default signature</td><td>ML-DSA-87</td><td class="muted">P2P encryption</td><td>ML-KEM-1024</td></tr>
+                <tr><td class="muted">Default signature</td><td>ML-DSA-65</td><td class="muted">P2P encryption</td><td>ML-KEM-1024 + X25519</td></tr>
                 <tr><td class="muted">Block size</td><td>Adaptive: 4 MWU base, 16 MWU ceiling</td><td class="muted">Minimum fee</td><td>1 quidlet per vbyte</td></tr>
                 <tr><td class="muted">P2P port</td><td>41410</td><td class="muted">Address prefix</td><td>qp1…</td></tr>
                 <tr><td class="muted">Privacy</td><td>None: a public ledger</td><td class="muted">Code base</td><td>Open source, MIT licence</td></tr>
@@ -263,6 +263,12 @@
         <a href="whitepaper.html">Whitepaper</a>
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
+      </div>
+      <div>
+        <h4>Official channels</h4>
+        <a href="https://quidpay.org">quidpay.org</a>
+        <a href="https://t.me/Veylorah" rel="noopener">Telegram</a>
+        <a href="https://github.com/Veylorahlab/QQUID" rel="noopener">GitHub</a>
       </div>
       <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>

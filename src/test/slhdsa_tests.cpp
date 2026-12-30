@@ -6,7 +6,7 @@
 #include <crypto/sha256.h>
 #include <pq/pq_api.h>
 #include <pq/pq_scheme.h>
-#include <pq/slhdsa128s.h>
+#include <pq/slhdsa.h>
 #include <util/strencodings.h>
 
 extern "C" {
@@ -105,6 +105,70 @@ BOOST_AUTO_TEST_CASE(slhdsa128s_sign_verify_and_reject)
     auto bad_sk{sk};
     bad_sk[63] ^= 0x01;
     BOOST_CHECK(!pq::ComputePublicKeyFromSecret(info, bad_sk, pk2));
+}
+
+// Known answers for the larger sets, made the same way. Two independent
+// implementations of FIPS 205 agree on them.
+BOOST_AUTO_TEST_CASE(slhdsa_large_sets_kat)
+{
+    const std::vector<uint8_t> msg(32, 0x51);
+    std::array<uint8_t, 96> seed;
+    for (size_t i = 0; i < seed.size(); ++i) seed[i] = static_cast<uint8_t>(i);
+    const auto digest = [](const std::vector<uint8_t>& sig) {
+        std::array<uint8_t, 32> out;
+        CSHA256().Write(sig.data(), sig.size()).Finalize(out.data());
+        return HexStr(out);
+    };
+    {
+        std::vector<uint8_t> pk(QUIDPAY_SLHDSA192S_PUBLICKEYBYTES), sk(QUIDPAY_SLHDSA192S_SECRETKEYBYTES), sig(QUIDPAY_SLHDSA192S_BYTES);
+        BOOST_REQUIRE_EQUAL(quidpay_slhdsa192s_keypair_from_seed(pk.data(), sk.data(), seed.data(), 72), 0);
+        BOOST_CHECK_EQUAL(HexStr(pk), "303132333435363738393a3b3c3d3e3f4041424344454647eb247f955d8eca24a5860536c56b2c4d1e8d8e835eb27d2d");
+        BOOST_REQUIRE_EQUAL(slh_sign(sig.data(), msg.data(), msg.size(), nullptr, 0, sk.data(), nullptr, &slh_dsa_shake_192s), sig.size());
+        BOOST_CHECK_EQUAL(digest(sig), "fdfad72b4042a0cb85a7caaeec9e06d1280f2826b32d1f91cf0a9dd3597e0a77");
+        BOOST_CHECK_EQUAL(quidpay_slhdsa192s_verify(sig.data(), sig.size(), msg.data(), msg.size(), pk.data()), 0);
+    }
+    {
+        std::vector<uint8_t> pk(QUIDPAY_SLHDSA256S_PUBLICKEYBYTES), sk(QUIDPAY_SLHDSA256S_SECRETKEYBYTES), sig(QUIDPAY_SLHDSA256S_BYTES);
+        BOOST_REQUIRE_EQUAL(quidpay_slhdsa256s_keypair_from_seed(pk.data(), sk.data(), seed.data(), 96), 0);
+        BOOST_CHECK_EQUAL(HexStr(pk), "404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f27ea444dbc8ca9c169fd484b9e977eb77a4f233550757e025cf180ede7e8839f");
+        BOOST_REQUIRE_EQUAL(slh_sign(sig.data(), msg.data(), msg.size(), nullptr, 0, sk.data(), nullptr, &slh_dsa_shake_256s), sig.size());
+        BOOST_CHECK_EQUAL(digest(sig), "d24149d3f4b4f10743e3bbb30e236d703b005ae90db1f9fadd90f5333e98a563");
+        BOOST_CHECK_EQUAL(quidpay_slhdsa256s_verify(sig.data(), sig.size(), msg.data(), msg.size(), pk.data()), 0);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(slhdsa_large_sets_sign_verify_and_reject)
+{
+    const std::vector<uint8_t> msg(64, 0xcd);
+    for (const auto* info : {&pq::kSLHDSA192SInfo, &pq::kSLHDSA256SInfo}) {
+        BOOST_TEST_CONTEXT(info->name) {
+            std::array<uint8_t, 64> material{};
+            material[0] = info->prefix;
+            std::vector<uint8_t> pk, pk_again, sig;
+            pq::SecureKeyBytes sk, sk_again;
+            BOOST_REQUIRE(pq::KeyGenFromSeed(1, info->id, material, pk, sk));
+            BOOST_REQUIRE(pq::KeyGenFromSeed(1, info->id, material, pk_again, sk_again));
+            BOOST_CHECK(pk == pk_again);
+            // The seed is longer than one block of the key stream. Its parts must differ.
+            const size_t n{info->pubkey_bytes / 2};
+            BOOST_CHECK(!std::equal(sk.begin(), sk.begin() + n, sk.begin() + n));
+            BOOST_CHECK(!std::equal(sk.begin() + n, sk.begin() + 2 * n, sk.begin() + 2 * n));
+            BOOST_CHECK(!std::equal(sk.begin(), sk.begin() + n, sk.begin() + 2 * n));
+
+            BOOST_REQUIRE(pq::Sign64(*info, msg, sk, sig, false));
+            BOOST_CHECK_EQUAL(sig.size(), info->sig_bytes_max);
+            BOOST_CHECK(pq::Verify64(*info, msg, sig, pk, false));
+            auto other_msg{msg};
+            other_msg[63] ^= 1;
+            BOOST_CHECK(!pq::Verify64(*info, other_msg, sig, pk, false));
+            for (const size_t pos : {size_t{0}, sig.size() / 2, sig.size() - 1}) {
+                auto bad{sig};
+                bad[pos] ^= 1;
+                BOOST_CHECK(!pq::Verify64(*info, msg, bad, pk, false));
+            }
+            BOOST_CHECK(!pq::Verify64(*info, msg, std::span{sig}.first(sig.size() - 1), pk, false));
+        }
+    }
 }
 
 BOOST_AUTO_TEST_CASE(slhdsa128s_pqhd_deterministic)

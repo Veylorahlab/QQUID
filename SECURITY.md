@@ -2,12 +2,12 @@
 
 ## Supported Versions
 
-The `master` branch is maintained. Version 1.0.0 is supported.
+The `master` branch is maintained. Version 1.1.0 is supported.
 
 | Version | Supported |
 |---------|-----------|
 | `master` | Yes, development branch |
-| v1.0.0 | Yes |
+| v1.1.0 | Yes |
 | v1.0.0rc4 | Release candidate (testing only) |
 
 ## Reporting a Vulnerability
@@ -52,6 +52,6 @@ This policy covers the Quidpay node software (`quidpayd`, `quidpay-qt`,
 
 - Post-quantum signature schemes (Falcon-512/1024, ML-DSA-44/65/87)
 - PQHD wallet key derivation
-- ML-KEM-1024 P2P transport encryption
+- Hybrid ML-KEM-1024 and X25519 P2P transport encryption
 - Consensus and validation logic
 - RPC interface

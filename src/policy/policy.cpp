@@ -345,13 +345,16 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
             if (tx.vin[i].scriptWitness.stack.empty()) return false;
             if (tx.vin[i].scriptWitness.stack.back().size() > MAX_STANDARD_P2WSH_SCRIPT_SIZE)
                 return false;
-            size_t sizeWitnessStack = tx.vin[i].scriptWitness.stack.size() - 1;
+            const auto& witness_stack{tx.vin[i].scriptWitness.stack};
+            const size_t sizeWitnessStack = witness_stack.size() - 1;
             if (sizeWitnessStack > MAX_STANDARD_P2WSH_STACK_ITEMS)
                 return false;
-            for (unsigned int j = 0; j < sizeWitnessStack; j++) {
-                if (tx.vin[i].scriptWitness.stack[j].size() > MAX_STANDARD_P2WSH_STACK_ITEM_SIZE)
-                    return false;
-            }
+            // The consensus limit is also the policy limit. It leaves room for
+            // the larger SLH-DSA signatures.
+            static_assert(MAX_STANDARD_P2WSH_STACK_ITEM_SIZE == MAX_SCRIPT_ELEMENT_SIZE);
+            const CScript witness_script(witness_stack.back().begin(), witness_stack.back().end());
+            if (!CheckWitnessElementSizes(std::span{witness_stack}.first(sizeWitnessStack), witness_script, SigVersion::WITNESS_V1_512))
+                return false;
             continue;
         }
 

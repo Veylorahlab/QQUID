@@ -56,6 +56,9 @@ add_dependencies(quidpay_clientversion generate_build_info)
 add_subdirectory(crypto)
 add_subdirectory(util)
 add_subdirectory(pq)
+if(WITH_SIGAGG)
+  add_subdirectory(sigagg)
+endif()
 if(ENABLE_IPC)
   add_subdirectory(ipc)
 endif()
@@ -133,6 +136,7 @@ add_library(quidpay_common STATIC EXCLUDE_FROM_ALL
   pow.cpp
   protocol.cpp
   psbt.cpp
+  pq/hybrid_kem.cpp
   pq/kem.cpp
   pq/pqhd_kdf.cpp
   pq/pqhd_keygen.cpp
@@ -300,6 +304,13 @@ target_link_libraries(quidpay_node
     $<TARGET_NAME_IF_EXISTS:libevent::pthreads>
     $<TARGET_NAME_IF_EXISTS:USDT::headers>
 )
+if(WITH_SIGAGG)
+  # Proved blocks: block validation checks their aggregate proof, and hidden
+  # research RPCs prove, strip and check blocks.
+  target_sources(quidpay_node PRIVATE sigagg/block.cpp sigagg/rpc.cpp)
+  target_compile_definitions(quidpay_node PRIVATE ENABLE_SIGAGG)
+  target_link_libraries(quidpay_node PRIVATE quidpay_sigagg)
+endif()
 
 # Bitcoin wrapper executable that can call other executables.
 if(BUILD_QUIDPAY_BIN)

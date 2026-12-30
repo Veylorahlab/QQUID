@@ -107,8 +107,9 @@ std::unique_ptr<WalletDatabase> MakeWalletDatabase(const std::string& name, cons
 
 //! -paytxfee default
 constexpr CAmount DEFAULT_PAY_TX_FEE = 0;
-//! -fallbackfee default
-static const CAmount DEFAULT_FALLBACK_FEE = 0;
+//! -fallbackfee default. A new chain has no fee history to estimate from, so without
+//! this nobody could send. Twice the minimum relay fee.
+static const CAmount DEFAULT_FALLBACK_FEE = 2000;
 //! -discardfee default
 static const CAmount DEFAULT_DISCARD_FEE = 10000;
 //! -mintxfee default
@@ -123,6 +124,10 @@ static const CAmount DEFAULT_CONSOLIDATE_FEERATE{10000}; // 10 sat/vbyte
  * A value > 0 means to do partial spend avoidance if the fee difference against a regular coin selection instance is in the range [0..value].
  */
 static const CAmount DEFAULT_MAX_AVOIDPARTIALSPEND_FEE = 0;
+//! -spendwithrecoverykeys default
+static const bool DEFAULT_SPEND_WITH_RECOVERY_KEYS{false};
+//! -fewestinputs default
+static constexpr bool DEFAULT_FEWEST_INPUTS{true};
 //! discourage APS fee higher than this amount
 constexpr CAmount HIGH_APS_FEE{COIN / 10000};
 //! minimum recommended increment for replacement txs
@@ -686,6 +691,15 @@ public:
 
     // Whether this or any known scriptPubKey with the same single key has been spent.
     bool IsSpentKey(const CScript& scriptPubKey) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
+
+    //! What the wallet's own transactions say about an address.
+    struct AddressUse {
+        bool paid{false};       //!< somebody else's address, paid by this wallet
+        bool received{false};   //!< this wallet's address, which received coins
+        bool spent_from{false}; //!< this wallet's address, whose coins were spent
+    };
+    //! The addresses among `destinations` that were used before. Abandoned and conflicted transactions do not count.
+    std::map<CTxDestination, AddressUse> GetAddressUse(const std::set<CTxDestination>& destinations) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     void SetSpentKeyState(WalletBatch& batch, const Txid& hash, unsigned int n, bool used, std::set<CTxDestination>& tx_destinations) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
 
     /** Display address on an external signer. */
@@ -876,6 +890,13 @@ public:
 
     /** The maximum fee amount we're willing to pay to prioritize partial spend avoidance. */
     CAmount m_max_aps_fee{DEFAULT_MAX_AVOIDPARTIALSPEND_FEE}; //!< note: this is absolute fee, not fee rate
+    /** Quidpay: pay with as few inputs as possible (-fewestinputs). */
+    bool m_fewest_inputs{DEFAULT_FEWEST_INPUTS};
+    /** Quidpay: spend with the SLH-DSA recovery keys, for when lattice
+     *  signatures are weakened or switched off (-spendwithrecoverykeys).
+     *  New receive and change addresses then use SLH-DSA too. */
+    bool m_spend_with_recovery_keys{DEFAULT_SPEND_WITH_RECOVERY_KEYS};
+    bool SpendWithRecoveryKeys() const override { return m_spend_with_recovery_keys; }
     OutputType m_default_address_type{DEFAULT_ADDRESS_TYPE};
     /**
      * Default output type for change outputs. When unset, automatically choose type
@@ -929,6 +950,15 @@ public:
 
     util::Result<CTxDestination> GetNewDestination(const OutputType type, const std::string label);
     util::Result<CTxDestination> GetNewDestination(const OutputType type, const std::string label, std::optional<uint8_t> scheme_override);
+    //! Address choices that are not a single signature scheme. They are
+    //! passed where a scheme override is accepted and are not scheme prefixes.
+    //! Vault: both an ML-DSA-87 key and an SLH-DSA key must sign.
+    static constexpr uint8_t ADDRESS_CHOICE_VAULT{0xE0};
+    //! Recovery: an ML-DSA-65 key signs; an SLH-DSA key is a second way to spend.
+    static constexpr uint8_t ADDRESS_CHOICE_RECOVERY{0xE1};
+    //! Next address of the wallet's vault or recovery descriptor, which is
+    //! added to the wallet on first use. The wallet must be unlocked.
+    util::Result<CTxDestination> GetNewTwoKeyDestination(uint8_t choice, const std::string& label) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
     util::Result<CTxDestination> GetNewChangeDestination(const OutputType type);
     util::Result<CTxDestination> GetNewChangeDestination(const OutputType type, std::optional<uint8_t> scheme_override);
 
@@ -1093,6 +1123,9 @@ public:
     //! Get the ScriptPubKeyMan for the given OutputType and internal/external chain.
     ScriptPubKeyMan* GetScriptPubKeyMan(const OutputType& type, bool internal) const;
     ScriptPubKeyMan* GetScriptPubKeyMan(const OutputType& type, bool internal, std::optional<uint8_t> scheme_override) EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);
+
+    /** The scheme for new addresses while spending with recovery keys, if not chosen by the caller. */
+    std::optional<uint8_t> RecoveryModeScheme(OutputType type) const;
 
     //! Read the next cached internal script without deriving, reserving or saving an address.
     std::optional<CScript> GetChangeScriptForPreview(OutputType type, std::optional<uint8_t> scheme_override) const EXCLUSIVE_LOCKS_REQUIRED(cs_wallet);

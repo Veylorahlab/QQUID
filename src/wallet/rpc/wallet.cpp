@@ -50,6 +50,7 @@ static RPCHelpMan getwalletinfo()
                         {RPCResult::Type::NUM_TIME, "unlocked_until", /*optional=*/true, "the " + UNIX_EPOCH_TIME + " until which the wallet is unlocked for transfers, or 0 if the wallet is locked (only present for passphrase-encrypted wallets)"},
                         {RPCResult::Type::STR_AMOUNT, "paytxfee", "the transaction fee configuration, set in " + CURRENCY_UNIT + "/kvB"},
                         {RPCResult::Type::BOOL, "private_keys_enabled", "false if privatekeys are disabled for this wallet (enforced watch-only wallet)"},
+                        {RPCResult::Type::BOOL, "spend_with_recovery_keys", "whether this wallet signs with the SLH-DSA recovery keys (-spendwithrecoverykeys)"},
                         {RPCResult::Type::BOOL, "avoid_reuse", "whether this wallet tracks clean/dirty coins in terms of reuse"},
                         {RPCResult::Type::OBJ, "scanning", "current scanning details, or false if no scan is in progress",
                         {
@@ -99,6 +100,7 @@ static RPCHelpMan getwalletinfo()
     }
     obj.pushKV("paytxfee", ValueFromAmount(pwallet->m_pay_tx_fee.GetFeePerK()));
     obj.pushKV("private_keys_enabled", !pwallet->IsWalletFlagSet(WALLET_FLAG_DISABLE_PRIVATE_KEYS));
+    obj.pushKV("spend_with_recovery_keys", pwallet->SpendWithRecoveryKeys());
     obj.pushKV("avoid_reuse", pwallet->IsWalletFlagSet(WALLET_FLAG_AVOID_REUSE));
     if (pwallet->IsScanning()) {
         UniValue scanning(UniValue::VOBJ);
@@ -379,7 +381,7 @@ static RPCHelpMan setpqhdpolicy()
         RPCExamples{
             HelpExampleCli("setpqhdpolicy", "\"falcon-512\" \"falcon-512\"")
             + HelpExampleCli("setpqhdpolicy", "\"ml-dsa-65\" \"ml-dsa-65\"")
-            + HelpExampleRpc("setpqhdpolicy", "\"falcon-1024\", \"falcon-1024\"")
+            + HelpExampleRpc("setpqhdpolicy", "\"ml-dsa-87\", \"ml-dsa-87\"")
         },
         [&](const RPCHelpMan& self, const JSONRPCRequest& request) -> UniValue
 {
@@ -994,6 +996,8 @@ RPCHelpMan getaddressinfo();
 RPCHelpMan dumpprivkey();
 RPCHelpMan getnewaddress();
 RPCHelpMan getauxblock();
+RPCHelpMan getnewrecoveryaddress();
+RPCHelpMan getnewvaultaddress();
 RPCHelpMan getrawchangeaddress();
 RPCHelpMan setlabel();
 RPCHelpMan listaddressgroupings();
@@ -1074,6 +1078,8 @@ std::span<const CRPCCommand> GetWalletRPCCommands()
         {"wallet", &gethdkeys},
         {"wallet", &getauxblock},
         {"wallet", &getnewaddress},
+        {"wallet", &getnewrecoveryaddress},
+        {"wallet", &getnewvaultaddress},
         {"wallet", &getrawchangeaddress},
         {"wallet", &getreceivedbyaddress},
         {"wallet", &getreceivedbylabel},

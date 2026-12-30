@@ -296,6 +296,16 @@
            </widget>
           </item>
           <item>
+           <widget class="QCheckBox" name="spendWithRecoveryKeys">
+            <property name="toolTip">
+             <string>For an emergency in which ML-DSA signatures are weakened or switched off. Coins at everyday addresses are then spent with their hash-based recovery key, and new addresses are SLH-DSA addresses. Signing takes about a second per coin and fees are about twice as high.</string>
+            </property>
+            <property name="text">
+             <string>Emergency: spend with the &amp;recovery keys</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QCheckBox" name="m_enable_psbt_controls">
             <property name="text">
              <string extracomment="An options window setting to enable PSBT controls.">Enable &amp;PSBT controls</string>

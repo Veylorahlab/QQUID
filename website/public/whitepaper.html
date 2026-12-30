@@ -94,7 +94,7 @@ no such legacy.</p>
 <ol>
 <li><strong>Post-quantum from block 0.</strong> No elliptic-curve signature is ever valid.</li>
 <li><strong>Use standards, not novelties.</strong> Only NIST-standardised schemes (FIPS 203,
-   204 and 205, and Falcon, selected for FIPS 206).</li>
+   204 and 205).</li>
 <li><strong>A backup that does not share the same assumption.</strong> Offer a hash-based
    scheme next to the lattice-based ones, in case lattice problems are weakened.</li>
 <li><strong>Open to anyone with a CPU.</strong> A memory-hard proof of work, no merged
@@ -107,7 +107,7 @@ no such legacy.</p>
 </ol>
 <h2 id="3-cryptography">3. Cryptography</h2>
 <h3 id="31-signature-schemes">3.1 Signature schemes</h3>
-<p>Quidpay accepts six signature schemes. Each public key carries a one-byte
+<p>Quidpay accepts five signature schemes. Each public key carries a one-byte
 prefix that names its scheme.</p>
 <table>
 <thead>
@@ -122,15 +122,7 @@ prefix that names its scheme.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>ML-DSA-87</strong> (default)</td>
-<td>FIPS 204</td>
-<td>Module lattices</td>
-<td>5</td>
-<td>2,592 bytes</td>
-<td>4,627 bytes</td>
-</tr>
-<tr>
-<td>ML-DSA-65</td>
+<td><strong>ML-DSA-65</strong> (default)</td>
 <td>FIPS 204</td>
 <td>Module lattices</td>
 <td>3</td>
@@ -138,28 +130,12 @@ prefix that names its scheme.</p>
 <td>3,309 bytes</td>
 </tr>
 <tr>
-<td>ML-DSA-44</td>
+<td>ML-DSA-87 (large amounts)</td>
 <td>FIPS 204</td>
 <td>Module lattices</td>
-<td>2</td>
-<td>1,312 bytes</td>
-<td>2,420 bytes</td>
-</tr>
-<tr>
-<td>Falcon-1024</td>
-<td>FIPS 206 (draft)</td>
-<td>NTRU lattices</td>
 <td>5</td>
-<td>1,793 bytes</td>
-<td>about 1,280 bytes</td>
-</tr>
-<tr>
-<td>Falcon-512</td>
-<td>FIPS 206 (draft)</td>
-<td>NTRU lattices</td>
-<td>1</td>
-<td>897 bytes</td>
-<td>about 666 bytes</td>
+<td>2,592 bytes</td>
+<td>4,627 bytes</td>
 </tr>
 <tr>
 <td><strong>SLH-DSA-SHAKE-128s</strong> (backup)</td>
@@ -169,17 +145,35 @@ prefix that names its scheme.</p>
 <td>32 bytes</td>
 <td>7,856 bytes</td>
 </tr>
+<tr>
+<td>SLH-DSA-SHAKE-192s</td>
+<td>FIPS 205</td>
+<td>Hash functions only</td>
+<td>3</td>
+<td>48 bytes</td>
+<td>16,224 bytes</td>
+</tr>
+<tr>
+<td>SLH-DSA-SHAKE-256s</td>
+<td>FIPS 205</td>
+<td>Hash functions only</td>
+<td>5</td>
+<td>64 bytes</td>
+<td>29,792 bytes</td>
+</tr>
 </tbody>
 </table>
-<p>New wallets sign with <strong>ML-DSA-87</strong>, the highest NIST security category.
-Falcon-512 and ML-DSA-44 remain valid for compatibility, but wallets never pick
-them by default and a later soft fork could retire them.</p>
+<p>New wallets sign with <strong>ML-DSA-65</strong> for everyday use. <strong>ML-DSA-87</strong>, the
+highest NIST security category, can be chosen for large amounts.
+Falcon-512, Falcon-1024 and ML-DSA-44 are not accepted on Quidpay.</p>
 <p><strong>SLH-DSA</strong> depends only on the security of the SHAKE256 hash function. If a
-future result weakens lattice problems, the basis of both ML-DSA and Falcon,
+future result weakens lattice problems, the basis of ML-DSA,
 holders can move their savings to SLH-DSA addresses, which would be
-unaffected. SLH-DSA signatures are large and slow to make (about one second
-per input), so it is meant for long-term savings rather than everyday
-payments.</p>
+unaffected. SLH-DSA signatures are large and slow to make (one to three
+seconds per input), so it is meant for long-term savings rather than everyday
+payments. Every ML-DSA address the wallet makes also has an SLH-DSA
+<strong>recovery key</strong>, so that coins can still be moved if lattice signatures are ever
+switched off.</p>
 <p>Quidpay applies strict signature verification from genesis. A legacy Falcon-512
 signing mode that the parent code base once allowed is never accepted.</p>
 <h3 id="32-addresses-and-hashing">3.2 Addresses and hashing</h3>
@@ -193,13 +187,14 @@ collision search against a 256-bit hash still needs on the order of 2^85
 operations, so these identifiers are not the weak point.</p>
 <p>Post-quantum signatures stay secure when the public key is visible, so reusing
 an address does not put the key at risk. The wallet still uses a new address
-for each payment, because reuse links payments together on a public ledger.</p>
+for each payment, because reuse links payments together on a public ledger, and
+warns when an address was used before.</p>
 <h3 id="33-encrypted-peer-to-peer-transport">3.3 Encrypted peer-to-peer transport</h3>
 <p>Nodes connect with an encrypted, authenticated-encryption transport whose key
-exchange uses <strong>ML-KEM-1024</strong> (FIPS 203, category 5). Recorded traffic cannot be
-decrypted later with a quantum computer. As in other peer-to-peer currencies,
-peers are not authenticated by identity, and plain unencrypted connections are
-still allowed for compatibility.</p>
+exchange uses <strong>ML-KEM-1024</strong> (FIPS 203, category 5) and <strong>X25519</strong> together. An
+attacker has to break both to read recorded traffic. As in other peer-to-peer
+currencies, peers are not authenticated by identity. On the main network a node
+makes and accepts encrypted connections only.</p>
 <h3 id="34-wallet-encryption">3.4 Wallet encryption</h3>
 <p>Wallet files are encrypted with AES-256 under a key derived with SHA-512.
 Grover's algorithm at most halves the effective key length, leaving about 128
@@ -348,8 +343,8 @@ on fee markets, and it also replaces coins lost over time through forgotten
 keys. Monero adopted a tail emission for the same reasons.</p>
 <h3 id="54-units-and-fees">5.4 Units and fees</h3>
 <p>The smallest unit is the <strong>quidlet</strong>: 1 QPAY = 100,000,000 quidlets. The
-default minimum relay fee is 1 quidlet per virtual byte. A typical ML-DSA-87
-payment is about 2,000 virtual bytes, so it costs about 0.00002 QPAY at the
+default minimum relay fee is 1 quidlet per virtual byte. A typical ML-DSA-65
+payment is about 1,500 virtual bytes, so it costs about 0.000015 QPAY at the
 minimum rate. The higher floor, compared with older coins, makes it expensive to
 fill blocks with large post-quantum transactions for free. Fee settings are
 node policy, not consensus.</p>
@@ -412,7 +407,7 @@ node policy, not consensus.</p>
 was carried out by Ashar Iqbal, Independent Blockchain Security Auditor.
 The points below are what users, exchanges and reviewers should know.</p>
 <ul>
-<li><strong>Assumptions.</strong> ML-DSA and Falcon rest on the hardness of lattice problems.
+<li><strong>Assumptions.</strong> ML-DSA rests on the hardness of lattice problems.
   These are the most studied post-quantum assumptions, but they are younger than
   the classical ones. SLH-DSA exists as a backup that rests only on hash
   functions.</li>
@@ -441,7 +436,7 @@ The points below are what users, exchanges and reviewers should know.</p>
    fork if research calls for it.</li>
 </ol>
 <h2 id="10-conclusion">10. Conclusion</h2>
-<p>Quidpay starts where other coins will eventually have to go: no elliptic curves,
+<p>Quidpay starts where other coins will eventually have to go: no elliptic-curve signatures,
 NIST post-quantum signatures from the first block, a hash-based fallback, and
 post-quantum encrypted networking. It keeps what made early proof-of-work coins
 fair, CPU mining and no premine, and adds a permanent tail so that miners are
@@ -479,6 +474,12 @@ target block interval.</em></p>
         <a href="whitepaper.html">Whitepaper</a>
         <a href="quidpay-whitepaper.pdf">Whitepaper (PDF)</a>
         <a href="index.html#security">Quantum security</a>
+      </div>
+      <div>
+        <h4>Official channels</h4>
+        <a href="https://quidpay.org">quidpay.org</a>
+        <a href="https://t.me/Veylorah" rel="noopener">Telegram</a>
+        <a href="https://github.com/Veylorahlab/QQUID" rel="noopener">GitHub</a>
       </div>
       <p class="fine">Quidpay is designed to resist known quantum attacks and has been independently audited by Ashar Iqbal. Quidpay is a public ledger, not a privacy coin. This website never creates wallets and never asks for recovery words or private keys. Nothing here is financial advice. © <span id="year">2026</span> Quidpay Developers.</p>
     </div>

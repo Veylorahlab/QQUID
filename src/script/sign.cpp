@@ -363,6 +363,9 @@ static bool SignStep(const SigningProvider& provider, const BaseSignatureCreator
         ret.emplace_back(); // workaround CHECKMULTISIG bug
         for (size_t i = 1; i < vSolutions.size() - 1; ++i) {
             CPubKey pubkey = CPubKey(vSolutions[i]);
+            // An SLH-DSA key after enough other keys is a recovery key. Its
+            // signature is slow to make and is not needed, so leave it out.
+            if (ret.size() == required + 1 && pubkey.size() > 0 && pq::IsSLHDSA(static_cast<pq::SchemeId>(pubkey[0]))) continue;
             // We need to always call CreateSig in order to fill sigdata with all
             // possible signatures that we can create. This will allow further PSBT
             // processing to work as it needs all possible signature and pubkey pairs
@@ -681,18 +684,13 @@ public:
 const BaseSignatureChecker& DUMMY_CHECKER = DummySignatureChecker();
 
 namespace {
+/** Longest signature, for a key whose scheme is not known. The larger SLH-DSA
+ *  sets are left out: their signatures are not valid in every kind of script. */
 size_t MaxKnownPqSigLenInScript()
 {
-    const pq::SchemeInfo* const schemes[] = {
-        &pq::kFalcon512Info,
-        &pq::kFalcon1024Info,
-        &pq::kMLDSA44Info,
-        &pq::kMLDSA65Info,
-        &pq::kMLDSA87Info,
-        &pq::kSLHDSA128SInfo,
-    };
     size_t max_len = 0;
-    for (const auto* info : schemes) {
+    for (const auto* info : pq::kKnownSchemes) {
+        if (pq::IsLargeSignatureScheme(info->prefix)) continue;
         max_len = std::max(max_len, pq::SigLenMaxInScript(*info));
     }
     return max_len;
@@ -743,7 +741,7 @@ bool IsSegWitOutput(const SigningProvider& provider, const CScript& script)
             CScript subscript;
             if (provider.GetCScript(CScriptID{h160}, subscript)) {
                 if (subscript.IsWitnessProgram(version, program)) {
-                    return version != 1 || program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE;
+                    return program.size() != WITNESS_V1_SCRIPTHASH_512_SIZE;
                 }
             }
         }

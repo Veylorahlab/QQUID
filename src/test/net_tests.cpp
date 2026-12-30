@@ -1236,9 +1236,9 @@ BOOST_AUTO_TEST_CASE(advertise_local_address)
 
 namespace {
 
-void InitTestKEMKeypair(pq::MLKEMKeypair& keypair, FastRandomContext& rng) noexcept
+void InitTestKEMKeypair(pq::HybridKeypair& keypair, FastRandomContext& rng) noexcept
 {
-    auto coins = rng.randbytes<uint8_t>(pq::MLKEM_KEYPAIR_COINS_BYTES);
+    auto coins = rng.randbytes<uint8_t>(pq::HYBRID_KEYPAIR_COINS_BYTES);
     const bool ok = keypair.GenerateDeterministic(coins);
     assert(ok);
 }
@@ -1258,7 +1258,7 @@ class V2TransportTester
     BIP324PQCipher m_cipher; //!< Cipher to help with the other side
     bool m_peer_initiator; //!< Whether the tester is the initiator
 
-    pq::MLKEMKeypair m_kem_keypair;
+    pq::HybridKeypair m_kem_keypair;
     std::vector<uint8_t> m_kem_ciphertext;
     std::vector<uint8_t> m_sent_garbage; //!< The garbage we've sent to m_transport.
     std::vector<uint8_t> m_recv_garbage; //!< The garbage we've received from m_transport.
@@ -1414,27 +1414,27 @@ public:
     {
         if (m_peer_initiator) {
             // We are initiator; expect ciphertext from transport.
-            BOOST_REQUIRE(m_received.size() >= pq::MLKEM_CIPHERTEXT_BYTES);
-            std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
-            auto ct_span = std::span{m_received}.first(pq::MLKEM_CIPHERTEXT_BYTES);
-            const bool ok = pq::MLKEMDecaps(ct_span, m_kem_keypair.SecretKey(), ss);
+            BOOST_REQUIRE(m_received.size() >= pq::HYBRID_CIPHERTEXT_BYTES);
+            std::array<uint8_t, pq::HYBRID_SHARED_SECRET_BYTES> ss{};
+            auto ct_span = std::span{m_received}.first(pq::HYBRID_CIPHERTEXT_BYTES);
+            const bool ok = m_kem_keypair.Decaps(ct_span, ss);
             BOOST_REQUIRE(ok);
             m_cipher.InitializeFromSharedSecret(MakeByteSpan(ss), /*initiator=*/true);
-            m_received.erase(m_received.begin(), m_received.begin() + pq::MLKEM_CIPHERTEXT_BYTES);
+            m_received.erase(m_received.begin(), m_received.begin() + pq::HYBRID_CIPHERTEXT_BYTES);
             return;
         }
 
         // We are responder; expect initiator public key.
-        BOOST_REQUIRE(m_received.size() >= pq::MLKEM_PUBLICKEY_BYTES);
-        std::array<uint8_t, pq::MLKEM_CIPHERTEXT_BYTES> ct{};
-        std::array<uint8_t, pq::MLKEM_SHARED_SECRET_BYTES> ss{};
-        auto pk_span = std::span{m_received}.first(pq::MLKEM_PUBLICKEY_BYTES);
-        auto coins = m_rng.randbytes<uint8_t>(pq::MLKEM_SHARED_SECRET_BYTES);
-        const bool ok = pq::MLKEMEncapsDeterministic(pk_span, coins, ct, ss);
+        BOOST_REQUIRE(m_received.size() >= pq::HYBRID_PUBLICKEY_BYTES);
+        std::array<uint8_t, pq::HYBRID_CIPHERTEXT_BYTES> ct{};
+        std::array<uint8_t, pq::HYBRID_SHARED_SECRET_BYTES> ss{};
+        auto pk_span = std::span{m_received}.first(pq::HYBRID_PUBLICKEY_BYTES);
+        auto coins = m_rng.randbytes<uint8_t>(pq::HYBRID_ENCAPS_COINS_BYTES);
+        const bool ok = pq::HybridEncapsDeterministic(pk_span, coins, ct, ss);
         BOOST_REQUIRE(ok);
         m_kem_ciphertext.assign(ct.begin(), ct.end());
         m_cipher.InitializeFromSharedSecret(MakeByteSpan(ss), /*initiator=*/false);
-        m_received.erase(m_received.begin(), m_received.begin() + pq::MLKEM_PUBLICKEY_BYTES);
+        m_received.erase(m_received.begin(), m_received.begin() + pq::HYBRID_PUBLICKEY_BYTES);
     }
 
     /** Schedule an encrypted packet with specified content/aad/ignore to be sent to transport
@@ -1611,10 +1611,9 @@ public:
 
 BOOST_AUTO_TEST_CASE(v2transport_info)
 {
-    pq::MLKEMKeypair keypair;
-    InitTestKEMKeypair(keypair, m_rng);
-    V2Transport initiator{0, true, keypair.PublicKey(), keypair.SecretKey(), {}};
-    V2Transport responder{1, false, {}, {}, {}};
+    const auto coins{m_rng.randbytes<uint8_t>(pq::HYBRID_KEYPAIR_COINS_BYTES)};
+    V2Transport initiator{0, true, coins, {}};
+    V2Transport responder{1, false, {}, {}};
     const auto check_info = [](const Transport& transport, TransportProtocolType type) {
         const auto info = transport.GetInfo();
         BOOST_CHECK(info.transport_type == type);
@@ -1633,13 +1632,13 @@ BOOST_AUTO_TEST_CASE(v2transport_info)
     check_info(initiator, TransportProtocolType::DETECTING);
     check_info(responder, TransportProtocolType::DETECTING);
     // The responder distinguishes v2 from v1 before receiving the full key.
-    for (size_t count : {size_t{16}, pq::MLKEM_PUBLICKEY_BYTES - 17, size_t{1}}) {
+    for (size_t count : {size_t{16}, pq::HYBRID_PUBLICKEY_BYTES - 17, size_t{1}}) {
         transfer(initiator, responder, count);
         check_info(responder, TransportProtocolType::DETECTING);
         check_info(initiator, TransportProtocolType::DETECTING);
     }
     // The initiator must remain detecting throughout the ciphertext reply.
-    for (size_t count : {size_t{1}, pq::MLKEM_CIPHERTEXT_BYTES - 2, size_t{1}}) {
+    for (size_t count : {size_t{1}, pq::HYBRID_CIPHERTEXT_BYTES - 2, size_t{1}}) {
         transfer(responder, initiator, count);
         check_info(initiator, TransportProtocolType::DETECTING);
     }

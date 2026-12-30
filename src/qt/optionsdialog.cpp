@@ -22,6 +22,7 @@
 #include <node/caches.h>
 #include <node/chainstatemanager_args.h>
 #ifdef ENABLE_WALLET
+#include <chainparams.h>
 #include <pq/pq_scheme.h>
 #endif
 #include <util/strencodings.h>
@@ -41,22 +42,12 @@
 
 namespace {
 #ifdef ENABLE_WALLET
-std::vector<const pq::SchemeInfo*> GetPQSchemeInfos()
-{
-    return {
-        &pq::kFalcon512Info,
-        &pq::kFalcon1024Info,
-        &pq::kMLDSA44Info,
-        &pq::kMLDSA65Info,
-        &pq::kMLDSA87Info,
-        &pq::kSLHDSA128SInfo,
-    };
-}
-
 void PopulatePQSchemeCombo(QComboBox* combo)
 {
     combo->clear();
-    for (const pq::SchemeInfo* info : GetPQSchemeInfos()) {
+    for (const pq::SchemeInfo* info : pq::kKnownSchemes) {
+        // Schemes this network does not accept are not offered.
+        if (Params().GetConsensus().fPQStrongSchemesOnly && !pq::IsStrongSchemePrefix(info->prefix)) continue;
         combo->addItem(QString::fromLatin1(info->name), static_cast<int>(info->prefix));
     }
 }
@@ -291,6 +282,7 @@ void OptionsDialog::setModel(OptionsModel *_model)
     connect(ui->threadsScriptVerif, qOverload<int>(&QSpinBox::valueChanged), this, &OptionsDialog::showRestartWarning);
     /* Wallet */
     connect(ui->spendZeroConfChange, &QCheckBox::clicked, this, &OptionsDialog::showRestartWarning);
+    connect(ui->spendWithRecoveryKeys, &QCheckBox::clicked, this, &OptionsDialog::showRestartWarning);
     /* Network */
     connect(ui->allowIncoming, &QCheckBox::clicked, this, &OptionsDialog::showRestartWarning);
     connect(ui->enableServer, &QCheckBox::clicked, this, &OptionsDialog::showRestartWarning);
@@ -328,6 +320,7 @@ void OptionsDialog::setMapper()
 
     /* Wallet */
     mapper->addMapping(ui->spendZeroConfChange, OptionsModel::SpendZeroConfChange);
+    mapper->addMapping(ui->spendWithRecoveryKeys, OptionsModel::SpendWithRecoveryKeys);
     mapper->addMapping(ui->coinControlFeatures, OptionsModel::CoinControlFeatures);
     mapper->addMapping(ui->subFeeFromAmount, OptionsModel::SubFeeFromAmount);
     mapper->addMapping(ui->externalSignerPath, OptionsModel::ExternalSignerPath);

@@ -34,6 +34,7 @@
 #include <script/descriptor.h>
 #include <script/script.h>
 #include <script/signingprovider.h>
+#include <sigagg/commitment.h>
 #include <txmempool.h>
 #include <univalue.h>
 #include <util/signalinterrupt.h>
@@ -730,6 +731,8 @@ static RPCHelpMan getblocktemplate()
                 {RPCResult::Type::STR, "bits", "compressed target of next block"},
                 {RPCResult::Type::NUM, "height", "The height of the next block"},
                 {RPCResult::Type::STR_HEX, "default_witness_commitment", /*optional=*/true, "a valid witness commitment for the unmodified block template"},
+                {RPCResult::Type::STR_HEX, "sigagg_proof_commitment", /*optional=*/true, "only for a proved template (-proveblocks): the script of a zero-value coinbase output that must be present exactly once"},
+                {RPCResult::Type::STR_HEX, "sigagg_proof", /*optional=*/true, "only for a proved template: the aggregate signature proof, which must be the second item of the coinbase input's witness, after the 32-byte witness reserved value"},
             }},
         },
         RPCExamples{
@@ -1039,6 +1042,16 @@ static RPCHelpMan getblocktemplate()
 
     if (!block_template->getCoinbaseCommitment().empty()) {
         result.pushKV("default_witness_commitment", HexStr(block_template->getCoinbaseCommitment()));
+    }
+
+    // Quidpay: a proved template (-proveblocks). Its transactions carry short
+    // forms, so the coinbase must have the proof commitment as an output and
+    // the proof as the second item of its input's witness.
+    if (const int proofpos{sigagg::GetProofCommitmentIndex(*block.vtx[0])}; proofpos >= 0) {
+        const auto& cb_witness{block.vtx[0]->vin[0].scriptWitness.stack};
+        CHECK_NONFATAL(cb_witness.size() == 2);
+        result.pushKV("sigagg_proof_commitment", HexStr(block.vtx[0]->vout[proofpos].scriptPubKey));
+        result.pushKV("sigagg_proof", HexStr(cb_witness[1]));
     }
 
     return result;

@@ -22,7 +22,7 @@ class TransactionTimeRescanTest(BitcoinTestFramework):
         self.setup_clean_chain = False
         self.num_nodes = 3
         # PQ wallet initialization may exceed the default 30s RPC timeout.
-        self.rpc_timeout = 180
+        self.rpc_timeout = 360
         self.extra_args = [["-keypool=400"],
                            ["-keypool=400"],
                            []

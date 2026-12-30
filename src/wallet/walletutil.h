@@ -9,6 +9,8 @@
 #include <script/descriptor.h>
 #include <util/fs.h>
 
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace wallet {
@@ -107,6 +109,19 @@ public:
 
 //! PQHD purpose (path element 0) of the default descriptor for an output type.
 uint32_t PQHDPurposeForOutputType(OutputType output_type);
+
+//! The ranged descriptor of a bech32pq address with a recovery key: either the
+//! key of the given scheme or an SLH-DSA key can spend. Both keys sit under an
+//! account number equal to the scheme, so they are in no other kind of script.
+std::string PQHDRecoveryDescriptor(const uint256& seed_id, uint8_t scheme_prefix, bool internal);
+
+//! Whether new bech32pq addresses of this scheme get a recovery key. SLH-DSA
+//! addresses do not need one.
+bool SchemeUsesRecoveryKey(uint8_t scheme_prefix, const Consensus::Params& consensus);
+
+//! The path of the everyday key when the descriptor is one that
+//! PQHDRecoveryDescriptor() makes.
+std::optional<PQHDKeyPathInfo> GetRecoveryDescriptorMainPath(const Descriptor& descriptor);
 
 //! Generate a ranged wallet descriptor backed by PQHD (pqhd(SEEDID32)/.../*h).
 //! This does not rely on BIP32/xpub and instead uses the pqhd() key expression.

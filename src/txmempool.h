@@ -284,6 +284,17 @@ public:
     using txiter = indexed_transaction_set::nth_index<0>::type::const_iterator;
     std::vector<std::pair<Wtxid, txiter>> txns_randomized GUARDED_BY(cs); //!< All transactions in mapTx with their wtxids, in arbitrary order
 
+    /** Quidpay: for entries with ML-DSA signatures, the form a proved block
+     *  carries them in (signatures replaced by short forms, see
+     *  sigagg/block.h), by txid. Compact block relay matches a proved block's
+     *  short ids against these. Counted in DynamicMemoryUsage(). */
+    std::map<Txid, CTransactionRef> m_short_form_txs GUARDED_BY(cs);
+    uint64_t m_short_form_usage GUARDED_BY(cs){0};
+
+    /** Records the short form of an entry. Ignored if the entry is not (or no
+     *  longer) in the pool, or short_form is not the same transaction. */
+    void AddShortForm(const CTransactionRef& short_form) EXCLUSIVE_LOCKS_REQUIRED(cs);
+
     typedef std::set<txiter, CompareIteratorByHash> setEntries;
 
     using Limits = kernel::MemPoolLimits;

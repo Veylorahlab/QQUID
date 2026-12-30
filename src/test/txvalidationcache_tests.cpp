@@ -44,6 +44,9 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
             const auto pubkey = ToByteVector(key.GetPubKey());
             const bool is_falcon{scheme->id == pq::SchemeId::FALCON_512};
             for (const auto version : {SigVersion::BASE, SigVersion::WITNESS_V0, SigVersion::WITNESS_V1_512}) {
+                // The larger SLH-DSA sets take seconds to sign and are only
+                // spendable from witness v1 scripts.
+                if (version != SigVersion::WITNESS_V1_512 && pq::IsLargeSignatureScheme(scheme->prefix)) continue;
                 for (const auto opcode : {OP_CHECKSIG, OP_CHECKSIGVERIFY, OP_CHECKMULTISIG, OP_CHECKMULTISIGVERIFY}) {
                     const bool multisig{opcode == OP_CHECKMULTISIG || opcode == OP_CHECKMULTISIGVERIFY};
                     const bool verify{opcode == OP_CHECKSIGVERIFY || opcode == OP_CHECKMULTISIGVERIFY};
@@ -112,7 +115,11 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
             sig.push_back(SIGHASH_ALL);
             MutableTransactionSignatureChecker checker{&mtx, 0, 0, MissingDataBehavior::ASSERT_FAIL, true};
             ScriptError error;
-            BOOST_CHECK(VerifyScript(CScript{} << OP_0 << sig, mixed, nullptr, SCRIPT_VERIFY_NONE, checker, &error));
+            // Checking an SLH-DSA-192s or -256s key first uses up the budget of
+            // this small bare input. Those keys belong in witness v1 scripts.
+            const bool fits{!pq::IsLargeSignatureScheme(scheme->prefix)};
+            BOOST_CHECK_EQUAL(VerifyScript(CScript{} << OP_0 << sig, mixed, nullptr, SCRIPT_VERIFY_NONE, checker, &error), fits);
+            BOOST_CHECK_EQUAL(error, fits ? SCRIPT_ERR_OK : SCRIPT_ERR_SIG_CHECK_LIMIT);
 
             // Merely storing a key, or skipping its signature opcode, does not
             // require that scheme to be active.
@@ -127,6 +134,8 @@ BOOST_FIXTURE_TEST_CASE(pq_scheme_activation, BasicTestingSetup)
 BOOST_FIXTURE_TEST_CASE(pq_scheme_activation_script_cache, BasicTestingSetup)
 {
     for (const auto* scheme : pq::kKnownSchemes) {
+        // Not spendable from the script types used here; pq_large_signature_tests covers them.
+        if (pq::IsLargeSignatureScheme(scheme->prefix)) continue;
         for (bool witness : {false, true}) {
             BOOST_TEST_CONTEXT(scheme->name << " witness=" << witness) {
                 CKey key;
@@ -390,6 +399,10 @@ static void ValidateCheckInputsForAllFlags(const CTransaction &tx, uint32_t fail
 
         // Randomly selects flag combinations
         uint32_t test_flags = (uint32_t) insecure_rand.randrange((SCRIPT_VERIFY_END_MARKER - 1) << 1);
+
+        // The test chain's keys are Falcon-512, which this flag refuses. The
+        // flag has its own tests in pq_strong_schemes_tests.
+        test_flags &= ~SCRIPT_VERIFY_PQ_STRONG_SCHEMES;
 
         // Filter out incompatible flag choices
         if ((test_flags & SCRIPT_VERIFY_CLEANSTACK)) {
