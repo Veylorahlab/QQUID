@@ -755,6 +755,10 @@ private:
         /** A temporary cache containing serialized transaction data for signature verification.
          * Reused across PolicyScriptChecks and ConsensusScriptChecks. */
         PrecomputedTransactionData m_precomputed_txdata;
+
+        /** Quidpay: the transaction with its ML-DSA signatures replaced by
+         *  short forms, as a proved block carries it. Null if it has none. */
+        CTransactionRef m_short_form;
     };
 
     // Run the policy checks on a given transaction, excluding any script checks.
@@ -1315,6 +1319,22 @@ bool MemPoolAccept::ConsensusScriptChecks(const ATMPArgs& args, Workspace& ws)
         return Assume(false);
     }
 
+#ifdef ENABLE_SIGAGG
+    // Quidpay: work out the form a proved block would carry this transaction
+    // in, so compact block relay can match it (see CTxMemPool::m_short_form_txs).
+    // Not a validity check: on any failure the transaction just has no short form.
+    if (!args.m_test_accept) {
+        std::vector<CTxOut> spent;
+        spent.reserve(tx.vin.size());
+        for (const CTxIn& txin : tx.vin) {
+            const Coin& coin{m_view.AccessCoin(txin.prevout)};
+            if (coin.IsSpent()) break;
+            spent.push_back(coin.out);
+        }
+        if (spent.size() == tx.vin.size()) ws.m_short_form = sigagg::ShortFormTransaction(tx, spent, consensus_flags);
+    }
+#endif
+
     return true;
 }
 
@@ -1397,6 +1417,8 @@ bool MemPoolAccept::SubmitPackage(const ATMPArgs& args, std::vector<Workspace>& 
             // Remove the transaction from the mempool.
             if (!m_subpackage.m_changeset) m_subpackage.m_changeset = m_pool.GetChangeSet();
             m_subpackage.m_changeset->StageRemoval(m_pool.GetIter(ws.m_ptx->GetHash()).value());
+        } else {
+            m_pool.AddShortForm(ws.m_short_form);
         }
     }
     if (!all_submitted) {
@@ -1521,6 +1543,7 @@ MempoolAcceptResult MemPoolAccept::AcceptSingleTransactionInternal(const CTransa
     }
 
     FinalizeSubpackage(args);
+    m_pool.AddShortForm(ws.m_short_form);
 
     // Limit the mempool, if appropriate.
     if (!args.m_package_submission && !args.m_bypass_limits) {
@@ -2793,9 +2816,13 @@ bool Chainstate::ConnectBlock(const CBlock& block, BlockValidationState& state, 
     if (proved_block && fScriptChecks && state.IsValid()) {
 #ifdef ENABLE_SIGAGG
         std::string error;
+        size_t covered{0};
         const auto& cb_witness{block.vtx[0]->vin[0].scriptWitness.stack};
-        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs)) {
+        if (cb_witness.size() != 2 || !sigagg::CheckStrippedBlock(block, blockundo, flags, cb_witness[1], error, &proof_txs, &covered)) {
             state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-proof", error);
+        } else if (covered == 0) {
+            // A proof commitment must stand for at least one signature check.
+            state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-empty", "proof commitment in a block without short forms");
         }
 #else
         state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, "bad-sigagg-unsupported", "this build cannot check proved blocks");

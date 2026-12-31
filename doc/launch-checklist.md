@@ -82,7 +82,9 @@ On your computer (Ubuntu/WSL), in an empty folder, one command at a time:
       time, not days earlier. Anyone who has the final binaries could start
       mining in private, so everyone should get them at the same moment.
 - [x] `QUIDPAY_MAIN_LAUNCH_TIME` in `src/kernel/chainparams.cpp` is set to the
-      launch time. The placeholder (2100-01-01) is gone.
+      launch time: 1 January 2027, 00:00:00 UTC (1798761600). The night of the
+      launch is described in
+      [launch-new-year-2027.md](/doc/launch-new-year-2027.md).
 
 The packages are not code-signed. Windows and macOS show a warning the first
 time the programs are opened. Say so on the download page.
