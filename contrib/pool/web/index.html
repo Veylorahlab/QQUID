@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quidpay pool</title>
+  <meta name="description" content="A mining pool for Quidpay (QPAY). CPU mining with yespower, paid to your own qp1 address.">
+  <meta name="theme-color" content="#050816">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="pool.css?v=1">
+  <script src="pool.js?v=1" defer></script>
+</head>
+<body>
+  <a class="sr-only" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="https://quidpay.org/" aria-label="Quidpay home">
+        <img src="assets/logo.svg" alt="" width="42" height="42">
+        <span>QUIDPAY</span><small>POOL</small>
+      </a>
+      <span class="live-pill" aria-live="polite"><span class="live-dot" id="live-dot"></span><span id="live-text">Connecting…</span></span>
+      <nav class="nav" aria-label="Main">
+        <a href="#pool">Pool</a>
+        <a href="#start">Start mining</a>
+        <a href="#miner">Your miner</a>
+        <a href="#blocks">Blocks</a>
+        <a href="https://quidpay.org/mining.html">Mining guide</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <span class="eyebrow">Quidpay mining pool</span>
+          <h1>Mine <span class="grad">QPAY</span> together.</h1>
+          <p class="lead">Point a CPU miner at this pool and be paid to your own <span class="mono">qp1…</span> address. No account, no sign-up: your address is your user name.</p>
+          <p class="disclaimer">This pool software is new. Mining and holding coins carry risk; mine only with hardware and electricity you can afford to spend. You can always mine on your own instead, with the <a href="https://quidpay.org/mining.html">mining guide</a>.</p>
+        </div>
+        <img class="hero-coin" src="assets/qpay-coin-512.png" alt="The Quidpay coin" width="512" height="512">
+      </div>
+    </section>
+
+    <section class="section" id="pool">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Live</span>
+          <h2>The pool now</h2>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Pool hash rate</span><strong id="s-hashrate">–</strong><em>average of the last 10 minutes</em></div>
+          <div class="stat"><span>Miners</span><strong id="s-miners">–</strong><em id="s-connections">&nbsp;</em></div>
+          <div class="stat"><span>Block height</span><strong id="s-height">–</strong><em id="s-difficulty">&nbsp;</em></div>
+          <div class="stat accent"><span>Pool fee</span><strong id="s-fee">–</strong><em id="s-payout">&nbsp;</em></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Start mining</span>
+          <h2>One command</h2>
+          <p class="section-copy">Use any stratum miner that lets the yespower settings be chosen, for example cpuminer-opt. Replace <span class="mono">YOUR_QP1_ADDRESS</span> with an address from your own Quidpay wallet. The part after the dot names the machine and can be anything.</p>
+        </div>
+        <div class="panel">
+          <code class="cmd" id="miner-cmd">cpuminer -a yespower -N 2048 -R 8 -K "Quidpay-yespower-v1" -o stratum+tcp://POOL_HOST:3333 -u YOUR_QP1_ADDRESS.rig1 -p x</code>
+          <dl class="kv">
+            <dt>Server</dt><dd id="k-server">stratum+tcp://POOL_HOST:3333</dd>
+            <dt>Algorithm</dt><dd>yespower 1.0, N=2048, r=8, key "Quidpay-yespower-v1"</dd>
+            <dt>User name</dt><dd>your qp1… address, then .machine-name if you like</dd>
+            <dt>Password</dt><dd>x (or d=0.5 for a fixed share difficulty of 0.5)</dd>
+            <dt>Sharing</dt><dd>PPLNS: each block is shared between the newest shares</dd>
+            <dt>Payments</dt><dd id="k-payments">after a block has matured, from the minimum payout up</dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="miner">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Your miner</span>
+          <h2>Look up an address</h2>
+          <p class="section-copy">Shows what the pool has counted for an address. Nothing is sent anywhere else.</p>
+        </div>
+        <form class="search" id="miner-form">
+          <label class="sr-only" for="miner-address">Your Quidpay address</label>
+          <input id="miner-address" name="address" autocomplete="off" spellcheck="false" placeholder="qp1…" maxlength="130">
+          <button class="btn btn-primary" type="submit">Look up</button>
+        </form>
+        <p id="miner-status" role="status"></p>
+        <div class="panel" id="miner-panel" hidden>
+          <dl class="kv">
+            <dt>Hash rate (10 minutes)</dt><dd id="m-hashrate"></dd>
+            <dt>Machines connected</dt><dd id="m-workers"></dd>
+            <dt>Last share</dt><dd id="m-last"></dd>
+            <dt>Owed, not yet paid</dt><dd id="m-balance"></dd>
+            <dt>Paid so far</dt><dd id="m-paid"></dd>
+            <dt>Latest payments</dt><dd id="m-payouts"></dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="blocks">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="eyebrow">Blocks</span>
+          <h2>Found by the pool</h2>
+        </div>
+        <div class="table-card"><div class="table-scroll">
+          <table>
+            <thead><tr><th class="num">Height</th><th>Found</th><th class="num">Reward</th><th>State</th><th>Hash</th></tr></thead>
+            <tbody id="blocks-body"><tr><td colspan="5" class="muted">No blocks yet.</td></tr></tbody>
+          </table>
+        </div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Quidpay is CPU-mined with post-quantum signatures from the first block. <a href="https://quidpay.org/">quidpay.org</a> · <a href="https://quidpay.org/explorer.html">Block explorer</a> · <a href="https://quidpay.org/help.html">Help</a></p>
+    </div>
+  </footer>
+</body>
+</html>

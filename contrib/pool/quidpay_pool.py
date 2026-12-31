@@ -806,16 +806,57 @@ class PoolServer:
                 "SELECT hash, height, ts, reward, status FROM blocks ORDER BY height DESC LIMIT 20")],
             "fee_percent": self.cfg.fee_percent,
             "min_payout": format_amount(self.cfg.min_payout),
+            "confirmations": self.cfg.confirmations,
+            "stratum_port": self.cfg.listen_port,
+        }
+
+    def miner_stats(self, address):
+        """What the pool holds for one address. Reads the database only."""
+        now = time.time()
+        work, shares, last = self.db.execute(
+            "SELECT COALESCE(SUM(difficulty), 0), COUNT(*), MAX(ts) FROM shares WHERE address = ? AND ts >= ?",
+            (address, now - 600)).fetchone()
+        span = max(min(600.0, now - self.started), 1.0)
+        balance = self.db.execute("SELECT amount FROM balances WHERE address = ?", (address,)).fetchone()
+        paid = self.db.execute(
+            "SELECT COALESCE(SUM(i.amount), 0) FROM payout_items i JOIN payouts p ON p.id = i.payout_id "
+            "WHERE i.address = ? AND p.status = 'sent'", (address,)).fetchone()[0]
+        return {
+            "address": address,
+            "workers": sorted({m.worker for m in self.miners if m.address == address})[:64],
+            "hashrate": work * HASHES_PER_DIFF1 / span,
+            "shares_10min": shares,
+            "last_share": last,
+            "balance": format_amount(balance[0] if balance else 0),
+            "paid": format_amount(paid),
+            "payouts": [dict(zip(("time", "txid", "amount"), (ts, txid, format_amount(amount))))
+                        for ts, txid, amount in self.db.execute(
+                            "SELECT p.ts, p.txid, i.amount FROM payout_items i JOIN payouts p ON p.id = i.payout_id "
+                            "WHERE i.address = ? AND p.status = 'sent' ORDER BY p.id DESC LIMIT 10", (address,))],
         }
 
     async def handle_stats(self, reader, writer):
+        """GET / gives the pool's figures, GET /miner/<address> one miner's."""
         try:
-            await asyncio.wait_for(reader.readline(), timeout=10)
-            body = json.dumps(self.stats()).encode()
-            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n"
-                         b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            request = await asyncio.wait_for(reader.readline(), timeout=10)
+            parts = request.decode("latin1").split()
+            path = parts[1].split("?")[0] if len(parts) >= 2 else "/"
+            status = b"200 OK"
+            if path.startswith("/miner/"):
+                address = path[len("/miner/"):]
+                if 8 <= len(address) <= 130 and address.isascii() and address.isalnum():
+                    answer = self.miner_stats(address)
+                else:
+                    status, answer = b"400 Bad Request", {"error": "not an address"}
+            elif path in ("/", "/stats"):
+                answer = self.stats()
+            else:
+                status, answer = b"404 Not Found", {"error": "not found"}
+            body = json.dumps(answer).encode()
+            writer.write(b"HTTP/1.1 " + status + b"\r\nContent-Type: application/json\r\nCache-Control: no-store\r\n"
+                         b"Connection: close\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
             await writer.drain()
-        except (asyncio.TimeoutError, ConnectionError):
+        except (asyncio.TimeoutError, ConnectionError, UnicodeError):
             pass
         finally:
             writer.close()

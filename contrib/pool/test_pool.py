@@ -255,7 +255,11 @@ min_payout = 1
     dup = await a.request("mining.submit", [a.user, *last])
     # Refused as a duplicate, or as stale when the share was itself a block.
     check(dup["result"] is not True and dup["error"][0] in (21, 22), "the same share twice is refused")
-    low = await a.request("mining.submit", [a.user, last[0], "00000000", last[2], "ffffffff"])
+    # A share that is certain to miss: about one hash in thirteen meets the
+    # test's low difficulty, so pick a nonce whose hash does not.
+    miss = next(n for n in range(0xffffffff, 0, -1)
+                if pow_fn(a.header(bytes(a.extranonce2_size), last[2], n)) > qp.difficulty_to_target(a.difficulty))
+    low = await a.request("mining.submit", [a.user, last[0], "00" * a.extranonce2_size, last[2], "%08x" % miss])
     check(low["result"] is not True, "a share that does not meet the difficulty is refused")
     stale = await a.request("mining.submit", [a.user, "ffff", last[1], last[2], last[3]])
     check(stale["result"] is not True and stale["error"][0] == 21, "a share for an unknown job is refused")
@@ -284,6 +288,24 @@ min_payout = 1
     stats = json.loads((await asyncio.get_running_loop().run_in_executor(
         None, lambda: __import__("urllib.request").request.urlopen("http://127.0.0.1:%d/" % (port + 1)).read())))
     check(stats["miners"] == 2 and len(stats["blocks"]) >= 3, "the statistics page answers")
+
+    def fetch(path):
+        import urllib.error
+        import urllib.request
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d%s" % (port + 1, path)) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    loop = asyncio.get_running_loop()
+    code, mine = await loop.run_in_executor(None, fetch, "/miner/" + addr_a)
+    check(code == 200 and mine["shares_10min"] >= 2 and mine["hashrate"] > 0 and mine["workers"] == ["rig1"]
+          and mine["balance"] == "0.00000000" and mine["paid"] == "0.00000000",
+          "a miner's own figures: shares and worker, nothing owed before maturity")
+    code, _ = await loop.run_in_executor(None, fetch, "/miner/x'%20OR%201=1")
+    check(code == 400, "the miner page refuses what is not an address")
+    code, _ = await loop.run_in_executor(None, fetch, "/other")
+    check(code == 404, "other paths are not found")
 
     # Nothing is paid before the blocks have matured.
     check(qp.settle_blocks(server.db, node, cfg) == [], "immature blocks are not credited")
@@ -318,6 +340,9 @@ min_payout = 1
     check(all(left[x] == (0 if x in due else balances[x]) for x in balances),
           "paid balances are back to zero, smaller ones are kept")
     check(qp.pay_miners(server.db, node, cfg) == [], "a second run pays nothing more")
+    shown = {x: server.miner_stats(x) for x in due}
+    check(all(m["payouts"] and m["payouts"][0]["txid"] == made[0][1] and float(m["paid"]) > 0 for m in shown.values()),
+          "a paid miner's figures show the payment")
     node.call("generatetoaddress", 1, spare)
     check(node.call("gettransaction", made[0][1], wallet=node_cfg.wallet)["confirmations"] == 1, "the payment is in a block")
     print("all checks passed (%s)" % args.node)

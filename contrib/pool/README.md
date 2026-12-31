@@ -15,6 +15,8 @@ have it reviewed before it handles coins of value.
 | `pool.conf.example` | Every setting, with comments. |
 | `quidpay.conf.example` | Node settings for a pool server. |
 | `systemd/` | Service files for the node, the pool and the payments. |
+| `web/` | The pool's web page, in the colours of quidpay.org. Static files; they read the figures from `/api/`. |
+| `nginx/` | nginx settings that serve the page and pass `/api/` on to the pool. |
 | `test_pool.py` | Tests, including whole rounds on a private chain. |
 
 ## How it works
@@ -52,6 +54,16 @@ have it reviewed before it handles coins of value.
 - **Wallet.** The pool wallet is an ordinary node wallet. It is a hot wallet:
   whoever controls the server controls it. Keep it encrypted, unlock it only
   to pay, and move the pool's own income to a wallet kept elsewhere.
+
+## Web page and figures
+
+The pool answers on `stats_host:stats_port` (localhost) with JSON: `/stats`
+for the pool's figures and `/miner/<address>` for one address (hash rate,
+machines connected, balance owed, payments sent). `web/` is a page that shows
+both; `nginx/pool.quidpay.org.conf` serves it and passes only those two paths
+on. The artwork in `web/assets` is the site's logo and the Quidpay coin;
+`make_coin_sizes.py` made the smaller coin images from `qpay-coin.png`.
+Anyone can look up any address: balances in a pool are not private.
 
 ## Miners
 
@@ -104,8 +116,7 @@ the network fee add up to the rewards exactly.
 - Not reviewed, and not tried with real mining programs yet. The job format
   follows cpuminer-opt's source; a run against it on the test network is the
   first thing to do.
-- One process and one node. No failover, no TLS for miners, no web page (only
-  the JSON statistics on localhost).
+- One process and one node. No failover, no TLS for miners.
 - A connection is dropped once it has about 200 more refused than accepted
   shares, and each address may hold 32 connections; there is no other protection against floods. Put a firewall
   rate limit in front.
