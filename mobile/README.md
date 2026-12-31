@@ -149,7 +149,7 @@ app in App Store Connect. A profile made for another app does not work; the
 job checks this and stops.
 
 The job sets the team and profile on the build machine only
-(`app/ios/set_release_signing.rb`); the project in the repository carries no
+(`app/ios/set_release_signing.sh`); the project in the repository carries no
 signing identity.
 
 `app/ios/Runner/Info.plist` declares `ITSAppUsesNonExemptEncryption` as
