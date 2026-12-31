@@ -22,6 +22,17 @@ addresses on the real networks, change always to `bech32pq`, a warning for
 used addresses, 2 quidlets per virtual byte when there is no fee estimate,
 SLH-DSA-192s/256s, and optional proved blocks.
 
+**Update, 31 December 2026.** The three branches now carry the released
+1.1.0 code (`main`) and differ from it only by their own work. Since the notes
+below were written: the pool has a web page and a per-miner lookup and its
+guide installs it at `pool.quidpay.org`; the phone wallet's whole-round test
+runs in its workflow against the released node and passes; the iPhone compile
+check passes and a signed-package job exists; the apps point at
+`wallet.quidpay.org`; and the apps and the pool page use the Quidpay coin
+artwork. The current state of the phone apps is in
+[docs/apps-status.md](apps-status.md); the pool's in `contrib/pool/README.md`
+on `pool-update`. Statements below that say otherwise are the earlier state.
+
 No test below was run on the main or test network. "Private chain" means
 `quidpayd -regtest`.
 
