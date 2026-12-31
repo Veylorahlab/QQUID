@@ -25,6 +25,7 @@
 #include <validation.h>
 
 #include <chrono>
+#include <set>
 
 namespace {
 RPCHelpMan proveblocksignatures()
@@ -40,7 +41,7 @@ RPCHelpMan proveblocksignatures()
         RPCResult{RPCResult::Type::OBJ, "", "", {
             {RPCResult::Type::NUM, "mldsa_signatures", "ML-DSA signatures covered by the proof"},
             {RPCResult::Type::NUM, "mldsa_signature_bytes", "Their size as plain signatures"},
-            {RPCResult::Type::NUM, "other_signatures", "Other signatures (SLH-DSA), which stay plain"},
+            {RPCResult::Type::NUM, "other_signatures", "Signatures that stay plain: SLH-DSA, and ML-DSA signatures of an input that also needs one of those (a vault spend)"},
             {RPCResult::Type::NUM, "other_signature_bytes", "Their size"},
             {RPCResult::Type::NUM, "proof_bytes", /*optional=*/true, "Size of the proof"},
             {RPCResult::Type::NUM, "claims_bytes", /*optional=*/true, "Size of keys, messages and commitments given to the checker"},
@@ -183,6 +184,11 @@ RPCHelpMan makeprovedblock()
         {
             {"block", RPCArg::Type::STR_HEX, RPCArg::Optional::NO, "The block with full signatures"},
             {"compact", RPCArg::Type::BOOL, RPCArg::Default{false}, "Make a smaller proof using about twice the memory"},
+            {"keep_full", RPCArg::Type::ARR, RPCArg::Default{UniValue::VARR}, "Transactions whose signatures stay in full, outside the proof",
+                {
+                    {"txid", RPCArg::Type::STR_HEX, RPCArg::Optional::OMITTED, "A transaction id"},
+                },
+            },
         },
         RPCResult{RPCResult::Type::OBJ, "", "", {
             {RPCResult::Type::STR_HEX, "block", "The proved block"},
@@ -215,22 +221,21 @@ RPCHelpMan makeprovedblock()
                 const uint256 hash{block.GetHash()};
                 next.phashBlock = &hash;
                 flags = GetBlockScriptFlags(next, chainman);
-                CCoinsViewCache view{&chainman.ActiveChainstate().CoinsTip()};
-                for (size_t i = 0; i < block.vtx.size(); ++i) {
-                    const CTransaction& tx{*block.vtx[i]};
-                    if (!tx.IsCoinBase() && !view.HaveInputs(tx)) {
-                        throw JSONRPCError(RPC_INVALID_PARAMETER, "Block spends missing coins");
-                    }
-                    CTxUndo txundo;
-                    UpdateCoins(tx, view, txundo, height);
-                    if (i > 0) undo.vtxundo.push_back(std::move(txundo));
+                if (!sigagg::SpentOutputsOfBlock(block, chainman.ActiveChainstate().CoinsTip(), height, undo)) {
+                    throw JSONRPCError(RPC_INVALID_PARAMETER, "Block spends missing coins");
                 }
             }
             CBlock proved;
             std::string error;
             const auto t0{std::chrono::steady_clock::now()};
             const auto profile{!request.params[1].isNull() && request.params[1].get_bool() ? sigagg::Profile::COMPACT : sigagg::Profile::LOW_MEMORY};
-            if (!sigagg::MakeProvedBlock(block, undo, flags, proved, error, profile)) {
+            std::set<Txid> keep_full;
+            if (!request.params[2].isNull()) {
+                for (const UniValue& txid : request.params[2].get_array().getValues()) {
+                    keep_full.insert(Txid::FromUint256(ParseHashV(txid, "txid")));
+                }
+            }
+            if (!sigagg::MakeProvedBlock(block, undo, flags, proved, error, profile, /*min_signatures=*/1, &keep_full)) {
                 throw JSONRPCError(RPC_MISC_ERROR, error);
             }
             const double secs{std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()};

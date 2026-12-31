@@ -8,7 +8,9 @@ Only runs on a node built with -DWITH_SIGAGG=ON. It mines blocks holding
 ML-DSA-65 spends and vault spends (ML-DSA-87 plus SLH-DSA), asks the node to
 make one proof for the ML-DSA signatures of each block, and checks that the
 proof is accepted for its own block and refused when changed or presented
-with another block's claims. SLH-DSA signatures stay outside the proof.
+with another block's claims. SLH-DSA signatures stay outside the proof, and
+so does the ML-DSA-87 signature of a vault input: an input is covered
+either wholly or not at all.
 """
 
 from decimal import Decimal
@@ -70,17 +72,18 @@ class SigAggBlockTest(BitcoinTestFramework):
                       f"claims {res['claims_bytes']} bytes, {res['prove_seconds']:.2f} s to prove, {res['check_seconds']:.3f} s to check")
         assert_equal(res["valid"], True)
         mldsa65 = sum(len(node.getrawtransaction(t, True, block)["vin"]) for t in txids[:3])
-        assert_equal(res["mldsa_signatures"], mldsa65 + 2)
-        assert_equal(res["mldsa_signature_bytes"], mldsa65 * ML_DSA_65_SIG + 2 * ML_DSA_87_SIG)
-        assert_equal(res["other_signatures"], 2)
-        assert_greater_than(res["other_signature_bytes"], 0)
+        # Each of the two vault inputs keeps both its signatures in full.
+        assert_equal(res["mldsa_signatures"], mldsa65)
+        assert_equal(res["mldsa_signature_bytes"], mldsa65 * ML_DSA_65_SIG)
+        assert_equal(res["other_signatures"], 4)
+        assert_greater_than(res["other_signature_bytes"], 2 * ML_DSA_87_SIG)
         proof, claims = res["proof"], res["claims"]
         assert_equal(node.checksignatureproof(proof, claims), True)
 
         self.log.info("The stripped block (short forms in place of ML-DSA signatures) checks with the proof")
         self.log.info(f"  block {res['block_bytes']} bytes, stripped {res['stripped_block_bytes']} bytes")
         assert_equal(res["stripped_valid"], True)
-        assert_equal(res["block_bytes"] - res["stripped_block_bytes"], mldsa65 * (ML_DSA_65_SIG - 776) + 2 * (ML_DSA_87_SIG - 1032))
+        assert_equal(res["block_bytes"] - res["stripped_block_bytes"], mldsa65 * (ML_DSA_65_SIG - 776))
         stripped = res["stripped_block"]
         assert_equal(node.checkstrippedblock(stripped, proof), {"valid": True})
         full = node.getblock(block, 0)

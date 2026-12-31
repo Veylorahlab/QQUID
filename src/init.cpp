@@ -680,6 +680,10 @@ void SetupServerArgs(ArgsManager& argsman, bool can_listen_ipc)
 
     argsman.AddArg("-blockmaxweight=<n>", strprintf("Set maximum BIP141 block weight (default: %d)", DEFAULT_BLOCK_MAX_WEIGHT), ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockreservedweight=<n>", strprintf("Reserve space for the fixed-size block header plus the largest coinbase transaction the mining software may add to the block. Only affects mining RPC clients, not IPC clients. (default: %d).", DEFAULT_BLOCK_RESERVED_WEIGHT), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-proveblocks", strprintf("Make an aggregate signature proof for each block template with enough ML-DSA signatures and replace those signatures by short forms (a proved block). Proving a full block takes about 6.8 GB of memory (about 12 GB with -proveblockscompact) and tens of seconds, during which the node does nothing else. If a proof cannot be made the block is built without one. Blocks without a proof stay valid, so mining does not need this. (default: %u)", node::DEFAULT_PROVE_BLOCKS), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-proveblocksminsigs=<n>", strprintf("With -proveblocks, only prove block templates with at least this many ML-DSA signatures; below a few hundred the proof is larger than the signatures it replaces. (default: %u)", node::DEFAULT_PROVE_BLOCKS_MIN_SIGS), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-proveblocksmaxmem=<n>", strprintf("With -proveblocks, memory in MiB that proving may take; a block template whose proof is estimated to need more is built without one. 0 uses the memory that is free when the template is built. (default: %u)", node::DEFAULT_PROVE_BLOCKS_MAX_MEM_MIB), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
+    argsman.AddArg("-proveblockscompact", strprintf("With -proveblocks, make smaller proofs using about twice the memory. (default: %u)", node::DEFAULT_PROVE_BLOCKS_COMPACT), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockmintxfee=<amt>", strprintf("Set lowest fee rate (in %s/kvB) for transactions to be included in block creation. (default: %s)", CURRENCY_UNIT, FormatMoney(DEFAULT_BLOCK_MIN_TX_FEE)), ArgsManager::ALLOW_ANY, OptionsCategory::BLOCK_CREATION);
     argsman.AddArg("-blockversion=<n>", "Override block version to test forking scenarios", ArgsManager::ALLOW_ANY | ArgsManager::DEBUG_ONLY, OptionsCategory::BLOCK_CREATION);
 
@@ -1040,6 +1044,13 @@ bool AppInitParameterInteraction(const ArgsManager& args)
         if (!ParseMoney(*arg)) {
             return InitError(AmountErrMsg("blockmintxfee", *arg));
         }
+    }
+
+    if (args.GetBoolArg("-proveblocks", node::DEFAULT_PROVE_BLOCKS) && !node::BlockAssembler::CanProveBlocks()) {
+        return InitError(Untranslated("-proveblocks needs a build with the aggregate signature proof library (-DWITH_SIGAGG=ON)."));
+    }
+    if (args.GetIntArg("-proveblocksminsigs", node::DEFAULT_PROVE_BLOCKS_MIN_SIGS) < 1) {
+        return InitError(Untranslated("-proveblocksminsigs must be at least 1."));
     }
 
     {
