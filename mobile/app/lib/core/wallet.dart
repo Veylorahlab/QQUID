@@ -270,6 +270,14 @@ class WalletEngine {
   /// (ML-DSA-65 with a recovery key) unless another kind is asked for.
   WalletScript receiveScript([AddressKind kind = AddressKind.everyday]) => _firstUnused(kind, 0);
 
+  /// The first receiving address of [kind]. It never changes, so it is the
+  /// one to give a miner or a mining pool.
+  WalletScript firstReceiveScript([AddressKind kind = AddressKind.everyday]) {
+    final list = _chains[_chainKey(kind, 0)] ?? const [];
+    if (list.isEmpty) throw WalletError('The wallet is still preparing its addresses.');
+    return list.first;
+  }
+
   /// False while the addresses of [kind] are still being made (the first
   /// seconds after a wallet is created or restored).
   bool hasAddresses(AddressKind kind) => (_chains[_chainKey(kind, 0)] ?? const []).isNotEmpty;

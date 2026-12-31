@@ -4,12 +4,15 @@
 
 import 'package:material_ui/material_ui.dart';
 
+import '../app_controller.dart';
+import 'pool.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// The coin's details, in the words used on quidpay.org.
 class CoinTab extends StatelessWidget {
-  const CoinTab({super.key});
+  const CoinTab({super.key, required this.app});
+  final AppController app;
 
   static const _specs = [
     ('Ticker', 'QPAY'),
@@ -151,6 +154,12 @@ class CoinTab extends StatelessWidget {
           'To have mined coins arrive in this wallet, give your Receive address as the mining address. Follow the step-by-step mining guide at quidpay.org.',
           style: TextStyle(color: QpColors.muted, height: 1.5),
         ),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.groups_outlined, size: 20),
+        label: const Text('Mining pool: your figures'),
+        onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PoolScreen(app: app))),
       ),
       const SizedBox(height: 22),
       const Text(

@@ -32,7 +32,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = [
       WalletTab(app: app, onSeeAll: () => setState(() => _tab = 1)),
       ActivityTab(app: app),
-      const CoinTab(),
+      CoinTab(app: app),
       SettingsTab(app: app),
     ];
     return Scaffold(

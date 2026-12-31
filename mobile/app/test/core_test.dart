@@ -19,9 +19,64 @@ import 'package:quidpay_wallet/core/keys.dart';
 import 'package:quidpay_wallet/core/mnemonic.dart';
 import 'package:quidpay_wallet/core/native.dart';
 import 'package:quidpay_wallet/core/network.dart';
+import 'package:quidpay_wallet/core/pool.dart';
 import 'package:quidpay_wallet/core/tx.dart';
 
 void main() {
+  group('pool figures', () {
+    test('the pool page answers are read as the pool writes them', () {
+      final stats = PoolStats.fromJson({
+        'miners': 2, 'connections': 3, 'hashrate': 12400.5, 'height': 1369, 'network_difficulty': 0.5,
+        'blocks': [
+          {'hash': 'f7' * 32, 'height': 1368, 'time': 1798681859.7, 'reward': 4000000000, 'status': 'immature'},
+          {'hash': '32' * 32, 'height': 1300, 'time': 1798600000.0, 'reward': 4000000000, 'status': 'confirmed'},
+        ],
+        'fee_percent': 1.0, 'min_payout': '1.00000000', 'confirmations': 101, 'stratum_port': 3333,
+      });
+      expect(stats.miners, 2);
+      expect(stats.connections, 3);
+      expect(stats.height, 1369);
+      expect(stats.blocks.length, 2);
+      expect(stats.blocks.first.reward, 4000000000);
+      expect(stats.blocks.first.statusLabel, 'maturing');
+      expect(stats.blocks.last.statusLabel, 'shared out');
+      expect(formatHashrate(stats.hashrate), '12.4 kH/s');
+
+      final miner = PoolMiner.fromJson({
+        'address': 'qp1pexample', 'workers': ['pc', ''], 'hashrate': 950.0, 'shares_10min': 7,
+        'last_share': 1798681859.6, 'balance': '3.25000000', 'paid': '12.00000000',
+        'payouts': [
+          {'time': 1798600000.0, 'txid': 'ca' * 32, 'amount': '12.00000000'},
+        ],
+      });
+      expect(miner.workers, ['pc', '']);
+      expect(miner.shares, 7);
+      expect(miner.balance, '3.25000000');
+      expect(miner.payouts.single.txid, 'ca' * 32);
+      expect(formatHashrate(miner.hashrate), '950 H/s');
+    });
+
+    test('a pool without work or history is read too', () {
+      final stats = PoolStats.fromJson({'miners': 0, 'connections': 0, 'hashrate': 0, 'height': null, 'blocks': <Object>[]});
+      expect(stats.height, isNull);
+      expect(stats.blocks, isEmpty);
+      expect(formatHashrate(stats.hashrate), '0 H/s');
+      final miner = PoolMiner.fromJson({'address': 'qp1pexample', 'last_share': null});
+      expect(miner.lastShare, isNull);
+      expect(miner.payouts, isEmpty);
+      expect(miner.balance, '0');
+    });
+
+    test('only what can be an address is sent to the pool', () async {
+      expect(looksLikePoolAddress('qp1p845hxhfy9lczzj5nk9zfgwgk9r2wc0emgar52jz2ns8rhmxggfd65acn5rnq40q'), isTrue);
+      expect(looksLikePoolAddress('qp1p/../stats'), isFalse);
+      expect(looksLikePoolAddress("x' OR 1=1"), isFalse);
+      expect(looksLikePoolAddress(''), isFalse);
+      await expectLater(const PoolClient().miner('qp1p/../stats'), throwsA(isA<PoolError>()));
+      expect(poolMinerCommand('qp1pexample'), contains('-o stratum+tcp://pool.quidpay.org:3333 -u qp1pexample.pc'));
+    });
+  });
+
   final seed = Uint8List.fromList(List.generate(32, (i) => i));
   const net = QuidpayNetwork.regtest;
   final haveLib = (Platform.environment['QPWALLET_LIB'] ?? '').isNotEmpty;

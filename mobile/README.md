@@ -46,6 +46,21 @@ A wallet for Android, iPhone and iPad. One app, one code base.
   The rate is the node's estimate, or 2 quidlets per virtual byte while the
   chain has no estimate (the desktop wallet's default), never below 1.
 
+## Mining pool figures
+
+The phone does not mine: neither store's rules allow it, and the app contains
+no mining code. Under the Quidpay tab, "Mining pool: your figures" opens a
+read-only view of the pool at `pool.quidpay.org`. It shows this wallet's
+balance and its first everyday address (the one to give a miner; it does not
+change), what the pool has counted for that address or any other typed in
+(hash rate, shares, what is owed, payments), the pool's own figures, and how
+to point a computer's miner at `stratum+tcp://pool.quidpay.org:3333`.
+
+It reads `https://pool.quidpay.org/api/stats` and
+`https://pool.quidpay.org/api/miner/<address>` and nothing else, so the pool
+sees which address is asked about and the phone's network address. The
+address and pool code are in `app/lib/core/pool.dart`.
+
 ## Restoring on a computer
 
 The 24 words are the BIP 39 encoding of the seed itself (no password

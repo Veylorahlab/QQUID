@@ -18,10 +18,12 @@ import 'package:quidpay_wallet/core/bytes.dart';
 import 'package:quidpay_wallet/core/keys.dart';
 import 'package:quidpay_wallet/core/mnemonic.dart';
 import 'package:quidpay_wallet/core/network.dart';
+import 'package:quidpay_wallet/core/pool.dart';
 import 'package:quidpay_wallet/core/tx.dart';
 import 'package:quidpay_wallet/core/wallet.dart';
 import 'package:quidpay_wallet/ui/home.dart';
 import 'package:quidpay_wallet/ui/onboarding.dart';
+import 'package:quidpay_wallet/ui/pool.dart';
 import 'package:quidpay_wallet/ui/receive.dart';
 import 'package:quidpay_wallet/ui/send.dart';
 import 'package:quidpay_wallet/ui/theme.dart';
@@ -82,6 +84,28 @@ Future<WalletEngine> _engine() async {
   return e;
 }
 
+/// Figures like the pool's, so the picture needs no network.
+class _PreviewPool implements PoolSource {
+  @override
+  Future<PoolStats> stats() async => PoolStats.fromJson({
+        'miners': 41, 'connections': 58, 'hashrate': 36200.0, 'height': 1301, 'fee_percent': 1.0,
+        'min_payout': '1.00000000', 'confirmations': 101,
+        'blocks': [
+          {'height': 1298, 'time': 1798005650.0, 'reward': 4000000000, 'status': 'immature'},
+          {'height': 1190, 'time': 1798000100.0, 'reward': 4000000000, 'status': 'confirmed'},
+        ],
+      });
+
+  @override
+  Future<PoolMiner> miner(String address) async => PoolMiner.fromJson({
+        'address': address, 'workers': ['pc'], 'hashrate': 1840.0, 'shares_10min': 38, 'last_share': 1798005690.0,
+        'balance': '0.84210000', 'paid': '6.50000000',
+        'payouts': [
+          {'time': 1798000400.0, 'txid': 'ab' * 32, 'amount': '6.50000000'},
+        ],
+      });
+}
+
 void main() {
   final enabled = Platform.environment['QP_PREVIEW'] == '1';
 
@@ -125,6 +149,7 @@ void main() {
     await shot('4-wallet', HomeShell(app: app));
     await shot('5-receive', ReceiveScreen(app: app));
     await shot('6-send', SendScreen(app: app));
+    await shot('10-pool', PoolScreen(app: app, source: _PreviewPool()));
 
     await tester.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: quidpayTheme(), home: HomeShell(app: app)));
     await tester.pumpAndSettle();
