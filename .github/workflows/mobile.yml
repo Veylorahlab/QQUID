@@ -242,7 +242,9 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.ios_release) ||
       (github.event_name == 'push' && startsWith(github.ref_name, 'ios-release/'))
     needs: ios
-    runs-on: macos-15
+    # An Intel machine: the Apple-silicon ones were twice not handed out
+    # within GitHub's waiting time. The package it makes is the same.
+    runs-on: macos-15-intel
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
