@@ -121,8 +121,51 @@ A public release must be signed with the project's own key: set
 `QP_KEYSTORE_FILE`, `QP_KEYSTORE_PASSWORD`, `QP_KEY_ALIAS` and
 `QP_KEY_PASSWORD`. Without them the build is signed with a throwaway key.
 
+In the `Mobile wallet` workflow the Android key comes from four repository
+secrets: `QP_KEYSTORE_BASE64` (the keystore file, base64), `QP_KEYSTORE_PASSWORD`,
+`QP_KEY_ALIAS` and `QP_KEY_PASSWORD`. The key is never put in the repository.
+
 The `Mobile wallet` workflow builds the Android packages and checks the
 iPhone build on every change under `mobile/`.
+
+### Signed iPhone and iPad package
+
+The workflow's last job makes a signed package for App Store Connect and
+TestFlight. It runs only when asked: start the workflow by hand with
+"ios_release" ticked (possible once the workflow is on the main branch), or
+push a branch whose name starts with `ios-release/`. It needs:
+
+| Secret | What it is |
+| --- | --- |
+| `IOS_TEAM_ID` | The Apple developer team's ID |
+| `IOS_DISTRIBUTION_CERT_BASE64` | The team's "Apple Distribution" certificate with its key, exported as `.p12`, base64 |
+| `IOS_DISTRIBUTION_CERT_PASSWORD` | The password of that `.p12` |
+| `IOS_PROVISIONING_PROFILE_BASE64` | An "App Store Connect" provisioning profile for `org.quidpay.wallet`, base64 |
+
+Before that, in the Apple developer account: register the App ID
+`org.quidpay.wallet` (no extra capabilities are needed), make the App Store
+provisioning profile for it with the distribution certificate, and create the
+app in App Store Connect. A profile made for another app does not work; the
+job checks this and stops.
+
+The job sets the team and profile on the build machine only
+(`app/ios/set_release_signing.rb`); the project in the repository carries no
+signing identity.
+
+`app/ios/Runner/Info.plist` declares `ITSAppUsesNonExemptEncryption` as
+`false`: the app signs payments and checks hashes with its own code and
+leaves encryption to the system (TLS to the wallet server, the Keychain).
+Whoever submits the app answers Apple's export question and should confirm
+this. `app/ios/Runner/PrivacyInfo.xcprivacy` states that the app collects
+nothing and tracks nobody.
+
+## Look
+
+The colours and type are those of quidpay.org (`website/public/style.css`):
+see `app/lib/ui/theme.dart`. The site is dark only, and so is the app. The
+app icon is the site's logo; the coin artwork on the first screen, the lock
+screen, the balance card, the Quidpay tab and the launch screens is described
+in [brand/README.md](brand/README.md).
 
 ## Tests
 
@@ -134,7 +177,9 @@ QPWALLET_LIB=/tmp/qpwallet/libqpwallet.so flutter test
 
 `test/regtest_integration_test.dart` runs a full receive, pay, empty and
 restore cycle against a real node and wallet server on a private chain; its
-header says how to start them. `test/screens_preview_test.dart` renders the
+header says how to start them. The `Mobile wallet` workflow runs it on every
+change against the released 1.1.0 node and the wallet server of
+`mobile/server`. `test/screens_preview_test.dart` renders the
 screens to pictures.
 
 `native/test/regtest_roundtrip.py` needs only Python, the library above and a

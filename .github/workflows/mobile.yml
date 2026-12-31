@@ -4,10 +4,15 @@
 
 # Builds and tests the phone wallet in mobile/.
 #
-# Every run tests the wallet core, builds Android packages (kept as run
+# Every run tests the wallet core, runs the wallet against a 1.1.0 node and a
+# wallet server on a private chain, builds Android packages (kept as run
 # artifacts) and checks that the iPhone app compiles. The Android packages
 # are signed with a throwaway key unless the QP_KEYSTORE_* secrets are set,
 # so they are test builds: a public release needs the project's own key.
+#
+# The signed iPhone and iPad package is only built when asked for: run this
+# workflow by hand with "ios_release" ticked, or push a branch whose name
+# starts with ios-release/. It needs the IOS_* secrets (mobile/README.md).
 name: Mobile wallet
 on:
   push:
@@ -25,6 +30,15 @@ on:
       - 'src/pq/**'
       - '.github/workflows/mobile.yml'
   workflow_dispatch:
+    inputs:
+      ios_release:
+        description: 'Build the signed iPhone and iPad package'
+        type: boolean
+        default: false
+      build_number:
+        description: 'Build number for the signed package (higher than the last upload)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -39,6 +53,8 @@ defaults:
 
 env:
   FLUTTER_VERSION: '3.50.4'
+  # The released node the wallet is tested against.
+  NODE_VERSION: '1.1.0'
 
 jobs:
   android:
@@ -76,6 +92,65 @@ jobs:
       - name: Wallet core tests
         working-directory: mobile/app
         run: QPWALLET_LIB="$RUNNER_TEMP/qpwallet/libqpwallet.so" flutter test
+
+      - name: Start a 1.1.0 node and a wallet server on a private chain
+        run: |
+          sudo apt-get install -y -qq libleveldb-dev python3-venv
+          mkdir -p "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node"
+          base="https://github.com/Veylorahlab/QQUID/releases/download/v$NODE_VERSION"
+          curl -fsSLO "$base/quidpay-$NODE_VERSION-x86_64-pc-linux-gnu.tar.gz"
+          curl -fsSLO "$base/SHA256SUMS"
+          sha256sum --ignore-missing -c SHA256SUMS
+          tar -xzf "quidpay-$NODE_VERSION-x86_64-pc-linux-gnu.tar.gz"
+          bin="$PWD/quidpay-$NODE_VERSION-x86_64-pc-linux-gnu/bin"
+          # The real network's wallet rules, on a private chain. The login is
+          # for this throwaway chain only.
+          "$bin/quidpayd" -regtest -datadir="$PWD" -daemon -txindex=1 \
+            -pqrecoverykeys=1 -pqstrongschemes=1 -pqaddressesonly=1 \
+            -rpcuser=dev -rpcpassword=devpass -rpcport=17595 -listen=0
+          cli() { "$bin/quidpay-cli" -regtest -rpcuser=dev -rpcpassword=devpass -rpcport=17595 "$@"; }
+          cli -rpcwait getblockcount
+          cli -named createwallet wallet_name=w1 > /dev/null
+          cli generatetoaddress 110 "$(cli -rpcwallet=w1 getnewaddress '' bech32pq)" > /dev/null
+          cli -rpcwallet=w1 getbalance
+          python3 -m venv "$RUNNER_TEMP/ws"
+          "$RUNNER_TEMP/ws/bin/pip" install --quiet "e-x==2.0.1" plyvel
+          mkdir -p "$RUNNER_TEMP/ws/db"
+          COIN=Quidpay NET=regtest DB_ENGINE=leveldb DB_DIRECTORY="$RUNNER_TEMP/ws/db" \
+            DAEMON_URL=http://dev:devpass@127.0.0.1:17595/ PEER_DISCOVERY=off \
+            SERVICES=tcp://127.0.0.1:50001,rpc://127.0.0.1:8433 \
+            nohup "$RUNNER_TEMP/ws/bin/python" "$GITHUB_WORKSPACE/mobile/server/quidpay_wallet_server.py" \
+            > "$RUNNER_TEMP/ws/server.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            if grep -q "TCP server listening" "$RUNNER_TEMP/ws/server.log"; then break; fi
+            sleep 1
+          done
+          tail -n 20 "$RUNNER_TEMP/ws/server.log"
+          grep -q "TCP server listening" "$RUNNER_TEMP/ws/server.log"
+
+      - name: Wallet against the node and the wallet server
+        working-directory: mobile/app
+        run: |
+          QP_ITEST=1 QPWALLET_LIB="$RUNNER_TEMP/qpwallet/libqpwallet.so" \
+            flutter test --reporter expanded test/regtest_integration_test.dart
+
+      - name: Wallet server log
+        if: always()
+        run: tail -n 60 "$RUNNER_TEMP/ws/server.log" || true
+
+      - name: Screen pictures
+        working-directory: mobile/app
+        run: |
+          sudo apt-get install -y -qq fonts-dejavu-core
+          QP_PREVIEW=1 QPWALLET_LIB="$RUNNER_TEMP/qpwallet/libqpwallet.so" \
+            flutter test --update-goldens test/screens_preview_test.dart
+          ls -la test/preview
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quidpay-wallet-screens
+          path: mobile/app/test/preview/
+          if-no-files-found: error
 
       - name: Signing key
         env:
@@ -130,3 +205,91 @@ jobs:
           flutter config --no-analytics
           flutter pub get
           flutter build ios --release --no-codesign --dart-define=QP_NET=regtest
+
+  ios-release:
+    name: 'iPhone and iPad signed package'
+    # Only when asked for; see the top of this file.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.ios_release) ||
+      (github.event_name == 'push' && startsWith(github.ref_name, 'ios-release/'))
+    needs: ios
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Import the signing certificate and profile
+        env:
+          CERT_B64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERT_PASSWORD }}
+          PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          for v in CERT_B64 CERT_PASSWORD PROFILE_B64 TEAM_ID; do
+            [ -n "${!v}" ] || { echo "The secret behind $v is not set (see mobile/README.md)."; exit 1; }
+          done
+          KC="$RUNNER_TEMP/build.keychain"; KCPW="$(uuidgen)"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$CERT_B64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KCPW" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" login.keychain
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_B64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print Name' "$RUNNER_TEMP/profile.plist")
+          APP_ID=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          if [ "$APP_ID" != "$TEAM_ID.org.quidpay.wallet" ]; then
+            echo "The provisioning profile is not for org.quidpay.wallet in this team."; exit 1
+          fi
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROFILE_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Build and sign
+        working-directory: mobile/app
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          flutter config --no-analytics
+          flutter pub get
+          # Manual signing for the app itself only; the libraries it embeds
+          # are signed with the same certificate when the package is made.
+          ruby ios/set_release_signing.rb "$TEAM_ID" "$PROFILE_NAME"
+          cat > "$RUNNER_TEMP/export.plist" <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>org.quidpay.wallet</key><string>$PROFILE_NAME</string></dict>
+          </dict></plist>
+          P
+          flutter build ipa --release --dart-define=QP_NET=main \
+            --build-number="${BUILD_NUMBER:-$GITHUB_RUN_NUMBER}" \
+            --export-options-plist="$RUNNER_TEMP/export.plist"
+          (cd build/ios/ipa && shasum -a 256 *.ipa | tee SHA256SUMS)
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quidpay-wallet-ios
+          path: |
+            mobile/app/build/ios/ipa/*.ipa
+            mobile/app/build/ios/ipa/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/build.keychain" || true
