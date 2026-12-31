@@ -11,6 +11,7 @@
 #include <consensus/consensus.h>
 #include <consensus/tx_verify.h>
 #include <consensus/validation.h>
+#include <core_memusage.h>
 #include <policy/policy.h>
 #include <policy/settings.h>
 #include <random.h>
@@ -266,6 +267,12 @@ void CTxMemPool::addNewTransaction(CTxMemPool::txiter newit)
     );
 }
 
+//! Memory held by one entry of m_short_form_txs.
+static size_t ShortFormUsage(const CTransactionRef& tx)
+{
+    return RecursiveDynamicUsage(tx) + memusage::MallocUsage(sizeof(std::pair<const Txid, CTransactionRef>) + 4 * sizeof(void*));
+}
+
 void CTxMemPool::removeUnchecked(txiter it, MemPoolRemovalReason reason)
 {
     // We increment mempool sequence value no matter removal reason
@@ -302,6 +309,11 @@ void CTxMemPool::removeUnchecked(txiter it, MemPoolRemovalReason reason)
         }
     } else {
         txns_randomized.clear();
+    }
+
+    if (auto sf{m_short_form_txs.find(it->GetTx().GetHash())}; sf != m_short_form_txs.end()) {
+        m_short_form_usage -= ShortFormUsage(sf->second);
+        m_short_form_txs.erase(sf);
     }
 
     totalTxSize -= it->GetTxSize();
@@ -539,6 +551,14 @@ void CTxMemPool::check(const CCoinsViewCache& active_coins_tip, int64_t spendhei
         indexed_transaction_set::const_iterator it2 = it->second;
         assert(it2 != mapTx.end());
     }
+
+    uint64_t short_form_usage{0};
+    for (const auto& [txid, short_form] : m_short_form_txs) {
+        assert(short_form && short_form->GetHash() == txid);
+        assert(mapTx.find(txid) != mapTx.end());
+        short_form_usage += ShortFormUsage(short_form);
+    }
+    assert(short_form_usage == m_short_form_usage);
 
     assert(chunk_index == chunks.size());
     assert(partial_chunk == FeePerWeight{});
@@ -797,10 +817,21 @@ void CCoinsViewMemPool::Reset()
     m_non_base_coins.clear();
 }
 
+void CTxMemPool::AddShortForm(const CTransactionRef& short_form)
+{
+    AssertLockHeld(cs);
+    if (!short_form) return;
+    const auto it{GetIter(short_form->GetHash())};
+    if (!it) return;
+    if (m_short_form_txs.emplace(short_form->GetHash(), short_form).second) {
+        m_short_form_usage += ShortFormUsage(short_form);
+    }
+}
+
 size_t CTxMemPool::DynamicMemoryUsage() const {
     LOCK(cs);
     // Estimate the overhead of mapTx to be 9 pointers (3 pointers per index) + an allocation, as no exact formula for boost::multi_index_contained is implemented.
-    return memusage::MallocUsage(sizeof(CTxMemPoolEntry) + 9 * sizeof(void*)) * mapTx.size() + memusage::DynamicUsage(mapNextTx) + memusage::DynamicUsage(mapDeltas) + memusage::DynamicUsage(txns_randomized) + memusage::DynamicUsage(m_unbroadcast_txids) + m_txgraph->GetMainMemoryUsage() + cachedInnerUsage;
+    return memusage::MallocUsage(sizeof(CTxMemPoolEntry) + 9 * sizeof(void*)) * mapTx.size() + memusage::DynamicUsage(mapNextTx) + memusage::DynamicUsage(mapDeltas) + memusage::DynamicUsage(txns_randomized) + memusage::DynamicUsage(m_unbroadcast_txids) + m_txgraph->GetMainMemoryUsage() + cachedInnerUsage + m_short_form_usage;
 }
 
 void CTxMemPool::RemoveUnbroadcastTx(const Txid& txid, const bool unchecked) {

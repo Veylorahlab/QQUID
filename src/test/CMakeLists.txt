@@ -223,6 +223,12 @@ target_link_libraries(test_quidpay
   libevent::extra
 )
 
+if(WITH_SIGAGG)
+  # Proved blocks: needs the aggregate signature proof library.
+  target_sources(test_quidpay PRIVATE sigagg_block_tests.cpp)
+  target_link_libraries(test_quidpay quidpay_sigagg)
+endif()
+
 if(ENABLE_WALLET)
   add_subdirectory(${PROJECT_SOURCE_DIR}/src/wallet/test wallet)
 endif()

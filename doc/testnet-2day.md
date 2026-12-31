@@ -54,7 +54,7 @@ another run, set a new time first (steps 1 to 4).
 5. **[Your computer]** Start the build on the right branch. It creates no
    release:
 
-       gh workflow run release.yml --repo Veylorahlab/QQUID --ref launch/one-release
+       gh workflow run release.yml --repo Veylorahlab/QQUID --ref launch/new-year-2027
 
 6. **[Your computer]** Wait until the run has finished, then note its number:
 
