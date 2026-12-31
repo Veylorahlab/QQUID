@@ -9,25 +9,50 @@ never sees a key.
 
 ## Install
 
-On the server that already runs the Quidpay node and website:
+The app connects to `wallet.quidpay.org`. On a server that already runs the
+Quidpay node (installed in `/opt/quidpay` by `website/deploy/install-node.sh`):
 
-```
-sudo bash mobile/server/install-wallet-server.sh practice
-```
+1. At the company where the domain is registered, add a DNS record of type
+   `A`, name `wallet`, value the server's public IP address. If the domain is
+   behind a proxy service, set this record to "DNS only": the phones connect
+   to ports 50002 and 50012 directly.
+2. Get the certificate the phones will check. With nginx running on the
+   server:
 
-`practice` sets up a private practice chain (its own small node, coins with
-no value) so the app can be tried before launch. Phones connect to
-`quidpay.org:50012`.
+   ```
+   sudo certbot certonly --nginx -d wallet.quidpay.org
+   ```
 
-```
-sudo bash mobile/server/install-wallet-server.sh main
-```
+   Without a web server on it (port 80 must be open while this runs):
 
-`main` serves the real network on `quidpay.org:50002`. It restarts the node
-once to add a login for the wallet server.
+   ```
+   sudo certbot certonly --standalone -d wallet.quidpay.org
+   ```
 
-Both use the website's existing HTTPS certificate and renew with it. The
-script does not change nginx. It stops if a port it needs is taken.
+3. Install the wallet server:
+
+   ```
+   sudo bash mobile/server/install-wallet-server.sh practice
+   ```
+
+   `practice` sets up a private practice chain (its own small node, coins
+   with no value) so the app can be tried before launch. Phones connect to
+   `wallet.quidpay.org:50012`.
+
+   ```
+   sudo bash mobile/server/install-wallet-server.sh main
+   ```
+
+   `main` serves the real network on `wallet.quidpay.org:50002`. It restarts
+   the node once to add a login for the wallet server.
+
+Both use that certificate and follow its renewals. The script does not change
+nginx. It stops if a port it needs is taken, and opens its own port in the
+firewall when ufw is on.
+
+For another name, run the script with `CERT_NAME=<name>` in front and build
+the app with that name in `mobile/app/lib/core/network.dart` (or type it
+under Settings, Wallet server, in the app).
 
 ## Practice coins
 

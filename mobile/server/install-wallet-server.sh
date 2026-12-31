@@ -26,9 +26,10 @@ MODE="${1:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT=/opt/quidpay
 WS="$ROOT/wallet-server"
-# Certificate the phones will check. It must already exist (the website
-# install creates it). Override with CERT_NAME=... if yours is named differently.
-CERT_NAME="${CERT_NAME:-quidpay.org}"
+# The name phones connect to, and the Let's Encrypt certificate they check.
+# The certificate must already exist (mobile/server/README.md shows how to
+# get it). Override with CERT_NAME=... if yours is named differently.
+CERT_NAME="${CERT_NAME:-wallet.quidpay.org}"
 CERT_DIR="/etc/letsencrypt/live/$CERT_NAME"
 
 case "$MODE" in
@@ -52,7 +53,7 @@ if [ ! -x "$ROOT/bin/quidpayd" ]; then
   exit 1
 fi
 if [ ! -f "$CERT_DIR/fullchain.pem" ] || [ ! -f "$CERT_DIR/privkey.pem" ]; then
-  echo "No certificate found in $CERT_DIR. Set up HTTPS for the website first," >&2
+  echo "No certificate found in $CERT_DIR. Get one first (mobile/server/README.md)," >&2
   echo "or run again with CERT_NAME=<name of your certificate>." >&2
   exit 1
 fi

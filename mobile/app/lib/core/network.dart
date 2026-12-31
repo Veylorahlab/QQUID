@@ -57,7 +57,7 @@ class QuidpayNetwork {
     p2shVersions: [50, 52],
     pqhdCoinType: 6868,
     genesisHash: 'bf43476f7a4a2073825efd7c120eb424ed10aab7b9f6c10899092b078c01967d',
-    defaultServer: 'quidpay.org:50002',
+    defaultServer: 'wallet.quidpay.org:50002',
     explorerTxUrl: 'https://quidpay.org/explorer.html?q=',
   );
 
@@ -70,7 +70,7 @@ class QuidpayNetwork {
     p2shVersions: [196, 198],
     pqhdCoinType: 1,
     genesisHash: '107b0cf53c708034fe207a97770f81e63c1066a716329b97c4ccae5fe9af3a14',
-    defaultServer: 'quidpay.org:51002',
+    defaultServer: 'wallet.quidpay.org:51002',
     explorerTxUrl: '',
   );
 
@@ -83,7 +83,7 @@ class QuidpayNetwork {
     p2shVersions: [186, 122],
     pqhdCoinType: 1,
     genesisHash: 'c19a1b559b1ea55d7c5ee23031c6a06fb917c641ae896587f42a1847bf2a2e8b',
-    defaultServer: 'quidpay.org:50012',
+    defaultServer: 'wallet.quidpay.org:50012',
     explorerTxUrl: '',
   );
 

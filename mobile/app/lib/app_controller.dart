@@ -216,7 +216,7 @@ class AppController extends ChangeNotifier {
 
   Future<String?> setServer(String? text) async {
     if (text != null && text.trim().isNotEmpty) {
-      if (ServerAddress.parse(text) == null) return 'Use the form host:port, for example quidpay.org:50002.';
+      if (ServerAddress.parse(text) == null) return 'Use the form host:port, for example wallet.quidpay.org:50002.';
       _serverOverride = text.trim();
       await secrets.writeSetting('server.${net.id}', _serverOverride!);
     } else {
