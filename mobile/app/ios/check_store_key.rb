@@ -22,6 +22,10 @@ pem = File.binread(path)
 puts "key file: #{pem.bytesize} bytes, first line \"#{pem.lines.first.to_s.strip[0, 40]}\""
 puts "key id: #{kid.length} characters; issuer id: #{issuer.length} characters, " \
      "#{issuer.match?(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/) ? 'shaped like an issuer id' : 'NOT shaped like an issuer id'}"
+# Short fingerprints, to compare with the ids shown in App Store Connect
+# without printing them: the first 8 hex digits of each one's SHA-256.
+puts "key id fingerprint #{OpenSSL::Digest::SHA256.hexdigest(kid)[0, 8]}, " \
+     "issuer id fingerprint #{OpenSSL::Digest::SHA256.hexdigest(issuer)[0, 8]}"
 begin
   key = OpenSSL::PKey.read(pem)
 rescue OpenSSL::PKey::PKeyError => e

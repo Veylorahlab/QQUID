@@ -278,7 +278,14 @@ jobs:
           key="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
           (umask 077; printf '%s' "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$key") || echo "The key secret is not valid base64."
           ruby mobile/app/ios/check_store_key.rb "$key" "$KEY_ID" "$ISSUER_ID" org.quidpay.wallet | tee "$RUNNER_TEMP/keycheck.log"
-          echo "STORE_KEY_MODE=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/keycheck.log" | tail -n 1)" >> "$GITHUB_ENV"
+          mode="$(sed -n 's/^mode=//p' "$RUNNER_TEMP/keycheck.log" | tail -n 1)"
+          echo "STORE_KEY_MODE=$mode" >> "$GITHUB_ENV"
+          # Stop here rather than build for minutes and then fail to send.
+          if [ "$mode" != team ] && [ "$mode" != individual ]; then
+            rm -rf "$HOME/.appstoreconnect/private_keys"
+            echo "App Store Connect refused the key: check that the key id, the issuer id and the key file belong together."
+            exit 1
+          fi
 
       - name: Import the signing certificate and profile
         env:
