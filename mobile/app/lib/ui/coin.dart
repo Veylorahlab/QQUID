@@ -65,6 +65,8 @@ class CoinTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 28), children: [
+      const Center(child: CoinArt(size: 176)),
+      const SizedBox(height: 10),
       Row(children: [
         ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/logo.png', width: 54, height: 54)),
         const SizedBox(width: 14),

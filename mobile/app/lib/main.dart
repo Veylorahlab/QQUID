@@ -9,6 +9,7 @@ import 'app_controller.dart';
 import 'ui/home.dart';
 import 'ui/onboarding.dart';
 import 'ui/theme.dart';
+import 'ui/widgets.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,7 +71,15 @@ class _QuidpayWalletAppState extends State<QuidpayWalletApp> with WidgetsBinding
       home: ListenableBuilder(
         listenable: _app,
         builder: (context, _) => switch (_app.stage) {
-          AppStage.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          AppStage.loading => const Scaffold(
+              body: Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  CoinArt(size: 200),
+                  SizedBox(height: 24),
+                  SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                ]),
+              ),
+            ),
           AppStage.onboarding => WelcomeScreen(app: _app),
           AppStage.locked => LockScreen(app: _app),
           AppStage.unlocked => HomeShell(app: _app),

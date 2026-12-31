@@ -62,4 +62,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+    - assets/qpay-coin.png
     - assets/bip39_english.txt

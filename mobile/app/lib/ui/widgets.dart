@@ -87,6 +87,21 @@ class Tag extends StatelessWidget {
 }
 
 /// Page background with the site's soft glow.
+/// The Quidpay coin artwork (assets/qpay-coin.png), square.
+class CoinArt extends StatelessWidget {
+  const CoinArt({super.key, required this.size});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+        'assets/qpay-coin.png',
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+        semanticLabel: 'The Quidpay coin',
+      );
+}
+
 class QpBackground extends StatelessWidget {
   const QpBackground({super.key, required this.child});
   final Widget child;

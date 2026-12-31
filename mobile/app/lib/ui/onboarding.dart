@@ -25,7 +25,7 @@ class WelcomeScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Spacer(),
-              Center(child: ClipRRect(borderRadius: BorderRadius.circular(28), child: Image.asset('assets/logo.png', width: 112, height: 112))),
+              const Center(child: CoinArt(size: 196)),
               const SizedBox(height: 22),
               const Center(child: Tag('THE QUANTUM COIN')),
               const SizedBox(height: 14),
@@ -380,7 +380,7 @@ class _LockScreenState extends State<LockScreen> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.asset('assets/logo.png', width: 72, height: 72)),
+                const CoinArt(size: 132),
                 const SizedBox(height: 20),
                 PinEntry(
                   title: 'Quidpay Wallet',

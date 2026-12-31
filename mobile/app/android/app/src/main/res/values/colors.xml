@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Background colour of quidpay.org (website/public/style.css, -bg). -->
+    <color name="qp_background">#050816</color>
+</resources>

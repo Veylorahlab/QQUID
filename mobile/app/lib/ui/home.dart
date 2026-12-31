@@ -172,8 +172,13 @@ class _BalanceCard extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
         decoration: BoxDecoration(color: QpColors.bg2, borderRadius: BorderRadius.circular(21)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(testNetwork ? 'Balance (test coins, no value)' : 'Balance',
-              style: const TextStyle(color: QpColors.muted, fontSize: 13)),
+          Row(children: [
+            Expanded(
+              child: Text(testNetwork ? 'Balance (test coins, no value)' : 'Balance',
+                  style: const TextStyle(color: QpColors.muted, fontSize: 13)),
+            ),
+            const CoinArt(size: 52),
+          ]),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
