@@ -163,6 +163,13 @@ workflow's run number, so every package gets a higher number than the last
 without anyone keeping count. The first App Store package, version 1.1.0, is
 built from the branch `ios-release/1.1.0`.
 
+With three more secrets the job also sends the package to App Store Connect,
+where it appears under TestFlight after Apple has processed it:
+`APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID` and
+`APPSTORE_API_KEY_P8_BASE64` (an App Store Connect API key with the App
+Manager role; the `.p8` file, base64). Without them the package is only kept
+as the run's artifact.
+
 Before that, in the Apple developer account: register the App ID
 `org.quidpay.wallet` (no extra capabilities are needed), make the App Store
 provisioning profile for it with the distribution certificate, and create the

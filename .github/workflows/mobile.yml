@@ -13,6 +13,8 @@
 # The signed iPhone and iPad package is only built when asked for: run this
 # workflow by hand with "ios_release" ticked, or push a branch whose name
 # starts with ios-release/. It needs the IOS_* secrets (mobile/README.md).
+# With the APPSTORE_API_* secrets it also sends the package to App Store
+# Connect, where it appears under TestFlight.
 name: Mobile wallet
 on:
   push:
@@ -321,6 +323,27 @@ jobs:
             mobile/app/build/ios/ipa/*.ipa
             mobile/app/build/ios/ipa/SHA256SUMS
           if-no-files-found: error
+
+      - name: Send the package to App Store Connect (TestFlight)
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_B64: ${{ secrets.APPSTORE_API_KEY_P8_BASE64 }}
+        run: |
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$KEY_B64" ]; then
+            echo "The APPSTORE_API_* secrets are not set: the package is kept as an artifact and not sent."
+            exit 0
+          fi
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+          (umask 077; printf '%s' "$KEY_B64" | base64 -d > "$key")
+          trap 'rm -f "$key"' EXIT
+          xcrun altool --upload-app --type ios --file mobile/app/build/ios/ipa/*.ipa \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          # altool has reported failures with a zero exit code before.
+          if grep -qE 'UPLOAD FAILED|\*\*\* Error|ERROR ITMS' "$RUNNER_TEMP/upload.log"; then
+            echo "App Store Connect did not accept the package."; exit 1
+          fi
 
       - name: Remove the signing keychain
         if: always()
