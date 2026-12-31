@@ -96,7 +96,11 @@ CoinInfoPage::CoinInfoPage(const PlatformStyle* platformStyle, QWidget* parent)
     hero_row->setContentsMargins(24, 20, 24, 20);
     hero_row->setSpacing(20);
     auto* logo = new QLabel(hero);
-    logo->setPixmap(QPixmap(QStringLiteral(":/icons/quidpay_logo")).scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    // The coin artwork (res/src/qpay-coin.png, edges faded to transparent).
+    // Drawn at twice the size for sharp screens.
+    QPixmap coin{QPixmap(QStringLiteral(":/icons/quidpay_coin")).scaled(280, 280, Qt::KeepAspectRatio, Qt::SmoothTransformation)};
+    coin.setDevicePixelRatio(2);
+    logo->setPixmap(coin);
     hero_row->addWidget(logo, 0, Qt::AlignTop);
     auto* hero_box = new QVBoxLayout();
     hero_box->setSpacing(6);

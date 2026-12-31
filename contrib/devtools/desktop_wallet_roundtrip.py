@@ -16,7 +16,7 @@ Start the other node first:
         -rpcuser=dev -rpcpassword=devpass
 
     QT_QPA_PLATFORM=offscreen contrib/devtools/desktop_wallet_roundtrip.py \
-        --qt build/bin/quidpay-qt --cli build/bin/quidpay-cli
+        --qt build/bin/quidpay-qt
 """
 
 import argparse
@@ -96,6 +96,10 @@ def main():
         tip = ref.call("getblockcount")
         wait_for(lambda: qt.call("getblockcount") == tip, "the desktop wallet synced to height %d from the other node" % tip)
         check(True, "the desktop wallet synced to height %d from the other node" % tip)
+        # On an empty chain there is nothing to sync, so the connection may
+        # still be starting: wait until it has settled on a transport.
+        wait_for(lambda: any(p.get("transport_protocol_type") in ("v1", "v2") and p.get("version", 0) > 0
+                             for p in qt.call("getpeerinfo")), "the two nodes finish connecting")
         peer = qt.call("getpeerinfo")[0]
         check(peer.get("transport_protocol_type") == "v2", "the two connect over the encrypted transport")
 

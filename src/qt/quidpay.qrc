@@ -47,6 +47,7 @@
         <file alias="mining">res/icons/mining.png</file>
         <file alias="coininfo">res/icons/coininfo.png</file>
         <file alias="quidpay_logo">res/icons/quidpay.png</file>
+        <file alias="quidpay_coin">res/icons/quidpay_coin.png</file>
     </qresource>
     <qresource prefix="/css">
         <file alias="quidpay">res/css/quidpay.qss</file>
