@@ -217,14 +217,17 @@ jobs:
               -sdk iphoneos -showBuildSettings "$@" 2>/dev/null
           }
           app="$(settings)"
-          echo "$app" | grep -E '^ +(DEVELOPMENT_TEAM|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER) ='
-          echo "$app" | grep -qE '^ +DEVELOPMENT_TEAM = TEAMCHECK01$'
-          echo "$app" | grep -qE '^ +CODE_SIGN_STYLE = Manual$'
-          echo "$app" | grep -qE '^ +CODE_SIGN_IDENTITY = Apple Distribution$'
-          echo "$app" | grep -qE '^ +PROVISIONING_PROFILE_SPECIFIER = Profile Check$'
-          echo "$app" | grep -qE '^ +PRODUCT_BUNDLE_IDENTIFIER = org.quidpay.wallet$'
-          if xcodebuild -project ios/Pods/Pods.xcodeproj -alltargets -configuration Release \
-               -showBuildSettings 2>/dev/null | grep -q 'Profile Check'; then
+          # The settings are read from a variable, not a pipe: a search that
+          # stops at its first match would otherwise end the step.
+          grep -E '^ +(DEVELOPMENT_TEAM|CODE_SIGN_STYLE|CODE_SIGN_IDENTITY|PROVISIONING_PROFILE_SPECIFIER|PRODUCT_BUNDLE_IDENTIFIER) =' <<< "$app"
+          grep -qE '^ +DEVELOPMENT_TEAM = TEAMCHECK01$' <<< "$app"
+          grep -qE '^ +CODE_SIGN_STYLE = Manual$' <<< "$app"
+          grep -qE '^ +CODE_SIGN_IDENTITY = Apple Distribution$' <<< "$app"
+          grep -qE '^ +PROVISIONING_PROFILE_SPECIFIER = Profile Check$' <<< "$app"
+          grep -qE '^ +PRODUCT_BUNDLE_IDENTIFIER = org.quidpay.wallet$' <<< "$app"
+          pods="$(xcodebuild -project ios/Pods/Pods.xcodeproj -alltargets -configuration Release \
+            -showBuildSettings 2>/dev/null || true)"
+          if grep -q 'Profile Check' <<< "$pods"; then
             echo "The profile leaked into the libraries."; exit 1
           fi
           git checkout -- ios/Flutter/Release.xcconfig
