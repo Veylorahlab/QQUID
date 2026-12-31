@@ -241,7 +241,8 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.ios_release) ||
       (github.event_name == 'push' && startsWith(github.ref_name, 'ios-release/'))
-    needs: ios
+    # It does not wait for the compile check: it compiles the app itself, and
+    # a check that got no machine would hold it back.
     # An Intel machine: the Apple-silicon ones were twice not handed out
     # within GitHub's waiting time. The package it makes is the same.
     runs-on: macos-15-intel
