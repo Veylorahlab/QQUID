@@ -259,6 +259,27 @@ jobs:
           git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
 
+      - name: Check the App Store Connect key
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_B64: ${{ secrets.APPSTORE_API_KEY_P8_BASE64 }}
+        run: |
+          # Before the long build: does App Store Connect accept the key the
+          # package will be sent with? Prints sizes and Apple's answer only,
+          # never the key.
+          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$KEY_B64" ]; then
+            echo "The APPSTORE_API_* secrets are not set: the package will not be sent."
+            exit 0
+          fi
+          KEY_ID="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
+          ISSUER_ID="$(printf '%s' "$ISSUER_ID" | tr -d '[:space:]')"
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+          (umask 077; printf '%s' "$KEY_B64" | tr -d '[:space:]' | base64 -d > "$key") || echo "The key secret is not valid base64."
+          ruby mobile/app/ios/check_store_key.rb "$key" "$KEY_ID" "$ISSUER_ID" org.quidpay.wallet | tee "$RUNNER_TEMP/keycheck.log"
+          echo "STORE_KEY_MODE=$(sed -n 's/^mode=//p' "$RUNNER_TEMP/keycheck.log" | tail -n 1)" >> "$GITHUB_ENV"
+
       - name: Import the signing certificate and profile
         env:
           CERT_B64: ${{ secrets.IOS_DISTRIBUTION_CERT_BASE64 }}
@@ -328,22 +349,30 @@ jobs:
         env:
           KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
-          KEY_B64: ${{ secrets.APPSTORE_API_KEY_P8_BASE64 }}
         run: |
-          if [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ] || [ -z "$KEY_B64" ]; then
-            echo "The APPSTORE_API_* secrets are not set: the package is kept as an artifact and not sent."
-            exit 0
-          fi
-          mkdir -p "$HOME/.appstoreconnect/private_keys"
-          key="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
-          (umask 077; printf '%s' "$KEY_B64" | base64 -d > "$key")
-          trap 'rm -f "$key"' EXIT
+          case "${STORE_KEY_MODE:-absent}" in
+            absent)
+              echo "The APPSTORE_API_* secrets are not set: the package is kept as an artifact and not sent."
+              exit 0 ;;
+            none)
+              echo "App Store Connect refused the API key (see the key check step above): nothing was sent."
+              exit 1 ;;
+          esac
+          KEY_ID="$(printf '%s' "$KEY_ID" | tr -d '[:space:]')"
+          ISSUER_ID="$(printf '%s' "$ISSUER_ID" | tr -d '[:space:]')"
+          # A team key is named with its issuer; an individual key has none.
+          issuer=()
+          if [ "$STORE_KEY_MODE" = team ]; then issuer=(--apiIssuer "$ISSUER_ID"); fi
           xcrun altool --upload-app --type ios --file mobile/app/build/ios/ipa/*.ipa \
-            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+            --apiKey "$KEY_ID" "${issuer[@]}" 2>&1 | tee "$RUNNER_TEMP/upload.log"
           # altool has reported failures with a zero exit code before.
-          if grep -qE 'UPLOAD FAILED|\*\*\* Error|ERROR ITMS' "$RUNNER_TEMP/upload.log"; then
+          if grep -qE 'UPLOAD FAILED|\*\*\* Error|ERROR ITMS|Failed to authenticate' "$RUNNER_TEMP/upload.log"; then
             echo "App Store Connect did not accept the package."; exit 1
           fi
+
+      - name: Remove the App Store Connect key
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect/private_keys"
 
       - name: Remove the signing keychain
         if: always()
