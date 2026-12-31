@@ -142,6 +142,12 @@ push a branch whose name starts with `ios-release/`. It needs:
 | `IOS_DISTRIBUTION_CERT_PASSWORD` | The password of that `.p12` |
 | `IOS_PROVISIONING_PROFILE_BASE64` | An "App Store Connect" provisioning profile for `org.quidpay.wallet`, base64 |
 
+The package's version is the one in `app/pubspec.yaml`. Its build number is
+the one given when the workflow is started by hand, and otherwise the
+workflow's run number, so every package gets a higher number than the last
+without anyone keeping count. The first App Store package, version 1.1.0, is
+built from the branch `ios-release/1.1.0`.
+
 Before that, in the Apple developer account: register the App ID
 `org.quidpay.wallet` (no extra capabilities are needed), make the App Store
 provisioning profile for it with the distribution certificate, and create the
