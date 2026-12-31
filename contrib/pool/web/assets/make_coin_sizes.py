@@ -11,6 +11,7 @@ mask = Image.new("L", (w, h), 0)
 box = [int(v * w / 1254) for v in (62, 40, 1168, 1244)]
 ImageDraw.Draw(mask).ellipse(box, fill=255)
 mask = mask.filter(ImageFilter.GaussianBlur(w / 110))
-rgba = im.copy(); rgba.putalpha(mask)
+rgba = im.copy()
+rgba.putalpha(mask)
 for s in sizes:
     rgba.resize((s, s), Image.LANCZOS).save("%s-%d.png" % (out, s), optimize=True)
