@@ -261,6 +261,17 @@ const CBlockIndex* BlockManager::LookupBlockIndex(const uint256& hash) const
     return it == m_block_index.end() ? nullptr : &it->second;
 }
 
+const CBlockIndex* BlockManager::GetLastCheckpoint(const CCheckpointData& data) const
+{
+    AssertLockHeld(cs_main);
+    for (auto it{data.mapCheckpoints.rbegin()}; it != data.mapCheckpoints.rend(); ++it) {
+        if (const CBlockIndex* pindex{LookupBlockIndex(it->second)}) {
+            return pindex;
+        }
+    }
+    return nullptr;
+}
+
 CBlockIndex* BlockManager::AddToBlockIndex(const CBlockHeader& block, CBlockIndex*& best_header)
 {
     AssertLockHeld(cs_main);

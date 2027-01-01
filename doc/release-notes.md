@@ -1,5 +1,56 @@
 # Quidpay release notes
 
+## Quidpay 1.1.1
+
+Quidpay 1.1.1 adds checkpoints. **Everyone running a node, a wallet or a
+miner should upgrade.**
+
+A checkpoint is the hash of a block of the chain, written into the program.
+This version knows the blocks at heights 100, 250, 500, 750 and 1000 of the
+main network:
+
+| Height | Block hash |
+|-------:|------------|
+| 100 | `4c10cb329d74cfc843a71e8fee0780aa77d3a7ae25a68e42100a87a4702459de` |
+| 250 | `33f93808334383d81c60e6f5371b5e7f77564c15ab61b41ef45e7c7c175837f8` |
+| 500 | `817c24e4b165c906186e19853927e8e848572380d4b9a939c45597acb2577136` |
+| 750 | `be64dfc6b0bc7151b09cccfccd39560b71b1fc1e8271013d1cfafbc55d335a22` |
+| 1000 | `9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95` |
+
+You can check them against your own node: `quidpay-cli getblockhash 1000`.
+
+What changes:
+
+- A node running 1.1.1 does not accept a chain that has another block at one
+  of these heights, and once it has block 1000 it does not accept any branch
+  that starts below it, however much mining work that branch has. The first
+  1000 blocks can no longer be replaced on nodes that have upgraded.
+- `assumevalid` is set to block 1000: a new node that is catching up skips
+  the signature checks of a block up to 1000 once about two weeks of mining
+  lie on top of that block. Until then, and for everything else in those
+  blocks, nothing is skipped. `-assumevalid=0` always checks all of it.
+- A peer that sends a block or header conflicting with a checkpoint is
+  treated like one that sends an invalid block.
+
+What does not change:
+
+- Blocks above 1000 follow the same rules as before: the chain with the most
+  work wins. Checkpoints protect the history below the last of them, not the
+  newest blocks. Wait for confirmations as before.
+- No rule for what a valid block or transaction is has changed. Nodes running
+  1.1.0 and 1.1.1 agree on the present chain and stay connected. Wallet files
+  are untouched.
+
+Upgrading: stop the old version, install 1.1.1 and start it. The data folder
+is used as it is; nothing needs to be downloaded again.
+
+If your node is not on the chain above (for example it was cut off and
+followed blocks of its own), 1.1.1 will not accept the main network's chain
+on top of what it has stored. Stop it, delete the `blocks` and `chainstate`
+folders in the data folder, keep your wallet, and start again.
+
+New checkpoints will be added in later releases as the chain grows.
+
 ## Quidpay 1.1.0
 
 Quidpay 1.1.0 starts the Quidpay main network on a new chain. It replaces

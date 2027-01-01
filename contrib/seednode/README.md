@@ -27,7 +27,7 @@ in a terminal connected to it.
 
 1. Set the release version (on the server):
 
-       VERSION=1.1.0
+       VERSION=1.1.1
 
 2. Download the Linux package (on the server):
 

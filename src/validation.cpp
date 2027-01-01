@@ -4609,6 +4609,22 @@ arith_uint256 CalculateClaimedHeadersWork(std::span<const CBlockHeader> headers)
     return total_work;
 }
 
+bool CheckAgainstCheckpoints(const CCheckpointData& data, int height, const uint256& hash, const CBlockIndex* last_checkpoint, BlockValidationState& state)
+{
+    // The block at a checkpoint's height must be the checkpoint's block.
+    if (const auto it{data.mapCheckpoints.find(height)}; it != data.mapCheckpoints.end() && it->second != hash) {
+        return state.Invalid(BlockValidationResult::BLOCK_CHECKPOINT, "checkpoint mismatch", strprintf("block at height %d is not the checkpoint's block", height));
+    }
+    // No fork from the chain below the last checkpoint this node has. A
+    // header that arrives here is new to the node; once the checkpoint's
+    // block is known, so are all blocks below it on its chain, so a new one
+    // at a lower height can only be on another branch.
+    if (last_checkpoint && height < last_checkpoint->nHeight) {
+        return state.Invalid(BlockValidationResult::BLOCK_CHECKPOINT, "bad-fork-prior-to-checkpoint", strprintf("forked chain older than last checkpoint (height %d)", last_checkpoint->nHeight));
+    }
+    return true;
+}
+
 /** Context-dependent validity checks.
  *  By "context", we mean only the previous block headers, but not the UTXO
  *  set; UTXO-related validity checks are done in ConnectBlock().
@@ -4632,6 +4648,12 @@ static bool ContextualCheckBlockHeader(const CBlockHeader& block, BlockValidatio
     const Consensus::Params& consensusParams = chainman.GetConsensus();
     if (block.nBits != GetNextWorkRequired(pindexPrev, &block, consensusParams))
         return state.Invalid(BlockValidationResult::BLOCK_INVALID_HEADER, "bad-diffbits", "incorrect proof of work");
+
+    // Check against checkpoints
+    if (chainman.m_options.checkpoints_enabled && !CheckAgainstCheckpoints(chainman.GetParams().Checkpoints(), nHeight, block.GetHash(), blockman.GetLastCheckpoint(chainman.GetParams().Checkpoints()), state)) {
+        LogError("%s: block %s at height %d: %s\n", __func__, block.GetHash().ToString(), nHeight, state.GetRejectReason());
+        return false;
+    }
 
     // Check timestamp against prev
     if (block.GetBlockTime() <= pindexPrev->GetMedianTimePast())

@@ -147,6 +147,9 @@ static int ProcessBlocks(ChainstateManager& chainman, ValidationSignals& validat
         case BlockValidationResult::BLOCK_RESULT_UNSET:
             std::cerr << "initial value. Block has not yet been rejected" << std::endl;
             break;
+        case BlockValidationResult::BLOCK_CHECKPOINT:
+            std::cerr << "the block conflicts with a checkpoint" << std::endl;
+            break;
         case BlockValidationResult::BLOCK_HEADER_LOW_WORK:
             std::cerr << "the block header may be on a too-little-work chain" << std::endl;
             break;

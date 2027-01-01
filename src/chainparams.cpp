@@ -89,6 +89,16 @@ void ReadRegTestArgs(const ArgsManager& args, CChainParams::RegTestOptions& opti
         }
     }
 
+    for (const std::string& arg : args.GetArgs("-testcheckpoint")) {
+        const auto found{arg.find('@')};
+        const auto height{found == std::string::npos ? std::nullopt : ToIntegral<int32_t>(arg.substr(0, found))};
+        const auto hash{found == std::string::npos ? std::nullopt : uint256::FromHex(arg.substr(found + 1))};
+        if (!height || *height <= 0 || !hash) {
+            throw std::runtime_error(strprintf("Invalid format (%s) for -testcheckpoint=height@hash.", arg));
+        }
+        options.checkpoints[*height] = *hash;
+    }
+
     for (const std::string& strDeployment : args.GetArgs("-vbparams")) {
         std::vector<std::string> vDeploymentParams = SplitString(strDeployment, ':');
         if (vDeploymentParams.size() < 3 || 4 < vDeploymentParams.size()) {

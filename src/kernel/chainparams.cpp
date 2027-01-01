@@ -192,9 +192,13 @@ public:
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].threshold = 6048; // 75% of 8064
         consensus.vDeployments[Consensus::DEPLOYMENT_TESTDUMMY].period = 8064;
 
-        // New chain: no accumulated work or assumed-valid block yet.
+        // The minimum chain work is left at zero for now: set it from
+        // "chainwork" of `getblockheader <hash of the last checkpoint>` at
+        // the next release.
         consensus.nMinimumChainWork = uint256{};
-        consensus.defaultAssumeValid = uint256{};
+        // The last checkpoint, block 1000. A node catching up skips the
+        // script checks of blocks up to it that are buried deep enough.
+        consensus.defaultAssumeValid = uint256{"9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95"};
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
@@ -238,6 +242,22 @@ public:
         m_is_mockable_chain = false;
 
         m_assumeutxo_data = {};
+
+        // Checkpoints: the hash the block at each of these heights must
+        // have. A chain with another block at one of them is refused, and
+        // once a node has the last of them it accepts no fork that starts
+        // below it. To add one at a release, take the hash from
+        // `quidpay-cli getblockhash <height>` on more than one node, for a
+        // block that is at least some hundreds of blocks deep, and raise
+        // defaultAssumeValid above to the newest.
+        checkpointData = {
+            {
+                {100, uint256{"4c10cb329d74cfc843a71e8fee0780aa77d3a7ae25a68e42100a87a4702459de"}},
+                {250, uint256{"33f93808334383d81c60e6f5371b5e7f77564c15ab61b41ef45e7c7c175837f8"}},
+                {500, uint256{"817c24e4b165c906186e19853927e8e848572380d4b9a939c45597acb2577136"}},
+                {750, uint256{"be64dfc6b0bc7151b09cccfccd39560b71b1fc1e8271013d1cfafbc55d335a22"}},
+                {1000, uint256{"9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95"}},
+            }};
 
         chainTxData = ChainTxData{};
     }
@@ -453,6 +473,8 @@ public:
              .m_chain_tx_count = 334,
              .blockhash = consteval_ctor(uint256{"b90366390fd976525e702ab7f541c360d8c9ed858d46bf8ab4239e1345e5c1ea"})},
         };
+
+        checkpointData = {opts.checkpoints};
 
         chainTxData = ChainTxData{};
 
