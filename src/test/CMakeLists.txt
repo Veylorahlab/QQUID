@@ -28,6 +28,7 @@ add_executable(test_quidpay
   bswap_tests.cpp
   caches_tests.cpp
   chainstate_write_tests.cpp
+  checkpoints_tests.cpp
   checkqueue_tests.cpp
   cluster_linearize_tests.cpp
   coins_tests.cpp

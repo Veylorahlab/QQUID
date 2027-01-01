@@ -84,6 +84,7 @@ EXTENDED_SCRIPTS = [
     # Quidpay's 60-second block interval makes assumevalid burial require a
     # ~22k-block chain, which is too expensive and flaky for the default matrix.
     'feature_assumevalid.py',
+    'feature_checkpoints.py',
     'feature_pruning.py',
     'feature_dbcrash.py',
     'feature_index_prune.py',

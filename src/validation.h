@@ -452,6 +452,13 @@ bool HasValidProofOfWork(const std::vector<CBlockHeader>& headers, const Consens
 /** Check if a block has been mutated (with respect to its merkle root and witness commitments). */
 bool IsBlockMutated(const CBlock& block, bool check_witness_root);
 
+/**
+ * Check a new header against the chain's checkpoints: its hash if there is a
+ * checkpoint at its height, and that it does not fork off below the last
+ * checkpoint the node has (last_checkpoint, which may be null).
+ */
+bool CheckAgainstCheckpoints(const CCheckpointData& data, int height, const uint256& hash, const CBlockIndex* last_checkpoint, BlockValidationState& state);
+
 /** Return the sum of the claimed work on a given set of headers. No verification of PoW is done. */
 arith_uint256 CalculateClaimedHeadersWork(std::span<const CBlockHeader> headers);
 

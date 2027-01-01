@@ -16,6 +16,7 @@
 
 #include <cstdint>
 #include <iterator>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -59,6 +60,23 @@ struct ChainTxData {
     int64_t nTime;    //!< UNIX timestamp of last known number of transactions
     uint64_t tx_count; //!< total number of transactions between genesis and that timestamp
     double dTxRate;   //!< estimated number of transactions per second after that timestamp
+};
+
+typedef std::map<int, uint256> MapCheckpoints;
+
+/**
+ * Blocks of the chain that this version takes as fixed: the block at each
+ * height listed must have the hash given. A chain that has another block at
+ * one of these heights is not accepted, whatever work it carries.
+ */
+struct CCheckpointData {
+    MapCheckpoints mapCheckpoints;
+
+    /** The height of the highest checkpoint, or 0 if there are none. */
+    int GetHeight() const
+    {
+        return mapCheckpoints.empty() ? 0 : mapCheckpoints.rbegin()->first;
+    }
 };
 
 /**
@@ -118,6 +136,8 @@ public:
         return FindFirst(m_assumeutxo_data, [&](const auto& d) { return d.blockhash == blockhash; });
     }
 
+    const CCheckpointData& Checkpoints() const { return checkpointData; }
+
     const ChainTxData& TxData() const { return chainTxData; }
 
     /**
@@ -144,6 +164,8 @@ public:
         std::unordered_map<Consensus::BuriedDeployment, int> activation_heights{};
         bool fastprune{false};
         bool enforce_bip94{false};
+        /** Checkpoints for tests. Regtest has none of its own. */
+        MapCheckpoints checkpoints{};
     };
 
     static std::unique_ptr<const CChainParams> RegTest(const RegTestOptions& options);
@@ -170,6 +192,7 @@ protected:
     bool fDefaultConsistencyChecks;
     bool m_is_mockable_chain;
     std::vector<AssumeutxoData> m_assumeutxo_data;
+    CCheckpointData checkpointData;
     ChainTxData chainTxData;
 };
 

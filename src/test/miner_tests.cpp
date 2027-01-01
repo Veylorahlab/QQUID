@@ -52,6 +52,9 @@ struct MinerTestingSetup : public TestingSetup {
     // so switch them off for this fixture's copy of the parameters.
     MinerTestingSetup()
     {
+        // The blocks mined here are not the main network's, so its
+        // checkpoints cannot apply to them either.
+        const_cast<ChainstateManager::Options&>(m_node.chainman->m_options).checkpoints_enabled = false;
         auto& consensus{const_cast<Consensus::Params&>(Params().GetConsensus())};
         consensus.nLaunchTime = 0;
         consensus.powStartLimit = uint256{};
