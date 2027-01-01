@@ -1,0 +1,20 @@
+{
+  "rpc_url": "http://127.0.0.1:7585",
+  "rpc_cookie": "/opt/quidpay/data/.cookie",
+  "rpc_user": "",
+  "rpc_password": "",
+  "pool_wallet": "pool",
+  "pool_name": "QuidPay pool",
+  "windows": [200, 1000],
+  "alert_window": 200,
+  "share_alert_percent": 40,
+  "min_blocks_for_share_alert": 100,
+  "reorg_alert_depth": 3,
+  "alert_cooldown_minutes": 360,
+  "public_rows": 25,
+  "output_json": "/opt/quidpay/website/public/hashrate-data/hashrate.json",
+  "state_file": "/var/lib/quidpay-hashrate/state.json",
+  "alert_log": "/var/log/quidpay-hashrate/alerts.log",
+  "labels_file": "/etc/quidpay/miner-labels.conf",
+  "telegram_file": "/etc/quidpay/hashrate-telegram.json"
+}
