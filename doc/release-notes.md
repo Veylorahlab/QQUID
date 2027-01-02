@@ -1,5 +1,27 @@
 # Quidpay release notes
 
+## Quidpay 1.1.2
+
+Quidpay 1.1.2 adds a checkpoint at block 1500. It is recommended for
+everyone running a node or a miner.
+
+The checkpoints of 1.1.1 stay as they are, and one is added:
+
+| Height | Block hash |
+|-------:|------------|
+| 1500 | `dadc459dd51a8f72d8e852ef2292fa0d9203820fa9ff2650e2ae8a36fed23e01` |
+
+You can check it against your own node: `quidpay-cli getblockhash 1500`.
+
+`assumevalid` now points to block 1500. Once a node has block 1500 it does
+not accept any branch that starts below it.
+
+There are no other consensus changes and no wallet changes. Nodes running
+1.1.0, 1.1.1 and 1.1.2 agree on the present chain and stay connected.
+
+Upgrading: stop the old version, install 1.1.2 and start it. The data folder
+is used as it is; nothing needs to be downloaded again.
+
 ## Quidpay 1.1.1
 
 Quidpay 1.1.1 adds checkpoints. **Everyone running a node, a wallet or a

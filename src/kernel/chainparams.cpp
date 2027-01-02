@@ -196,9 +196,9 @@ public:
         // "chainwork" of `getblockheader <hash of the last checkpoint>` at
         // the next release.
         consensus.nMinimumChainWork = uint256{};
-        // The last checkpoint, block 1000. A node catching up skips the
+        // The last checkpoint, block 1500. A node catching up skips the
         // script checks of blocks up to it that are buried deep enough.
-        consensus.defaultAssumeValid = uint256{"9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95"};
+        consensus.defaultAssumeValid = uint256{"dadc459dd51a8f72d8e852ef2292fa0d9203820fa9ff2650e2ae8a36fed23e01"};
 
         /**
          * The message start string is designed to be unlikely to occur in normal data.
@@ -257,6 +257,7 @@ public:
                 {500, uint256{"817c24e4b165c906186e19853927e8e848572380d4b9a939c45597acb2577136"}},
                 {750, uint256{"be64dfc6b0bc7151b09cccfccd39560b71b1fc1e8271013d1cfafbc55d335a22"}},
                 {1000, uint256{"9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95"}},
+                {1500, uint256{"dadc459dd51a8f72d8e852ef2292fa0d9203820fa9ff2650e2ae8a36fed23e01"}},
             }};
 
         chainTxData = ChainTxData{};

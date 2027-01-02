@@ -35,14 +35,15 @@ BOOST_FIXTURE_TEST_CASE(mainnet_checkpoints, BasicTestingSetup)
         const auto it{checkpoints.find(height)};
         return it == checkpoints.end() ? std::string{"none"} : it->second.ToString();
     };
-    BOOST_CHECK_EQUAL(checkpoints.size(), 5U);
+    BOOST_CHECK_EQUAL(checkpoints.size(), 6U);
     BOOST_CHECK_EQUAL(at(100), "4c10cb329d74cfc843a71e8fee0780aa77d3a7ae25a68e42100a87a4702459de");
     BOOST_CHECK_EQUAL(at(250), "33f93808334383d81c60e6f5371b5e7f77564c15ab61b41ef45e7c7c175837f8");
     BOOST_CHECK_EQUAL(at(500), "817c24e4b165c906186e19853927e8e848572380d4b9a939c45597acb2577136");
     BOOST_CHECK_EQUAL(at(750), "be64dfc6b0bc7151b09cccfccd39560b71b1fc1e8271013d1cfafbc55d335a22");
     BOOST_CHECK_EQUAL(at(1000), "9983816334a9ea15187e047cbc013592b1fec3d9d6b98e821c8a6871edf80a95");
+    BOOST_CHECK_EQUAL(at(1500), "dadc459dd51a8f72d8e852ef2292fa0d9203820fa9ff2650e2ae8a36fed23e01");
     BOOST_CHECK_EQUAL(at(101), "none");
-    BOOST_CHECK_EQUAL(params->Checkpoints().GetHeight(), 1000);
+    BOOST_CHECK_EQUAL(params->Checkpoints().GetHeight(), 1500);
 
     // No checkpoint is an empty hash or the genesis block, and the block
     // taken as valid without checking scripts again is the last checkpoint.
@@ -280,7 +281,7 @@ BOOST_FIXTURE_TEST_CASE(testcheckpoint_option, BasicTestingSetup)
     BOOST_CHECK_EQUAL(params->Checkpoints().GetHeight(), 5);
     BOOST_CHECK_EQUAL(params->Checkpoints().mapCheckpoints.at(5).ToString(), hash);
     // It has no effect on the main network.
-    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::MAIN)->Checkpoints().GetHeight(), 1000);
+    BOOST_CHECK_EQUAL(CreateChainParams(args, ChainType::MAIN)->Checkpoints().GetHeight(), 1500);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
